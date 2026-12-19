@@ -1,0 +1,80 @@
+name: movie-streaming
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: movie
+      POSTGRES_USER: movie
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes:
+      - movie-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U movie -d movie"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  media-storage:
+    build: ./media-storage
+    restart: unless-stopped
+    environment:
+      MEDIA_KEY: ${MEDIA_KEY:?set MEDIA_KEY}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3300}
+      AUTH_URL: http://backend:8081/api/admin/session
+      IMAGE_STORAGE_ENCODING: base64
+      IMAGE_STORAGE_ROOT: /app/storage
+      IMAGE_MAX_SIZE_MB: ${IMAGE_MAX_SIZE_MB:-16}
+      IMAGE_OPTIMIZATION_ENABLED: ${IMAGE_OPTIMIZATION_ENABLED:-true}
+      IMAGE_MAX_WIDTH_POSTER: ${IMAGE_MAX_WIDTH_POSTER:-1200}
+      IMAGE_MAX_WIDTH_THUMBNAIL: ${IMAGE_MAX_WIDTH_THUMBNAIL:-800}
+      IMAGE_MAX_WIDTH_BANNER: ${IMAGE_MAX_WIDTH_BANNER:-1920}
+    stop_grace_period: 15s
+    volumes:
+      - ./media-storage/storage:/app/storage
+    ports:
+      - "${MEDIA_PORT:-8390}:8090"
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      MEDIA_KEY: ${MEDIA_KEY}
+      MEDIA_INTERNAL_URL: http://media-storage:8090
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:?set APP_ADMIN_EMAIL}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?set APP_ADMIN_PASSWORD}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3300}
+      PEERTUBE_INSTANCE_URL: ${PEERTUBE_INSTANCE_URL:-}
+      PEERTUBE_ALLOWED_ORIGINS: ${PEERTUBE_ALLOWED_ORIGINS:-}
+      DAILYMOTION_CLIENT_ID: ${DAILYMOTION_CLIENT_ID:-}
+      DAILYMOTION_CLIENT_SECRET: ${DAILYMOTION_CLIENT_SECRET:-}
+      DAILYMOTION_PLAYER_ID: ${DAILYMOTION_PLAYER_ID:-}
+      PLAYBACK_READINESS_TIMEOUT_MS: ${PLAYBACK_READINESS_TIMEOUT_MS:-15000}
+      PLAYBACK_MAX_RETRIES: ${PLAYBACK_MAX_RETRIES:-1}
+      PROVIDER_HEALTH_INTERVAL_MS: ${PROVIDER_HEALTH_INTERVAL_MS:-300000}
+    ports:
+      - "${BACKEND_PORT:-8381}:8081"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      media-storage:
+        condition: service_healthy
+    environment:
+      BACKEND_API_URL: http://backend:8081
+      MEDIA_INTERNAL_URL: http://media-storage:8090
+    ports:
+      - "${FRONTEND_PORT:-3300}:3000"
+
+volumes:
+  movie-pg:
