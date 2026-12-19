@@ -4,7 +4,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 process.loadEnvFile('.env');
-const b64 = (category, path) => 'media-storage/storage/images/' + category + '/' + path.split('/').pop() + '.b64';
+assert.equal(process.env.COMPOSE_PROJECT_NAME, 'movie-verification', 'Use the isolated verification stack');
+const b64 = (category, path) => (process.env.MOVIE_STORAGE || 'media-storage/storage') + '/images/' + category + '/' + path.split('/').pop() + '.b64';
 const front = 'http://localhost:' + (process.env.FRONTEND_PORT || '3300');
 const backend = 'http://localhost:' + (process.env.BACKEND_PORT || '8381');
 const media = 'http://localhost:' + (process.env.MEDIA_PORT || '8390');
@@ -12,14 +13,26 @@ const suffix = Date.now();
 const fixture = name => readFileSync('tests/fixtures/images/' + name);
 const video = readFileSync('tests/fixtures/sample.mp4');
 let authorization;
+let accessExpiresAt = 0;
+let adminCookie;
 const cleanup = [];
 const stages = [];
-const compose = (...args) => execFileSync('docker', ['compose', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const compose = (...args) => execFileSync('docker', ['compose', '--env-file', '.env', '-f', 'deploy/docker-compose.yml', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const sql = statement => compose('exec', '-T', 'postgres', 'psql', '-U', 'movie', '-d', 'movie', '-v', 'ON_ERROR_STOP=1', '-tA', '-c', statement).trim();
 
 async function request(url, code, { method = 'GET', headers = {}, body, admin = false } = {}) {
   const requestHeaders = new Headers(headers);
-  if (admin) requestHeaders.set('Authorization', authorization);
+  if (admin) {
+    if (adminCookie && Date.now() + 5000 >= accessExpiresAt) {
+      const refresh = await fetch(front + '/api/v1/auth/refresh', { method: 'POST', headers: { Cookie: adminCookie, 'X-Requested-With': 'ShadowMovies' } });
+      assert.equal(refresh.status, 200);
+      const { data } = await refresh.json();
+      authorization = 'Bearer ' + data.accessToken;
+      accessExpiresAt = Date.now() + data.expiresIn * 1000;
+      adminCookie = refresh.headers.get('set-cookie').split(';')[0];
+    }
+    requestHeaders.set('Authorization', authorization);
+  }
   if (body && typeof body === 'object' && !(body instanceof FormData) && !Buffer.isBuffer(body)) {
     body = JSON.stringify(body);
     requestHeaders.set('Content-Type', 'application/json');
@@ -46,7 +59,7 @@ async function waitUntil(predicate, message, tries = 25) {
 
 async function main() {
   await stage('1. Docker health and startup logs', async () => {
-    for (const name of ['postgres', 'media-storage', 'backend', 'frontend']) {
+    for (const name of ['redis', 'postgres', 'media-storage', 'backend', 'frontend']) {
       const id = compose('ps', '-q', name).trim();
       assert.ok(id, name + ' container is absent');
       const state = JSON.parse(execFileSync('docker', ['inspect', id], { encoding: 'utf8' }))[0];
@@ -61,7 +74,7 @@ async function main() {
 
   await stage('2. PostgreSQL migrations, legacy archive and seed data', async () => {
     assert.equal(sql("SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('users','genres','movies','ads','settings','media_cleanup','flyway_schema_history','video_providers','movie_video_sources','video_provider_health','video_playback_events','legacy_video_sources')"), '12');
-    assert.equal(sql("SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"), '1,2');
+    assert.equal(sql("SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"), '1,2,3,4,5,6,7,8,9');
     assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_name='movies' AND column_name IN ('youtube','local_video','trailer','primary_source')"), '0');
     assert.equal(sql("SELECT string_agg(provider_code, ',' ORDER BY priority) FROM video_providers"), 'DAILYMOTION,RUMBLE,PEERTUBE');
     assert.ok(Number(sql("SELECT count(*) FROM users WHERE role='ADMIN' AND enabled")) >= 1);
@@ -71,12 +84,15 @@ async function main() {
   });
 
   await stage('3. JWT login, write protection and role enforcement', async () => {
-    const response = await json(front + '/api/auth/login', 200, { method: 'POST', body: {
+    const authenticated = await request(front + '/api/v1/auth/login', 200, { method: 'POST', headers: { 'X-Requested-With': 'ShadowMovies' }, body: {
       email: process.env.APP_ADMIN_EMAIL, password: process.env.APP_ADMIN_PASSWORD,
     } });
-    assert.equal(response.role, 'ADMIN');
-    assert.match(response.token, /^[\w-]+\.[\w-]+\.[\w-]+$/);
-    authorization = 'Bearer ' + response.token;
+    const { data: response } = await authenticated.json();
+    assert.equal(response.user.role, 'ADMIN');
+    assert.match(response.accessToken, /^[\w-]+\.[\w-]+\.[\w-]+$/);
+    authorization = 'Bearer ' + response.accessToken;
+    adminCookie = authenticated.headers.get('set-cookie').split(';')[0];
+    accessExpiresAt = Date.now() + response.expiresIn * 1000;
     for (const name of ['movies', 'ads', 'users', 'genres']) {
       for (const method of ['POST', 'PUT', 'DELETE']) {
         await request(backend + '/api/admin/' + name + (method === 'POST' ? '' : '/1'), [401, 403], { method });
@@ -161,7 +177,7 @@ async function main() {
     await request(backend + '/api/admin/providers/' + byCode.PEERTUBE.id, 200, { method: 'PUT', admin: true, body: { allowed_origins: [...originalOrigins, origin] } });
     await request(backend + '/api/admin/providers/' + byCode.RUMBLE.id, 400, { method: 'PUT', admin: true, body: { priority: 0 } });
 
-    const payload = { title: 'Verify movie ' + suffix, synopsis: 'A temporary integration test movie.', release_year: 2026, rating: 9.1,
+    const payload = { title: 'Verify movie ' + suffix, title_km: 'ភាពយន្តសាកល្បង ' + suffix, synopsis_km: 'មាតិកាភាពយន្តសម្រាប់ផ្ទៀងផ្ទាត់។', synopsis: 'A temporary integration test movie.', release_year: 2026, rating: 9.1,
       genre_id: null, featured: true, trending: true, published: false, poster, backdrop: banner, thumbnail };
     await request(backend + '/api/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, published: true } });
     await request(backend + '/api/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, poster: '/media/images/banners/' + poster.split('/').pop() } });
@@ -170,6 +186,7 @@ async function main() {
     movie = await json(backend + '/api/admin/movies', 201, { method: 'POST', admin: true, body: payload });
     cleanup.push(() => request(backend + '/api/admin/movies/' + movie.id, [204, 404], { method: 'DELETE', admin: true }));
     assert.equal(movie.thumbnail, thumbnail);
+    assert.equal(sql("SELECT count(*) FROM media_assets WHERE decoded_bytes > 0 AND path IN (SELECT unnest(ARRAY[poster,backdrop,thumbnail]) FROM movies WHERE id=" + movie.id + ")"), '3');
     await request(backend + '/api/movies/' + movie.id, 404);
     await request(backend + '/api/admin/movies/' + movie.id, 400, { method: 'PUT', admin: true, body: { ...payload, published: true } });
 
@@ -220,7 +237,7 @@ async function main() {
     await event({ expect: 204, value: { movie_id: movie.id, source_id: dm.id, event_type: 'ready' } });
     await event({ expect: 204, value: { movie_id: movie.id, source_id: dm.id, event_type: 'error', error_code: 'init_timeout' } });
     await event({ expect: 400, value: { movie_id: movie.id, event_type: 'nonsense' } });
-    await event({ expect: 400, value: { movie_id: movie.id, event_type: 'error', error_code: "x'; DROP TABLE movies;--" } });
+    await event({ expect: 400, value: { movie_id: movie.id, event_type: 'error', error_code: 'invalid code with spaces' } });
     await event({ expect: 404, value: { movie_id: 999999999, event_type: 'ready' } });
     assert.equal(sql('SELECT count(*) FROM video_playback_events WHERE movie_id=' + movie.id), '2');
     assert.notEqual(sql('SELECT last_success_at FROM movie_video_sources WHERE id=' + dm.id), '');
@@ -271,7 +288,7 @@ async function main() {
 
   await stage('7. Frontend routes, player markup, reference-aware cleanup', async () => {
     const pages = [['/', 'ShadowMovies'], ['/movies', 'Browse movies'], ['/movies/' + movie.id, movie.title],
-      ['/watch/' + movie.id, 'Server 1'], ['/admin', 'Checking your session'], ['/admin/login', 'Admin sign in']];
+      ['/watch/' + movie.id, 'Server 1'], ['/admin', 'animate-spin'], ['/admin/login', 'Welcome back']];
     for (const [route, marker] of pages) {
       const html = await (await request(front + route, 200)).text();
       assert.ok(html.includes(marker), route + ' missing expected content');

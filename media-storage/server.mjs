@@ -1,7 +1,8 @@
+import { constants } from 'node:fs';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import { mkdir, open, realpath, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
@@ -39,6 +40,20 @@ await Promise.all([
   ...categories.map(name => mkdir(path.join(root, 'images', name), { recursive: true, mode: 0o750 })),
   mkdir(pending, { recursive: true }), mkdir(trash, { recursive: true }), mkdir(metaDir, { recursive: true }),
 ]);
+
+const canonicalRoot = await realpath(root);
+async function checkDirectory(dir) {
+  if (await realpath(dir) !== path.join(canonicalRoot, path.relative(root, dir)))
+    throw new Error('Storage directory cannot be a symlink');
+}
+await Promise.all([pending, trash, metaDir, ...categories.map(c => path.join(root, 'images', c))].map(checkDirectory));
+
+async function readFile(filename, encoding) {
+  await checkDirectory(path.dirname(filename));
+  const handle = await open(filename, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try { return await handle.readFile(encoding); }
+  finally { await handle.close(); }
+}
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -121,6 +136,7 @@ export async function prepare(bytes, category) {
 
 export async function store(bytes, category, originalName) {
   const image = await prepare(bytes, category);
+  await Promise.all([pending, metaDir, path.join(root, "images", category)].map(checkDirectory));
   const id = randomUUID();
   const encoded = image.data.toString('base64');
   if (!Buffer.from(encoded, 'base64').equals(image.data)) throw new Error('Base64 round-trip failed');
@@ -185,6 +201,7 @@ async function serve(req, res, category, id) {
 }
 
 async function remove(category, id) {
+  await Promise.all([metaDir, path.join(root, "images", category)].map(checkDirectory));
   await rm(file(category, id), { force: true });
   await rm(metaFile(id), { force: true });
 }

@@ -1,0 +1,65 @@
+# ShadowMovies reference migration and verification
+
+ShadowMovies runs at [http://localhost:3300](http://localhost:3300). The working reference was `/Users/shadow/Freelance/tool_all`, revision `1c6ab2c`. Its source tree remained clean. Screenshots use isolated test accounts and databases, with no reference application data imported into ShadowMovies.
+
+## Source and architecture
+
+| Area | Initial difference | Implemented |
+| --- | --- | --- |
+| Frontend theme | Partial token copy and separate movie admin CSS | Byte-identical tool_all global CSS and Tailwind configuration. Self-hosted Plus Jakarta Sans and Noto Sans Khmer assets match the reference. The public player and catalog use scoped movie-specific CSS. |
+| Login and admin | Standalone login, tabbed dashboard and compact custom table | Adapted reference auth layout, AuthCard, dashboard layout, responsive sidebar, navbar, profile menu, themes, toast providers, CardHeaderSection, user and role pages, data table, forms and dialogs. |
+| Authentication | Two-hour bearer token and client-only logout | Reference JWT claims and Axios/Redux coordination, adapted to five-minute bearer tokens, HttpOnly SameSite Strict refresh cookies, same-origin credential checks and PostgreSQL-backed rotation and revocation. HTTPS deployments use Secure cookies. |
+| Spring | Controller classes contained SQL and business logic | Feature packages for authentication, administration, catalog, video and media. Auth and audit use DTOs, mappers, models, service interfaces and implementations, repositories and specifications. Catalog, provider and media services retain JDBC for existing SQL and transactional storage behavior. |
+| API | Unwrapped responses | Versioned routes use the reference ApiResponse envelope, with PaginationResponse and PaginationMapper for user, role and audit queries. Unversioned routes preserve legacy success payloads. Catalog management still retrieves lists and pages them in the frontend. |
+| Data | Numeric account and catalog identities | V5 adds roles, permissions, sessions and audit logs. V6 adds nullable Khmer catalog metadata. V7 adds the account UUID and soft-deletion/audit fields. V8 adds catalog and provider UUIDs, genre image references and Khmer ad titles. V9 adds audit-log UUIDs and auditing fields. Existing movie URLs and catalogue foreign keys continue to use numeric IDs. |
+
+Representative direct source reuse includes `frontend/src/styles/globals.css`, `frontend/tailwind.config.ts`, `frontend/src/components/ui`, `components/layout/{dashboard-layout,dashboard-sidebar,admin-navbar,card-header-section}.tsx`, `components/shared/common/data-table.tsx`, `components/shared/form-field`, `components/shared/modal`, and the auth, users and audit Redux features under `frontend/src`. Backend reference sources include `BaseUUIDEntity`, `StringTrimEntityListener`, `BaseSpecification`, `BaseFilterRequest`, `PaginationMapper`, `ApiResponse`, `PaginationResponse` and the adapted `JWTGenerator`.
+
+### Access and audit
+
+Backend permissions control administrative routes, and the sidebar and actions reflect the current account's permissions. Administrator privileges are reserved to the built-in role. Users can be created, filtered, sorted, assigned roles, disabled and soft-deleted. Password reset and explicit session revocation invalidate refresh sessions. Password change retains the current session and revokes the user's other sessions. Audit records use internal actor IDs and operation metadata, with a configurable 90-day default retention. Refresh credentials and passwords are excluded from audit entries.
+
+### English and Khmer
+
+English and Khmer use the reference locale provider and switcher with a ShadowMovies cookie, server-side detection, and English fallback. The locale persists through navigation and authentication. The stable public routes support alternate language query links and localized metadata. Bilingual forms store nullable Khmer movie titles, descriptions and summaries, genre names, and advertisement titles. Existing text supplies English fallback.
+
+The dictionary check passed for **593 equivalent keys**, including UTF-8 decoding, syntax, duplicate keys, placeholder parity and static translation references. Chromium verified Khmer rendering, the loaded local font, search by Khmer title, localized metadata, mobile navigation, validation and token recovery. Full translation coverage of all possible backend messages and shared-component edge states was not independently verified.
+
+## Browser comparison
+
+Chromium captured 24 screenshots per app across light and dark themes. Desktop captures used 1440×900, mobile used 390×844, with device scale factor 1, font loading awaited and dynamic account text masked. Six sampled regions per theme matched pixel-for-pixel in the comparison run: breadcrumb, search field, create button, header edge, collapsed sidebar edge and dialog upper border. This was a region comparison, not a whole-screen equivalence measurement.
+
+| Screen | tool_all | ShadowMovies |
+| --- | --- | --- |
+| Login | [Reference](evidence/reference/light-login.png) | [Target](evidence/target/light-login.png) |
+| User management | [Reference](evidence/reference/light-users.png) | [Target](evidence/target/light-users.png) |
+| Collapsed sidebar | [Reference](evidence/reference/dark-collapsed.png) | [Target](evidence/target/dark-collapsed.png) |
+| Profile dropdown | [Reference](evidence/reference/light-profile.png) | [Target](evidence/target/light-profile.png) |
+| Create user | [Reference](evidence/reference/light-user-create.png) | [Target](evidence/target/light-user-create.png) |
+| Edit user | [Reference](evidence/reference/light-user-edit.png) | [Target](evidence/target/light-user-edit.png) |
+| Mobile filters | [Reference](evidence/reference/dark-mobile-filters.png) | [Target](evidence/target/dark-mobile-filters.png) |
+| Pagination | [Reference](evidence/reference/light-pagination.png) | [Target](evidence/target/light-pagination.png) |
+| Confirmation | [Reference](evidence/reference/light-confirmation.png) | [Target](evidence/target/light-confirmation.png) |
+| Khmer mobile and playback | — | [Sidebar](evidence/khmer-mobile-sidebar.png), [Users](evidence/khmer-users.png), [Watch](evidence/khmer-watch.png) |
+
+Intentional differences include the logo, localized language switcher, movie navigation, dashboard data, available roles and account providers. The reference Google/registration/account-recovery flows were outside the existing ShadowMovies staff-account model. The comparison found unnamed icon-only controls, now labeled while retaining their reference styling.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| Maven | 7 tests passed. |
+| Frontend | Dependency installation, TypeScript, production Docker build and 1 Vitest test passed. ESLint exited with zero errors and retained warnings, including reference hook diagnostics. |
+| Docker integration | 8 of 8 stages passed with migrations through V9, permission enforcement, media persistence, provider configuration, source ordering, advertisements and Chromium coverage. |
+| Auth API | Five groups passed covering bad credentials, disabled users, access and refresh expiry, rotation, reuse detection, logout, password change and revocation. Chromium saw five simultaneous expired-token responses handled by one refresh. |
+| Browser | English and Khmer, desktop and mobile, theme switching, profile password change, user CRUD and search, permission assignment, genre CRUD, advertisement upload and CRUD, movie and source management, and mocked player switching/failover. |
+| Media | 9 unit tests passed. The integration run confirmed Base64 files on disk, decoded binary delivery, input-size and malformed-image rejection, cleanup, and persistence through a container restart. |
+| Redis | Verified namespace isolation, hits, TTL, revision invalidation, PostgreSQL fallback and cache repopulation after restart. |
+| Final Docker state | Only the five healthy ShadowMovies services remain. Both the homepage and admin login returned HTTP 200. Reference and verification containers and networks were removed after testing, with database volumes and media retained. |
+| Recovery | A pre-migration PostgreSQL dump and media archive restored to an isolated staging database. Live counts of users, movies, genres, ads and indexed media matched pre-upgrade counts. |
+
+### Remaining limits
+
+Live Dailymotion and PeerTube API uploads require authorized provider account configuration, which is absent from this deployment. Rumble uses manual upload. Browser playback tests used mocked provider frames, so they establish ShadowMovies switching and recovery behavior. Live stream playback, provider-side access controls, quotas and player locale behavior remain unverified. [Dailymotion upload API](https://developers.dailymotion.com/docs/upload-videos) · [PeerTube video operations](https://docs.joinpeertube.org/api-rest-reference/api/video.html) · [Rumble upload help](https://rumble.support/help/how-to-upload-a-video)
+
+ShadowMovies shares the reference design system and applicable UI code. Complete screen equivalence and a uniform JPA conversion for every movie feature remain outside the verified result.

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/../.."
+exec docker compose --env-file .env -f deploy/docker-compose.yml "$@"

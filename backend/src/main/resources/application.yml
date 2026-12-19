@@ -3,12 +3,39 @@ server:
   error:
     include-message: never
 spring:
+  servlet:
+    multipart:
+      max-file-size: ${VIDEO_UPLOAD_MAX_SIZE:250MB}
+      max-request-size: ${VIDEO_UPLOAD_MAX_REQUEST:252MB}
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/movie
     username: movie
     password: ${DB_PASSWORD}
+    hikari: { maximum-pool-size: 10, minimum-idle: 2 }
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: 300ms
+      timeout: 400ms
 management:
   endpoints:
     web:
       exposure:
         include: health
+  health:
+    redis:
+      enabled: false
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${ACCESS_TOKEN_TTL_MS:300000}
+  refresh-token-expiration: ${REFRESH_TOKEN_TTL_MS:604800000}

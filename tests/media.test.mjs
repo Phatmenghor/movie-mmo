@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
+import { symlink, rename, mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
@@ -14,7 +14,8 @@ process.env.STORAGE_ROOT = root;
 process.env.MEDIA_KEY = key;
 process.env.IMAGE_MAX_SIZE_MB = '1';
 const { handler, sweepTemporary } = await import('../media-storage/server.mjs');
-const sharp = (await import('../media-storage/node_modules/sharp/lib/index.js')).default;
+import { createRequire } from 'node:module';
+const sharp = createRequire(new URL('../media-storage/package.json', import.meta.url))('sharp');
 const fixture = name => readFile(new URL('./fixtures/images/' + name, import.meta.url));
 mock.method(globalThis, 'fetch', async (_url, options) => {
   const value = options.headers.Authorization;
@@ -169,4 +170,16 @@ test('stale temporary uploads are swept', async () => {
   await writeFile(join(root, '.uploads', 'stale.part'), 'x');
   await sweepTemporary(-1);
   assert.deepEqual(await readdir(join(root, '.uploads')), []);
+});
+
+test('a symbolic link cannot substitute for stored image data', async () => {
+  const response = await upload(await fixture('poster.png'), 'general');
+  const { path, id } = response.json();
+  const filename = join(root, 'images', 'general', id + '.b64');
+  const target = join(root, 'other.b64');
+  await rename(filename, target);
+  await symlink(target, filename);
+  const result = await call('GET', path);
+  assert.ok(result.status >= 400);
+  assert.ok(!result.bytes.equals(Buffer.from(await readFile(target, 'utf8'), 'base64')));
 });

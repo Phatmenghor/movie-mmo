@@ -1,0 +1,1 @@
+export { Dashboard as default } from "@/components/catalog-admin/system-pages";
