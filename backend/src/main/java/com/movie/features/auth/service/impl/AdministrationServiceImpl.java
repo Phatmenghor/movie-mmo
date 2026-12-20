@@ -1,15 +1,15 @@
 package com.movie.features.auth.service.impl;
 
-import com.movie.features.auth.constant.StaffRoles;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.movie.features.admin.service.AuditLogService;
+import com.movie.features.auth.constant.StaffRoles;
+import com.movie.features.auth.dto.filter.RoleFilterRequest;
+import com.movie.features.auth.dto.filter.UserFilterRequest;
 import com.movie.features.auth.dto.request.PasswordChange;
 import com.movie.features.auth.dto.request.ProfileFields;
 import com.movie.features.auth.dto.request.ProfileUpdate;
-import com.movie.features.auth.dto.filter.RoleFilterRequest;
 import com.movie.features.auth.dto.request.RoleRequest;
 import com.movie.features.auth.dto.request.UserCreate;
-import com.movie.features.auth.dto.filter.UserFilterRequest;
 import com.movie.features.auth.dto.request.UserUpdate;
 import com.movie.features.auth.dto.response.PasswordResetResponse;
 import com.movie.features.auth.dto.response.RoleResponse;
@@ -210,8 +210,7 @@ public class AdministrationServiceImpl implements AdministrationService {
             boolean addingImage =
                     (body.getAvatarUrl() != null && !body.getAvatarUrl().isBlank())
                             || (body.getCoverUrl() != null && !body.getCoverUrl().isBlank());
-            if (addingImage
-                    && !StaffRoles.isStaff((String) account.get("role"))) {
+            if (addingImage && !StaffRoles.isStaff((String) account.get("role"))) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
             }
             media.lock();
@@ -363,7 +362,8 @@ public class AdministrationServiceImpl implements AdministrationService {
             Map<String, Object> current,
             String role,
             boolean enabled) {
-        if (!StaffRoles.ADMIN.equals(current.get("role")) || (enabled && StaffRoles.ADMIN.equals(role))) return;
+        if (!StaffRoles.ADMIN.equals(current.get("role"))
+                || (enabled && StaffRoles.ADMIN.equals(role))) return;
         if (actor.getUserId() == id) throw bad("Your account must remain an enabled administrator");
         if (Boolean.TRUE.equals(current.get("enabled")) && accounts.countActiveAdmins() <= 1) {
             throw bad("At least one administrator must remain active");

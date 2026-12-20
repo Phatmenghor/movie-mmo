@@ -5,7 +5,6 @@ import jakarta.validation.constraints.Size;
 
 import lombok.Value;
 
-
 @Value
 public class RoleRequest {
     String code;
@@ -16,5 +15,4 @@ public class RoleRequest {
 
     @Size(max = 500)
     String description;
-
 }

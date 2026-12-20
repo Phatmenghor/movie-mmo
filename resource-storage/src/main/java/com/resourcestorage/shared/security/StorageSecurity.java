@@ -1,7 +1,7 @@
 package com.resourcestorage.shared.security;
 
-import com.resourcestorage.shared.constant.StorageHeaders;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.resourcestorage.shared.constant.StorageHeaders;
 import com.resourcestorage.shared.error.ApiErrors;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -75,7 +75,8 @@ class StorageSecurity {
                                                     String supplied =
                                                             context.getRequest()
                                                                     .getHeader(
-                                                                            StorageHeaders.ADMIN_KEY);
+                                                                            StorageHeaders
+                                                                                    .ADMIN_KEY);
                                                     return new AuthorizationDecision(
                                                             supplied != null
                                                                     && MessageDigest.isEqual(

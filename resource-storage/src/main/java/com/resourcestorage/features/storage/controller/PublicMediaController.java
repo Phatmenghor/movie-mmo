@@ -1,7 +1,7 @@
 package com.resourcestorage.features.storage.controller;
 
-import com.resourcestorage.features.storage.dto.request.ImageQuery;
 import com.resourcestorage.features.storage.component.ImageDelivery;
+import com.resourcestorage.features.storage.dto.request.ImageQuery;
 import com.resourcestorage.features.storage.dto.request.ImageReadRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,9 +34,11 @@ public class PublicMediaController {
             @PathVariable UUID id,
             @Valid @ModelAttribute ImageQuery query,
             WebRequest request) {
-        return images.deliver(new ImageReadRequest(
-                "/media/files/" + project + "/" + month + "/" + category + "/" + id,
-                query.variant()), request);
+        return images.deliver(
+                new ImageReadRequest(
+                        "/media/files/" + project + "/" + month + "/" + category + "/" + id,
+                        query.variant()),
+                request);
     }
 
     @GetMapping("/images/{category}/{id}")
@@ -45,7 +47,9 @@ public class PublicMediaController {
             @PathVariable UUID id,
             @Valid @ModelAttribute ImageQuery query,
             WebRequest request) {
-        return images.deliver(new ImageReadRequest("/media/images/" + category + "/" + id, query.variant()), request);
+        return images.deliver(
+                new ImageReadRequest("/media/images/" + category + "/" + id, query.variant()),
+                request);
     }
 
     @GetMapping("/photos/{file}")
@@ -53,6 +57,7 @@ public class PublicMediaController {
             @PathVariable String file,
             @Valid @ModelAttribute ImageQuery query,
             WebRequest request) {
-        return images.deliver(new ImageReadRequest("/media/photos/" + file, query.variant()), request);
+        return images.deliver(
+                new ImageReadRequest("/media/photos/" + file, query.variant()), request);
     }
 }

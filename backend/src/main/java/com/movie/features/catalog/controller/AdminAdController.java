@@ -1,8 +1,8 @@
 package com.movie.features.catalog.controller;
 
 import com.movie.features.auth.constant.StaffRoles;
-import com.movie.features.catalog.dto.request.Ad;
 import com.movie.features.catalog.dto.filter.AdFilter;
+import com.movie.features.catalog.dto.request.Ad;
 import com.movie.features.catalog.dto.request.AdsSettingsRequest;
 import com.movie.features.catalog.dto.response.AdResponse;
 import com.movie.features.catalog.dto.response.AdsSettingsResponse;

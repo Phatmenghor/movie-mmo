@@ -137,3 +137,12 @@ Each Spring profile file declares its PostgreSQL connection and upload limits di
 The live stack accepted a 10 MB upload through the Movie gateway and a two-image batch totaling 12 MB. A file one byte over 10 MB returned HTTP 413 from both services in local, production, and default profile checks. All eight browser and live-stack stages and eight Maven tests passed. The five main services are healthy.
 
 The follow-up run passed all five authentication groups, Redis restart recovery, and dev-profile PostgreSQL image storage. Both temporary verification stacks were stopped.
+
+
+## Role-only access and controller cleanup
+
+Movie authorizes access through the existing Administrator and Editor roles. Editor retains catalog, media, advertisement and video-source management, plus provider reads. Administrator retains account, role, settings, audit and provider administration. Custom role records and assignments remain intact. Custom roles can sign in and use their own account endpoints, with staff APIs reserved for the two built-in roles. The old permission tables remain in PostgreSQL for existing-data compatibility. They are no longer used for authorization. The role editor and user responses no longer expose permission grants.
+
+Auth controllers delegate to a typed exchange service. CSRF origin checks, login limiting and refresh cookie construction are reusable components. Refresh rotation, failure response codes, expiry, and logout retain their existing behavior. Image delivery uses standalone request and response DTOs, shared storage headers, and a component for cache and conditional response handling. List and query filters have dedicated DTO packages.
+
+The development Compose YAML includes bootstrap credentials and loopback port bindings. Startup works without an environment file on a fresh database, and existing configuration overrides still apply.

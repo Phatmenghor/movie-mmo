@@ -2,7 +2,9 @@ package com.movie.features.auth.component;
 
 import com.movie.features.auth.constant.AuthHttp;
 import com.movie.shared.security.LoginLimiter;
+
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,14 +24,16 @@ public class AuthRequestPolicy {
     public void checkOrigin(HttpServletRequest request) {
         String supplied = request.getHeader(HttpHeaders.ORIGIN);
         if ((supplied != null && !origin.equals(supplied))
-                || !AuthHttp.REQUEST_MARKER_VALUE.equals(request.getHeader(AuthHttp.REQUEST_MARKER))) {
+                || !AuthHttp.REQUEST_MARKER_VALUE.equals(
+                        request.getHeader(AuthHttp.REQUEST_MARKER))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
     }
 
     public void checkLoginLimit(HttpServletRequest request) {
         if (!limiter.allowed(request.getRemoteAddr())) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Try again in a minute");
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "Try again in a minute");
         }
     }
 

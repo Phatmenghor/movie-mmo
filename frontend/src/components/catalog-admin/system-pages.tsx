@@ -115,18 +115,18 @@ export function Dashboard() {
       )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => (
-            <StatCard
-              key={card.api}
-              icon={card.icon}
-              href={card.href}
-              label={t(card.key)}
-              value={
-                counts[card.api] === undefined
-                  ? "—"
-                  : formatNumber(counts[card.api])
-              }
-            />
-          ))}
+          <StatCard
+            key={card.api}
+            icon={card.icon}
+            href={card.href}
+            label={t(card.key)}
+            value={
+              counts[card.api] === undefined
+                ? "—"
+                : formatNumber(counts[card.api])
+            }
+          />
+        ))}
       </div>
     </div>
   );
@@ -311,9 +311,5 @@ export function SettingsPage() {
 
 export function ProvidersPage() {
   const { currentUser } = useAuthState();
-  return (
-    <ProvidersPanel
-      admin={isAdministrator(currentUser)}
-    />
-  );
+  return <ProvidersPanel admin={isAdministrator(currentUser)} />;
 }

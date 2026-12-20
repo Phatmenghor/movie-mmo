@@ -34,7 +34,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -188,11 +188,10 @@ public class Security {
                                                                 if (sessionRole.isEmpty()) return;
                                                                 String role = sessionRole.get();
                                                                 var authorities =
-                                                                        new ArrayList<
-                                                                                SimpleGrantedAuthority>();
-                                                                authorities.add(
-                                                                        new SimpleGrantedAuthority(
-                                                                                "ROLE_" + role));
+                                                                        List.of(
+                                                                                new SimpleGrantedAuthority(
+                                                                                        "ROLE_"
+                                                                                                + role));
                                                                 SecurityContextHolder.getContext()
                                                                         .setAuthentication(
                                                                                 new UsernamePasswordAuthenticationToken(

@@ -1,12 +1,12 @@
 package com.movie.features.catalog.service;
 
-import com.movie.features.catalog.dto.request.Ad;
 import com.movie.features.catalog.dto.filter.AdFilter;
-import com.movie.features.catalog.dto.request.AdsSettingsRequest;
 import com.movie.features.catalog.dto.filter.CatalogFilter;
+import com.movie.features.catalog.dto.filter.MovieFilter;
+import com.movie.features.catalog.dto.request.Ad;
+import com.movie.features.catalog.dto.request.AdsSettingsRequest;
 import com.movie.features.catalog.dto.request.Genre;
 import com.movie.features.catalog.dto.request.Movie;
-import com.movie.features.catalog.dto.filter.MovieFilter;
 import com.movie.features.catalog.dto.response.AdResponse;
 import com.movie.features.catalog.dto.response.AdsSettingsResponse;
 import com.movie.features.catalog.dto.response.GenreResponse;

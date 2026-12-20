@@ -1,8 +1,8 @@
 package com.movie.features.catalog.controller;
 
 import com.movie.features.auth.constant.StaffRoles;
-import com.movie.features.catalog.dto.request.Movie;
 import com.movie.features.catalog.dto.filter.MovieFilter;
+import com.movie.features.catalog.dto.request.Movie;
 import com.movie.features.catalog.dto.response.MovieResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.shared.aop.Audited;

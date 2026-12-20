@@ -10,7 +10,9 @@ import {
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
-process.loadEnvFile(".env");
+import { loadVerificationEnvironment } from "./verification-environment.mjs";
+
+const credentials = loadVerificationEnvironment();
 assert.equal(process.env.COMPOSE_PROJECT_NAME, "movie-verification");
 const movie = "http://localhost:" + process.env.BACKEND_PORT;
 const base = "http://localhost:" + process.env.MEDIA_PORT;
@@ -32,7 +34,7 @@ const signedIn = await call("/api/v1/auth/login", 200, {
   },
   body: JSON.stringify({
     email: process.env.APP_ADMIN_EMAIL,
-    password: process.env.APP_ADMIN_PASSWORD,
+    password: credentials.adminPassword,
   }),
 });
 const token = (await signedIn.json()).data.accessToken;

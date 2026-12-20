@@ -3,12 +3,15 @@ package com.movie.features.auth.controller;
 import com.movie.features.auth.constant.AuthHttp;
 import com.movie.features.auth.dto.request.Credentials;
 import com.movie.features.auth.dto.response.LoginResponse;
-import com.movie.features.auth.service.impl.AuthExchangeService;
+import com.movie.features.auth.service.AuthExchangeService;
 import com.movie.shared.dto.ApiResponse;
 import com.movie.shared.security.Security;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -31,7 +34,8 @@ public class AuthController {
 
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<LoginResponse>> refresh(
-            @CookieValue(AuthHttp.REFRESH_COOKIE) Optional<String> token, HttpServletRequest request) {
+            @CookieValue(AuthHttp.REFRESH_COOKIE) Optional<String> token,
+            HttpServletRequest request) {
         return exchanges.refresh(token, request);
     }
 

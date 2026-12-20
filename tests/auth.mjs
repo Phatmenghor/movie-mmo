@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
-process.loadEnvFile(".env");
+import { loadVerificationEnvironment } from "./verification-environment.mjs";
+
+const credentials = loadVerificationEnvironment();
 assert.equal(
   process.env.COMPOSE_PROJECT_NAME,
   "movie-verification",
@@ -10,7 +12,7 @@ assert.equal(
 );
 const front = "http://localhost:" + process.env.FRONTEND_PORT;
 const authPath = "/api/v1/auth/";
-const password = process.env.APP_ADMIN_PASSWORD;
+const password = credentials.adminPassword;
 const adminEmail = process.env.APP_ADMIN_EMAIL;
 const testEmail = "auth-" + Date.now() + "@movie.test";
 const starter = "Verification-password-3941";
@@ -108,14 +110,11 @@ try {
     data: {
       name: "Verification film reader",
       code: "TEST_" + Date.now(),
-      permissions: ["MOVIE_VIEW"],
     },
   });
   roleId = role.body.data.id;
-  await adminCall("roles/" + roleId, 400, {
-    method: "PUT",
-    data: { name: "Unsafe", permissions: ["USER_MANAGE"] },
-  });
+  assert.equal(Object.hasOwn(role.body.data, "permissions"), false);
+  await adminCall("permissions", 404);
   const created = await adminCall("users", 201, {
     method: "POST",
     data: {
@@ -140,7 +139,9 @@ try {
   });
   assert.equal(search.body.data.content[0].id, userId);
   const custom = await login(testEmail, starter, 200, "km");
-  await call("/api/v1/admin/movies/all", 200, {
+  assert.equal(custom.body.data.user.adminAccess, false);
+  assert.equal(Object.hasOwn(custom.body.data.user, "permissions"), false);
+  await call("/api/v1/admin/movies/all", 403, {
     method: "POST",
     session: custom,
     data: {},

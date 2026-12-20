@@ -1,10 +1,16 @@
 # ShadowMovies deployment
 
-From this directory run `./scripts/start.sh`. The stack runs the frontend, Movie backend, [Resource Storage](../resource-storage/README.md), PostgreSQL, and Redis. The media middleware owns image uploads, delivery, indexing, project keys, and cleanup. Movie authorizes its browser users and calls Resource Storage with the server-side project key in MEDIA_KEY. Set STORAGE_ADMIN_KEY to a separate secret for provisioning project keys. Resource Storage has its own Maven build, Docker image and operator API. The bundled setup uses the existing database tables for reference cleanup compatibility.
+From this directory run `./scripts/start.sh`. The stack runs the frontend, Movie backend, [Resource Storage](../resource-storage/README.md), PostgreSQL, and Redis. The media middleware owns image uploads, delivery, indexing, project keys, and cleanup. Movie authorizes its browser users and calls Resource Storage with the server-side project key in MEDIA_KEY. The development project and storage operator have separate keys. Resource Storage has its own Maven build, Docker image and operator API. The bundled setup uses the existing database tables for reference cleanup compatibility.
+
+## Local startup
+
+Run `./scripts/start.sh`. No .env file is needed on a fresh development stack. The [Compose YAML](docker-compose.yml) supplies the PostgreSQL password, Redis password, JWT signing value, and separate media keys. The built-in sign-in is **admin@movie.local** with password **shadowmovies-local-admin**. Backend, media, and frontend ports bind to loopback by default.
+
+An existing .env file or an environment override still takes precedence. Keep existing credentials with an existing PostgreSQL volume because PostgreSQL applies its bootstrap password only when initializing a new database. Replace the published development credentials before using shared hosts or public ingress.
 
 ## Spring profiles
 
-Set `SPRING_PROFILES_ACTIVE=local`, `dev`, or `prod` in the project .env file. Both services default to `local` in `application.yml`. Use `default` explicitly to start with Swagger off and local connection defaults.
+Set `SPRING_PROFILES_ACTIVE=local`, `dev`, or `prod` in Compose or in the launching environment. Both services default to `local` in `application.yml`. Use `default` explicitly to start with Swagger off and local connection defaults.
 
 | Profile | Swagger default | Resource Storage default | Upload per file |
 | --- | --- | --- | --- |
@@ -13,7 +19,7 @@ Set `SPRING_PROFILES_ACTIVE=local`, `dev`, or `prod` in the project .env file. B
 | `prod` | Off | Compressed JPEG files | 10 MB |
 | `default` | Off | Compressed JPEG files | 10 MB |
 
-Open the selected `application-{profile}.yml` in each service to see its PostgreSQL connection, multipart limits, and Swagger default. Movie also shows its Redis connection there. The base `application.yml` holds the active-profile default and shared behavior such as pool sizing and timeouts. Production requires explicit PostgreSQL and Redis connection addresses, supplied by bundled Compose. Passwords and keys come from the environment.
+Open the selected `application-{profile}.yml` in each service to see its PostgreSQL connection, multipart limits, and Swagger default. Movie also shows its Redis connection there. The base `application.yml` holds the active-profile default and shared behavior such as pool sizing and timeouts. Production requires explicit PostgreSQL and Redis connection addresses, supplied by bundled Compose. Local profile files show the development values and accept overrides from the environment. Bundled Compose supplies the required connection values to the production profile.
 
 The 82 MB multipart request limit leaves room for up to eight 10 MB files plus form overhead. To change the limit, update the selected profile or set `VIDEO_UPLOAD_MAX_SIZE` for Movie and `IMAGE_MAX_SIZE_MB` for Resource Storage. If an image comes through Movie, both services' limits apply. `VIDEO_UPLOAD_MAX_REQUEST` and `IMAGE_UPLOAD_MAX_REQUEST` override total request sizes. The provider upload service uses Movie’s multipart file limit by default. `VIDEO_UPLOAD_MAX_BYTES` can impose a lower cap on provider uploads. `SWAGGER_ENABLED` and `MEDIA_STORAGE_MODE` can override profile defaults.
 

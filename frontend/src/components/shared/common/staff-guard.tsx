@@ -23,11 +23,7 @@ export function StaffGuard({ children }: { children: ReactNode }) {
       router.replace(
         `${ROUTES.AUTH.LOGIN}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
       );
-    else if (
-      isAuthenticated &&
-      currentUser &&
-      !allowed
-    )
+    else if (isAuthenticated && currentUser && !allowed)
       router.replace(ROUTES.PUBLIC.HOME);
   }, [isAuthenticated, currentUser, allowed, router]);
 

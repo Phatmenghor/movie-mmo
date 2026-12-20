@@ -7,12 +7,12 @@ import com.resourcestorage.features.storage.dto.filter.AssetFilter;
 import com.resourcestorage.features.storage.dto.request.ImageReadRequest;
 import com.resourcestorage.features.storage.dto.request.UploadImage;
 import com.resourcestorage.features.storage.dto.request.UploadImages;
-import com.resourcestorage.features.storage.dto.response.StoredImageResponse;
 import com.resourcestorage.features.storage.dto.response.AssetResponse;
 import com.resourcestorage.features.storage.dto.response.CategoryMetrics;
 import com.resourcestorage.features.storage.dto.response.DeletionQueued;
 import com.resourcestorage.features.storage.dto.response.StorageMetrics;
 import com.resourcestorage.features.storage.dto.response.StorageResponse;
+import com.resourcestorage.features.storage.dto.response.StoredImageResponse;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
 import com.resourcestorage.features.storage.enums.StorageMode;
 import com.resourcestorage.features.storage.enums.Variant;
@@ -119,7 +119,9 @@ public class MediaServiceImpl implements MediaService {
                     Map.of("files", message));
         }
         projects.lockActive(project);
-        return incoming.stream().map(file -> store(project, file, request.getCategory(), request.getVariants())).toList();
+        return incoming.stream()
+                .map(file -> store(project, file, request.getCategory(), request.getVariants()))
+                .toList();
     }
 
     private UploadResponse store(

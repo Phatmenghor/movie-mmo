@@ -53,7 +53,9 @@ export function DashboardSidebar({
         pathname.startsWith(href)));
 
   const administrator = isAdministrator(currentUser);
-  const visibleMenu = SIDEBAR_MENU.filter((route) => !route.adminOnly || administrator)
+  const visibleMenu = SIDEBAR_MENU.filter(
+    (route) => !route.adminOnly || administrator,
+  )
     .map((route) => ({
       ...route,
       items: route.items?.filter((item) => !item.adminOnly || administrator),

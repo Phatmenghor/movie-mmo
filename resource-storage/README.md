@@ -2,7 +2,7 @@
 
 Independent Spring Boot service for uploading, processing and delivering images. It builds its own JAR and Docker image. Standalone mode has its own PostgreSQL database and Flyway history. It can run without any Movie services, accounts, or JWT secrets.
 
-Copy .env.example to .env and fill in two independent secrets. From this folder, run `docker compose up --build -d --wait`. The default local port is 8490. If Swagger is enabled, visit [Swagger UI](http://localhost:8490/swagger-ui/index.html).
+From this folder, run `docker compose up --build -d --wait`. The Compose YAML supplies a development database password and a separate operator key. An environment file is optional. The default local port is 8490. If Swagger is enabled, visit [Swagger UI](http://localhost:8490/swagger-ui/index.html).
 
 Use `SPRING_PROFILES_ACTIVE=local`, `dev`, or `prod` in the service environment. The standalone Compose setup defaults to `local`. The `dev` profile stores new image bytes in PostgreSQL. Local and production use the mounted file directory by default. The production profile requires `STORAGE_DB_URL`, which standalone Compose already sets, and defaults Swagger to off. Each profile file lists its database connection, image storage mode, and multipart limits. The 10 MB per-image limit and 82 MB request limit allow batches of up to eight full-size images. `application.yml` selects the default profile and contains shared Spring behavior. See the [profile matrix](../deploy/README.md#spring-profiles) for overrides.
 

@@ -1,6 +1,7 @@
 package com.resourcestorage.features.storage.dto.response;
 
 import lombok.Value;
+
 import org.springframework.core.io.Resource;
 
 @Value

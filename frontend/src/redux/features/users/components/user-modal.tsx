@@ -76,7 +76,8 @@ export default function UserModal({ isOpen, onClose, userId, mode }: Props) {
   const isCreate = mode === ModalMode.CREATE_MODE;
   const dispatch = useAppDispatch();
   const { roleOptions, roles } = useRoles();
-  const defaultRole = roles.find((r) => r.code === DEFAULT_USER_ROLE)?.code ?? "";
+  const defaultRole =
+    roles.find((r) => r.code === DEFAULT_USER_ROLE)?.code ?? "";
   const { isCreating, isUpdating } = useAppSelector(selectOperations);
   const isFetchingDetail = useAppSelector(selectIsFetchingDetail);
   const reduxError = useAppSelector(selectError);

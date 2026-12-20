@@ -65,7 +65,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Transactional
-    public Optional<IssuedSession> login(Credentials credentials, Optional<String> previousRefresh) {
+    public Optional<IssuedSession> login(
+            Credentials credentials, Optional<String> previousRefresh) {
         String email = credentials.getEmail();
         String value = credentials.getPassword();
         if (!Security.validEmail(email) || !Security.validPassword(value)) {
@@ -120,7 +121,8 @@ public class AuthServiceImpl implements AuthService {
     public void logout(Optional<String> token, Optional<Security.Principal> actor) {
         var owner = token.flatMap(this::revokeByToken);
         actor.ifPresent(principal -> revoke(principal.getSessionId()));
-        actor.map(Security.Principal::getUserId).or(() -> owner)
+        actor.map(Security.Principal::getUserId)
+                .or(() -> owner)
                 .ifPresent(id -> audit.record(id, "LOGOUT", "AUTH", null));
     }
 

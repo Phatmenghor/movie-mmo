@@ -1,5 +1,9 @@
 package com.movie.features.catalog.repository;
 
+import com.movie.features.catalog.dto.filter.AdFilter;
+import com.movie.features.catalog.dto.filter.CatalogFilter;
+import com.movie.features.catalog.dto.filter.MovieFilter;
+import com.movie.features.catalog.dto.filter.MovieQuery;
 import com.movie.features.catalog.dto.request.*;
 import com.movie.features.catalog.dto.response.*;
 import com.movie.features.catalog.mapper.CatalogMapper;

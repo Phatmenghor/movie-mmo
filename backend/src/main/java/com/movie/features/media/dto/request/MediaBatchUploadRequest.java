@@ -1,5 +1,8 @@
 package com.movie.features.media.dto.request;
 
+import com.movie.features.media.constant.MediaHttp;
+import com.movie.features.media.enums.VariantMode;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -18,9 +21,8 @@ public class MediaBatchUploadRequest {
     List<@NotNull MultipartFile> files;
 
     @NotBlank
-    @Pattern(regexp = MediaAssetFilterRequest.CATEGORY)
+    @Pattern(regexp = MediaHttp.CATEGORY_PATTERN)
     String category;
 
-    @Pattern(regexp = "SMALL|BOTH")
-    String variants;
+    VariantMode variants;
 }

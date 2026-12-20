@@ -1,12 +1,16 @@
 export const STAFF_ROLES = { ADMIN: "ADMIN", EDITOR: "EDITOR" } as const;
 export const DEFAULT_USER_ROLE = STAFF_ROLES.EDITOR;
 
-export type AccessUser = { role?: string | null; enabled?: boolean } | null | undefined;
+export type AccessUser =
+  | { role?: string | null; enabled?: boolean }
+  | null
+  | undefined;
 
 export const isAdministrator = (user: AccessUser): boolean =>
   user?.enabled !== false && user?.role === STAFF_ROLES.ADMIN;
 export const canAccessAdmin = (user: AccessUser): boolean =>
-  isAdministrator(user) || (user?.enabled !== false && user?.role === STAFF_ROLES.EDITOR);
+  isAdministrator(user) ||
+  (user?.enabled !== false && user?.role === STAFF_ROLES.EDITOR);
 
 /* ── status conditions (text colours only, no borders / backgrounds) ── */
 export const isActiveStatus = (status?: string | null) =>

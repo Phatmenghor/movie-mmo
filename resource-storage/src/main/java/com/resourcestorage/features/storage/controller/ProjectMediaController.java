@@ -1,6 +1,5 @@
 package com.resourcestorage.features.storage.controller;
 
-import com.resourcestorage.shared.constant.StorageHeaders;
 import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
 import com.resourcestorage.features.storage.dto.filter.AssetFilter;
 import com.resourcestorage.features.storage.dto.request.UploadImage;
@@ -10,6 +9,7 @@ import com.resourcestorage.features.storage.dto.response.DeletionQueued;
 import com.resourcestorage.features.storage.dto.response.StorageResponse;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
 import com.resourcestorage.features.storage.service.MediaService;
+import com.resourcestorage.shared.constant.StorageHeaders;
 import com.resourcestorage.shared.dto.ApiResponse;
 import com.resourcestorage.shared.dto.PaginationResponse;
 
@@ -42,8 +42,7 @@ public class ProjectMediaController {
             @RequestHeader(value = StorageHeaders.PROJECT_KEY, required = false) String key,
             @Valid @ModelAttribute UploadImage body) {
         return ApiResponse.success(
-                "Image uploaded successfully",
-                media.upload(projects.authorize(key), body));
+                "Image uploaded successfully", media.upload(projects.authorize(key), body));
     }
 
     @PostMapping(value = "/upload-multiple", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -53,8 +52,7 @@ public class ProjectMediaController {
             @RequestHeader(value = StorageHeaders.PROJECT_KEY, required = false) String key,
             @Valid @ModelAttribute UploadImages body) {
         return ApiResponse.success(
-                "Images uploaded successfully",
-                media.uploadAll(projects.authorize(key), body));
+                "Images uploaded successfully", media.uploadAll(projects.authorize(key), body));
     }
 
     @PostMapping("/all")

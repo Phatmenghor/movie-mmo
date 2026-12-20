@@ -1,5 +1,6 @@
 package com.movie.features.media.service.impl;
 
+import com.movie.features.media.constant.MediaHttp;
 import com.movie.features.media.dto.request.ReferenceRequest;
 import com.movie.features.media.repository.MediaCleanupRepository;
 import com.movie.features.media.service.MediaReferences;
@@ -49,7 +50,7 @@ public class MediaReferencesImpl implements MediaReferences {
             var response =
                     storage.post()
                             .uri("/api/v1/media/references")
-                            .header("X-Project-Key", key)
+                            .header(MediaHttp.PROJECT_KEY, key)
                             .body(new ReferenceRequest(path, category))
                             .retrieve()
                             .body(new ParameterizedTypeReference<ApiResponse<String>>() {});
@@ -77,7 +78,7 @@ public class MediaReferencesImpl implements MediaReferences {
             var request =
                     storage.method(method)
                             .uri("/api/v1/media" + path)
-                            .header("X-Project-Key", key)
+                            .header(MediaHttp.PROJECT_KEY, key)
                             .accept(MediaType.APPLICATION_JSON);
             if (body != null) request.contentType(type).body(body);
             return request.exchange(

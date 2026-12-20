@@ -133,12 +133,11 @@ export function CatalogPage({ kind }: { kind: Kind }) {
             </AppButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {"source_count" in row &&
-              allowed && (
-                <DropdownMenuItem onSelect={() => setSourcing(row)}>
-                  {t("player.sources")}
-                </DropdownMenuItem>
-              )}
+            {"source_count" in row && allowed && (
+              <DropdownMenuItem onSelect={() => setSourcing(row)}>
+                {t("player.sources")}
+              </DropdownMenuItem>
+            )}
             {allowed && (
               <DropdownMenuItem onSelect={() => setEditing(row)}>
                 {t("common.edit")}

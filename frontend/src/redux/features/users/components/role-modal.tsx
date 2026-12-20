@@ -58,8 +58,7 @@ export default function RoleModal({ isOpen, role, onClose, onSave }: Props) {
 
   const dirty = isCreate
     ? !!(name || code || description)
-    : name !== (role?.name ?? "") ||
-      description !== (role?.description ?? "");
+    : name !== (role?.name ?? "") || description !== (role?.description ?? "");
 
   return (
     <EntityFormModal

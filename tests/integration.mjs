@@ -3,7 +3,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 
-process.loadEnvFile(".env");
+import { loadVerificationEnvironment } from "./verification-environment.mjs";
+
+const credentials = loadVerificationEnvironment();
 assert.equal(
   process.env.COMPOSE_PROJECT_NAME,
   "movie-verification",
@@ -26,18 +28,11 @@ let adminCookie;
 const cleanup = [];
 const stages = [];
 const compose = (...args) =>
-  execFileSync(
-    "docker",
-    [
-      "compose",
-      "--env-file",
-      ".env",
-      "-f",
-      "deploy/docker-compose.yml",
-      ...args,
-    ],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-  );
+  execFileSync("deploy/scripts/compose.sh", args, {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
 const sql = (statement) =>
   compose(
     "exec",
@@ -206,7 +201,7 @@ async function main() {
         headers: { "X-Requested-With": "ShadowMovies" },
         body: {
           email: process.env.APP_ADMIN_EMAIL,
-          password: process.env.APP_ADMIN_PASSWORD,
+          password: credentials.adminPassword,
         },
       });
       const { data: response } = await authenticated.json();
@@ -403,7 +398,7 @@ async function main() {
           method: "POST",
           admin: base === front,
           headers:
-            base === media ? { "X-Project-Key": process.env.MEDIA_KEY } : {},
+            base === media ? { "X-Project-Key": credentials.mediaKey } : {},
           body: tooLarge,
         });
         assert.equal(
@@ -486,7 +481,7 @@ async function main() {
       assert.ok(metrics.metrics.totalImages >= 5);
       const project = "verify-" + suffix;
       const projects = media + "/api/v1/admin/media/projects";
-      const operator = { "X-Storage-Admin-Key": process.env.STORAGE_ADMIN_KEY };
+      const operator = { "X-Storage-Admin-Key": credentials.storageAdminKey };
       await request(projects, 403, { admin: true });
       const created = await json(projects, 201, {
         method: "POST",
@@ -534,7 +529,7 @@ async function main() {
       });
       const movieImages = await json(media + mediaApi + "/all", 200, {
         method: "POST",
-        headers: { "X-Project-Key": process.env.MEDIA_KEY },
+        headers: { "X-Project-Key": credentials.mediaKey },
         body: {},
       });
       assert.ok(page.content.every((image) => image.project === project));
@@ -1147,7 +1142,7 @@ async function main() {
           movie,
           fixture,
           email: process.env.APP_ADMIN_EMAIL,
-          password: process.env.APP_ADMIN_PASSWORD,
+          password: credentials.adminPassword,
         });
       }
       const deletedMovie = await json(

@@ -447,9 +447,10 @@ export async function verifyBrowser({
     await form()
       .getByLabel("Code")
       .fill("BROWSER_" + Date.now());
-    await form().getByRole("combobox", { name: "Permissions" }).click();
-    await page.getByText("View movies", { exact: true }).click();
-    await page.keyboard.press("Escape");
+    assert.equal(
+      await form().getByRole("combobox", { name: "Permissions" }).count(),
+      0,
+    );
     await form()
       .getByRole("button", { name: "Create role", exact: true })
       .click();
