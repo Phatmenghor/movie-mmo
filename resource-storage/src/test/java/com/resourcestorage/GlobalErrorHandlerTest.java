@@ -11,7 +11,7 @@ import com.resourcestorage.exception.ApiErrorController;
 import com.resourcestorage.exception.ApiErrorHandler;
 import com.resourcestorage.exception.ApiException;
 import com.resourcestorage.exception.ApiErrors;
-import com.resourcestorage.global.constant.HttpErrorCode;
+import com.resourcestorage.shared.constant.HttpErrorCode;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.RequestDispatcher;
@@ -190,6 +190,24 @@ class GlobalErrorHandlerTest {
                                 HttpStatus.INTERNAL_SERVER_ERROR, PRIVATE_DETAIL),
                         500,
                         HttpErrorCode.INTERNAL_ERROR));
+    }
+
+    @ParameterizedTest
+    @MethodSource("apiExceptionFactories")
+    void preservesFactoryStatusCodeAndMessage(ApiException exception, int status, String code)
+            throws Exception {
+        var body = error(throwsError(exception), status, code);
+        assertEquals("Project request failed", body.get("message").asText());
+        assertFalse(body.at("/data").has("fields"));
+    }
+
+    static Stream<Arguments> apiExceptionFactories() {
+        String message = "Project request failed";
+        return Stream.of(
+                Arguments.of(ApiException.badRequest(message), 400, "BAD_REQUEST"),
+                Arguments.of(ApiException.forbidden(message), 403, "FORBIDDEN"),
+                Arguments.of(ApiException.notFound(message), 404, "NOT_FOUND"),
+                Arguments.of(ApiException.conflict(message), 409, "CONFLICT"));
     }
 
     @Test

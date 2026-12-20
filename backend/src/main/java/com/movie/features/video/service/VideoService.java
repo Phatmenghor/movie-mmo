@@ -18,6 +18,8 @@ import java.util.List;
 public interface VideoService {
     List<ProviderResponse> providers();
 
+    ProviderResponse getProvider(long id);
+
     List<ProviderHealthResponse> health();
 
     ProviderResponse updateProvider(long id, ProviderUpdate update);

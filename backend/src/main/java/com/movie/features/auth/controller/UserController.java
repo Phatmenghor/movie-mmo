@@ -4,8 +4,7 @@ import com.movie.features.auth.dto.request.PasswordChange;
 import com.movie.features.auth.dto.request.ProfileUpdate;
 import com.movie.features.auth.dto.response.UserResponse;
 import com.movie.features.auth.service.AdministrationService;
-import com.movie.global.aop.Audited;
-import com.movie.global.dto.ApiResponse;
+import com.movie.shared.dto.ApiResponse;
 import com.movie.security.Security;
 
 import jakarta.validation.Valid;
@@ -27,7 +26,6 @@ public class UserController {
     }
 
     @PutMapping("/profile")
-    @Audited(action = "UPDATE", entityType = "PROFILE")
     public ApiResponse<UserResponse> updateProfile(
             @Valid @RequestBody ProfileUpdate request,
             @AuthenticationPrincipal Security.Principal actor) {
@@ -36,7 +34,6 @@ public class UserController {
     }
 
     @PostMapping("/change-password")
-    @Audited(action = "CHANGE_PASSWORD", entityType = "USER")
     public ApiResponse<UserResponse> changePassword(
             @Valid @RequestBody PasswordChange body,
             @AuthenticationPrincipal Security.Principal actor) {

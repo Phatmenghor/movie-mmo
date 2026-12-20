@@ -5,19 +5,14 @@ import { isAdministrator } from "@/lib/access";
 import { PageSkeleton } from "@/components/shared/common/page-skeleton";
 
 import { useEffect, useState } from "react";
-import { Film, HardDrive, Megaphone, Tags, Video } from "lucide-react";
+import { Film, FolderOpen, HardDrive, Tags, Video } from "lucide-react";
 import { CardHeaderSection } from "@/components/layout/card-header-section";
-import {
-  AppButton,
-  AppCard,
-  AppCardContent,
-  StatCard,
-} from "@/components/custom";
+import { StatCard } from "@/components/custom";
 import { DataTableWithPagination } from "@/components/shared/common/data-table";
-import { showToast } from "@/components/shared/common/show-toast";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { useI18n } from "@/context/i18n-provider";
-import { apiGet, apiPost, apiPut } from "@/utils/axios/api";
+import type { Media } from "@/redux/features/resource-details-models";
+import { apiGet, apiPost } from "@/utils/axios/api";
 import { useServerList } from "@/hooks/use-server-list";
 import { getErrorMessage } from "@/lib/errors";
 import type { ListFilter, PaginationResponse } from "@/lib/api-contract";
@@ -31,22 +26,28 @@ const cards = [
     api: "movies",
   },
   {
-    href: "/admin/genres",
-    key: "genres.title",
+    href: "/admin/categories",
+    key: "categories.title",
     icon: Tags,
-    api: "genres",
+    api: "categories",
+  },
+  {
+    href: "/admin/movie-types",
+    key: "movieTypes.title",
+    icon: Film,
+    api: "movie-types",
+  },
+  {
+    href: "/admin/groups",
+    key: "groups.title",
+    icon: FolderOpen,
+    api: "groups",
   },
   {
     href: "/admin/providers",
     key: "providers.title",
     icon: Video,
     api: "providers",
-  },
-  {
-    href: "/admin/advertisements",
-    key: "advertisements.title",
-    icon: Megaphone,
-    api: "ads",
   },
   {
     href: "/admin/media",
@@ -132,13 +133,6 @@ export function Dashboard() {
   );
 }
 
-type Media = {
-  path: string;
-  filename?: string;
-  category: string;
-  bytes: number;
-  modified: string;
-};
 type Storage = {
   metrics: { totalImages: number; availableBytes: number };
   pendingCleanup: number;
@@ -202,7 +196,6 @@ export function MediaPage() {
         data={list.items}
         loading={list.loading}
         getRowKey={(image) => image.path}
-        viewable={false}
         emptyMessage={t("common.empty")}
         totalElements={list.totalElements}
         columns={[
@@ -246,65 +239,6 @@ export function MediaPage() {
         onPageSizeChange={list.setPageSize}
         {...list.sortProps}
       />
-    </div>
-  );
-}
-
-export function SettingsPage() {
-  const { t } = useI18n();
-  const [enabled, setEnabled] = useState<boolean>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    apiGet<{ enabled: boolean }>(
-      "/api/v1/admin/ads/settings",
-      controller.signal,
-    )
-      .then((settings) => setEnabled(settings.enabled))
-      .catch((problem) => {
-        if (!controller.signal.aborted) setError(getErrorMessage(problem));
-      });
-    return () => controller.abort();
-  }, []);
-  const toggle = async () => {
-    setBusy(true);
-    try {
-      const settings = await apiPut<{ enabled: boolean }, { enabled: boolean }>(
-        "/api/v1/admin/ads/settings",
-        { enabled: !enabled },
-      );
-      setEnabled(settings.enabled);
-      showToast.success(t("notifications.saved"));
-    } catch (problem) {
-      showToast.error(getErrorMessage(problem));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (enabled === undefined && !error) return <PageSkeleton />;
-
-  return (
-    <div className="grid gap-4 px-2">
-      <CardHeaderSection title={t("settings.title")} />
-      <AppCard>
-        <AppCardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <h2 className="font-semibold">{t("settings.publicAds")}</h2>
-          {error && (
-            <p className="text-destructive" role="alert">
-              {error}
-            </p>
-          )}
-          <AppButton
-            disabled={enabled === undefined}
-            loading={busy}
-            onClick={toggle}
-          >
-            {t(enabled ? "settings.disableAds" : "settings.enableAds")}
-          </AppButton>
-        </AppCardContent>
-      </AppCard>
     </div>
   );
 }

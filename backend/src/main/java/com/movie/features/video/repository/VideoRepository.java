@@ -1,6 +1,6 @@
 package com.movie.features.video.repository;
 
-import com.movie.features.catalog.repository.MovieRepository;
+import com.movie.features.masterdata.repository.MovieRepository;
 import com.movie.features.video.models.VideoProvider;
 import com.movie.features.video.specification.VideoProviderSpecification;
 
@@ -31,11 +31,7 @@ public class VideoRepository {
     }
 
     public boolean movieExists(long id) {
-        return movies.existsById(id);
-    }
-
-    public boolean hasEnabledSources(long id) {
-        return queries.hasEnabledSources(id);
+        return movies.existsByCatalogIdAndIsDeletedFalse(id);
     }
 
     public List<Map<String, Object>> providers() {
@@ -62,9 +58,9 @@ public class VideoRepository {
         return record(queries.movieSource(movie, id));
     }
 
-    public List<Map<String, Object>> publishedSources(long id) {
-        if (!queries.moviePublished(id)) throw missing();
-        return queries.publishedSources(id);
+    public List<Map<String, Object>> publicSources(long id) {
+        if (!movieExists(id)) throw missing();
+        return queries.publicSources(id);
     }
 
     private static Map<String, Object> record(Map<String, Object> value) {

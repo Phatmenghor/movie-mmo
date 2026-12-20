@@ -5,6 +5,7 @@
 import { AppButton } from "@/components/custom/app-button";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { CONTROL_HEIGHT } from "@/components/ui/control-size";
 import {
   Popover,
   PopoverContent,
@@ -130,28 +131,30 @@ export function AppDatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <AppButton
-          variant="plain"
+        <button
           type="button"
           id={id}
           disabled={disabled}
+          aria-invalid={invalid}
           aria-label={label ? `Date: ${label}` : placeholder}
           className={cn(
-            "flex h-10 w-full items-center gap-3 rounded-xl border bg-background px-3 text-left text-sm shadow-sm transition-colors",
-            "hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-            invalid ? "border-destructive" : "border-input",
+            CONTROL_HEIGHT,
+            "flex w-full items-center gap-3 rounded-xl border border-[var(--border-subtle-hex)] bg-[var(--bg-surface)] px-3.5 py-2 text-left text-sm shadow-2xs transition-colors",
+            "hover:border-border focus-visible:outline-none focus-visible:border-primary/70 focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+            invalid && "border-destructive",
             className,
           )}
         >
           <span
-            className={cn("flex-1 truncate", !label && "text-muted-foreground")}
+            className={cn("flex-1 truncate", !label && "text-muted-foreground/75")}
           >
             {label ?? placeholder}
           </span>
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-          </span>
-        </AppButton>
+          <CalendarDays
+            className="h-4 w-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </button>
       </PopoverTrigger>
 
       <PopoverContent

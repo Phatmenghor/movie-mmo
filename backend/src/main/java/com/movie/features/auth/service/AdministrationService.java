@@ -10,7 +10,7 @@ import com.movie.features.auth.dto.request.UserUpdate;
 import com.movie.features.auth.dto.response.PasswordResetResponse;
 import com.movie.features.auth.dto.response.RoleResponse;
 import com.movie.features.auth.dto.response.UserResponse;
-import com.movie.global.dto.PaginationResponse;
+import com.movie.shared.dto.PaginationResponse;
 import com.movie.security.Security;
 
 import java.util.List;
@@ -38,6 +38,8 @@ public interface AdministrationService {
     UserResponse updateProfile(ProfileUpdate body, Security.Principal actor);
 
     UserResponse changePassword(PasswordChange body, Security.Principal actor);
+
+    RoleResponse getRole(UUID id);
 
     List<RoleResponse> roles();
 

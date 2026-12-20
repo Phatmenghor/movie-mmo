@@ -3,7 +3,7 @@ import type { ApiResponse } from "@/lib/api-contract";
 import { notFound } from "next/navigation";
 import { backend, type Movie } from "./catalog";
 
-export const publishedMovie = cache(async (id: string): Promise<Movie> => {
+export const publicMovie = cache(async (id: string): Promise<Movie> => {
   if (!/^\d{1,18}$/.test(id)) notFound();
   const response = await fetch(backend() + "/api/v1/movies/" + id, {
     cache: "no-store",

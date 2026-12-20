@@ -1,13 +1,10 @@
 import { getT } from "@/i18n/server";
 import { localizedMetadata } from "@/i18n/metadata";
-import { movieText } from "@/lib/localized-catalog";
 import Link from "next/link";
-import { publishedMovie } from "@/movie-page";
+import { publicMovie } from "@/movie-page";
 import { Player } from "@/components/player";
-import { AdSlot } from "@/components/ad-slot";
 import {
   get,
-  type Ad,
   type PlaybackConfig,
   type PlaybackSource,
 } from "@/catalog";
@@ -18,11 +15,10 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { t, locale } = await getT();
-  const { title, summary } = movieText(await publishedMovie(id), locale);
+  const { t } = await getT();
+  const { title } = await publicMovie(id);
   return localizedMetadata("/watch/" + id, "movies.details", {
     title: t("watch.title", { title }),
-    description: summary,
   });
 }
 
@@ -32,37 +28,23 @@ export default async function WatchPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { t, locale } = await getT();
-  const movie = await publishedMovie(id);
-  const [ads, playback] = await Promise.all([
-    get<Ad[]>("/ads"),
-    get<{ config: PlaybackConfig; sources: PlaybackSource[] }>(
-      "/movies/" + movie.id + "/sources",
-    ),
-  ]);
-  const sidebar = ads.find((ad) => ad.placement === "sidebar");
-  const text = movieText(movie, locale);
+  const { t } = await getT();
+  const movie = await publicMovie(id);
+  const playback = await get<{ config: PlaybackConfig; sources: PlaybackSource[] }>(
+    "/movies/" + movie.id + "/sources",
+  );
   return (
     <>
-      <AdSlot ad={ads.find((ad) => ad.placement === "header")} />
       <Link className="back" href={"/movies/" + movie.id}>
         ← {t("movies.details")}
       </Link>
-      <h1>{text.title}</h1>
-      <div className={sidebar ? "with-sidebar" : ""}>
-        <div>
-          <Player
-            movieId={movie.id}
-            title={text.title}
-            sources={playback.sources}
-            config={playback.config}
-            migration={movie.needs_video_migration}
-          />
-          <p>{text.synopsis}</p>
-        </div>
-        <AdSlot ad={sidebar} />
-      </div>
-      <AdSlot ad={ads.find((ad) => ad.placement === "inline")} />
+      <h1>{movie.title}</h1>
+      <Player
+        movieId={movie.id}
+        title={movie.title}
+        sources={playback.sources}
+        config={playback.config}
+      />
     </>
   );
 }

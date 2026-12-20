@@ -58,7 +58,6 @@ services:
       STORAGE_DB_USER: "movie"
       STORAGE_DB_PASSWORD: *db-password
       STORAGE_MANAGE_SCHEMA: "false"
-      STORAGE_SWEEP_MOVIE_ORPHANS: "true"
       STORAGE_ADMIN_KEY: *storage-admin-key
       STORAGE_BOOTSTRAP_PROJECT_KEY: *media-key
       MEDIA_STORAGE_ROOT: "/app/storage"

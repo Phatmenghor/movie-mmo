@@ -46,11 +46,8 @@ const EMPTY: UserFormData = {
   displayName: "",
   password: "",
   role: "",
-  jobTitle: "",
-  location: "",
   phoneNumber: "",
   birthDate: "",
-  website: "",
   description: "",
 };
 
@@ -112,11 +109,8 @@ export default function UserModal({ isOpen, onClose, userId, mode }: Props) {
           displayName: u.displayName,
           role: u.role,
           status: u.status,
-          jobTitle: u.jobTitle ?? "",
-          location: u.location ?? "",
           phoneNumber: u.phoneNumber ?? "",
           birthDate: u.birthDate ?? "",
-          website: u.website ?? "",
           description: u.description ?? "",
         }),
       )
@@ -132,10 +126,7 @@ export default function UserModal({ isOpen, onClose, userId, mode }: Props) {
 
   const onSubmit = async (data: UserFormData) => {
     const profile = {
-      jobTitle: data.jobTitle ?? "",
-      location: data.location ?? "",
       phoneNumber: data.phoneNumber ?? "",
-      website: data.website ?? "",
       description: data.description ?? "",
       birthDate: data.birthDate || undefined,
     };
@@ -250,22 +241,6 @@ export default function UserModal({ isOpen, onClose, userId, mode }: Props) {
         <Section title={t("profile.title")}>
           <TextField
             control={control}
-            name="jobTitle"
-            label={t("profile.jobTitle")}
-            placeholder={t("profile.enterJobTitle")}
-            disabled={busy}
-            error={err("jobTitle")}
-          />
-          <TextField
-            control={control}
-            name="location"
-            label={t("profile.location")}
-            placeholder={t("profile.enterLocation")}
-            disabled={busy}
-            error={err("location")}
-          />
-          <TextField
-            control={control}
             name="phoneNumber"
             label={t("profile.phone")}
             type="tel"
@@ -280,16 +255,6 @@ export default function UserModal({ isOpen, onClose, userId, mode }: Props) {
             max={new Date().toISOString().slice(0, 10)}
             disabled={busy}
             error={err("birthDate")}
-          />
-          <TextField
-            control={control}
-            name="website"
-            label={t("profile.website")}
-            type="url"
-            placeholder={t("profile.enterWebsite")}
-            disabled={busy}
-            error={err("website")}
-            className="md:col-span-2"
           />
           <TextareaField
             control={control}

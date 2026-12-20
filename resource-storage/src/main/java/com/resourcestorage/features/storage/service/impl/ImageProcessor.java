@@ -3,8 +3,7 @@ package com.resourcestorage.features.storage.service.impl;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import com.resourcestorage.config.MediaProperties;
-import com.resourcestorage.features.storage.enums.Variant;
-import com.resourcestorage.features.storage.enums.VariantMode;
+import com.resourcestorage.shared.enums.VariantMode;
 
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
@@ -21,7 +20,9 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.List;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
@@ -42,13 +43,13 @@ public class ImageProcessor {
 
     @Value
     public static class Encoded {
-        Variant size;
+        String etag;
         int width;
         int height;
         byte[] data;
     }
 
-    public List<Encoded> encode(MultipartFile file, VariantMode mode) {
+    public Encoded encode(MultipartFile file, VariantMode mode) {
         if (file.isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image is empty");
         if (file.getSize() > config.getMaxUploadMb() * 1024L * 1024L) {
@@ -80,13 +81,8 @@ public class ImageProcessor {
                 parameters.setSourceSubsampling(sample, sample, 0, 0);
                 BufferedImage image = reader.read(0, parameters);
                 try {
-                    int orientation = orientation(file);
-                    var small = jpeg(image, orientation, Variant.SMALL, SMALL_EDGE, .72f);
-                    return mode == VariantMode.SMALL
-                            ? List.of(small)
-                            : List.of(
-                                    small,
-                                    jpeg(image, orientation, Variant.LARGE, LARGE_EDGE, .83f));
+                    float quality = mode == VariantMode.SMALL ? .72f : .83f;
+                    return jpeg(image, orientation(file), target, quality);
                 } finally {
                     image.flush();
                 }
@@ -117,7 +113,7 @@ public class ImageProcessor {
     }
 
     private static Encoded jpeg(
-            BufferedImage source, int orientation, Variant variant, int edge, float quality)
+            BufferedImage source, int orientation, int edge, float quality)
             throws IOException {
         int w = source.getWidth();
         int h = source.getHeight();
@@ -160,7 +156,16 @@ public class ImageProcessor {
             writer.dispose();
             image.flush();
         }
-        return new Encoded(variant, width, height, buffer.toByteArray());
+        byte[] data = buffer.toByteArray();
+        return new Encoded(etag(data), width, height, data);
+    }
+
+    private static String etag(byte[] data) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException(error);
+        }
     }
 
     private static ResponseStatusException unsupported() {

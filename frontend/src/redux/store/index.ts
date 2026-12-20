@@ -2,6 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { TypedUseSelectorHook, useDispatch, useSelector } from "react-redux";
 import { reducers } from "./reducers";
 import { listCacheActions } from "./list-cache-slice";
+import { resourceDetailsApi } from "../features/resource-details-api";
 import { onDataChanged } from "@/lib/data-change";
 
 /**
@@ -20,12 +21,30 @@ const store = configureStore({
         // Ignore these paths in the state
         ignoredPaths: ["users.data"],
       },
-    }),
+    }).concat(resourceDetailsApi.middleware),
   devTools: false,
 });
 
-// any successful data write drops the cached table pages, so lists never show stale rows
-onDataChanged(() => store.dispatch(listCacheActions.invalidateAll()));
+onDataChanged(() => {
+  store.dispatch(listCacheActions.invalidateAll());
+  store.dispatch(resourceDetailsApi.util.invalidateTags(["ResourceDetail"]));
+});
+
+let { isAuthenticated, profile } = store.getState().auth;
+store.subscribe(() => {
+  const auth = store.getState().auth;
+  if (
+    auth.isAuthenticated === isAuthenticated &&
+    auth.profile?.id === profile?.id &&
+    auth.profile?.role === profile?.role
+  ) {
+    return;
+  }
+
+  isAuthenticated = auth.isAuthenticated;
+  profile = auth.profile;
+  store.dispatch(resourceDetailsApi.util.resetApiState());
+});
 
 // Export store as default (for your ClientProviders)
 export default store;

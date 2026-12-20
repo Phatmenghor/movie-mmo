@@ -105,7 +105,7 @@ export const usersTableColumns = ({
   },
   {
     key: "createdAt",
-    label: t("profile.joined"),
+    label: t("common.created"),
     sortable: true,
     render: (u) => (
       <span className="text-sm text-muted-foreground">

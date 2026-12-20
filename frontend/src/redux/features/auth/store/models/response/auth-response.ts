@@ -6,9 +6,6 @@ export interface UserResponseModel {
   coverUrl?: string | null;
   description?: string | null;
   phoneNumber?: string | null;
-  location?: string | null;
-  website?: string | null;
-  jobTitle?: string | null;
   birthDate?: string | null;
   role: string;
   roleName?: string;

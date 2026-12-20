@@ -12,6 +12,7 @@ import {
   DetailItem,
   DetailModal,
   DetailSection,
+  DetailStatusPill,
 } from "@/components/shared/modal/detail-modal";
 import type { AppModalSize } from "@/components/custom/app-modal";
 import { dateTimeFormat } from "@/utils/date/date-time-format";
@@ -30,6 +31,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AUDIT_KEYS = ["createdAt", "createdBy", "updatedAt", "updatedBy"];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const URL_RE = /^https?:\/\/\S+$/i;
+const IMAGE_FIELD = /^(poster|image|thumbnail|cover|backdrop|banner|avatar|photo|icon)(?:_?url)?$/i;
+const IMAGE_PATH = /\.(avif|gif|jpe?g|png|svg|webp|bmp|ico)(?:[?#]|$)/i;
+const STORED_IMAGE_PATH = /^(?:\/media\/files\/|\/api\/v1\/public\/files\/)/;
 /** Fields that are long-form content: always full width. */
 const WIDE_KEYS = new Set([
   "description",
@@ -124,10 +128,7 @@ export function formatValue(
 ): { node: ReactNode; wide: boolean } {
   const t = translator(locale);
   if (value === null || value === undefined || value === "")
-    return {
-      node: <span className="text-muted-foreground">—</span>,
-      wide: false,
-    };
+    return { node: null, wide: false };
   if (typeof value === "boolean") {
     return {
       node: (
@@ -147,6 +148,8 @@ export function formatValue(
   if (typeof value === "number")
     return { node: value.toLocaleString(locale), wide: false };
   if (typeof value === "string") {
+    if (key === "status")
+      return { node: <DetailStatusPill status={value} />, wide: false };
     if (CONDITION_KEYS.has(key))
       return {
         node: (
@@ -159,8 +162,7 @@ export function formatValue(
     if (ISO_DATE.test(value))
       return { node: dateTimeFormat(value), wide: false };
     if (
-      /(avatar|cover|image|photo|icon).*url$/i.test(key) ||
-      value.startsWith("/api/v1/public/files/")
+      IMAGE_FIELD.test(key) || STORED_IMAGE_PATH.test(value)
     ) {
       return {
         node: (
@@ -282,32 +284,51 @@ export function RecordDetailModal({
       : []),
   ];
   const last = fields?.last ?? [];
-  const info = entries
-    .filter(([k]) => !audit.includes(k))
+  const information = entries.filter(([k]) => !audit.includes(k));
+  const preview = information.find(
+    (entry): entry is [string, string] => {
+      const [key, value] = entry;
+      if (typeof value !== "string" || !(URL_RE.test(value) || /^\/(?!\/)/.test(value))) {
+        return false;
+      }
+      return (
+        IMAGE_FIELD.test(key) ||
+        STORED_IMAGE_PATH.test(value) ||
+        (/^(?:media_?url|url|path|src)$/i.test(key) &&
+          (IMAGE_PATH.test(value) ||
+            [record.mimeType, record.contentType].some(
+              (type) => typeof type === "string" && type.startsWith("image/"),
+            )))
+      );
+    },
+  );
+  const info = information
+    .filter(([key]) => key !== preview?.[0] || fields?.render?.[key])
     .sort(
       ([a], [b]) => (last.includes(a) ? 1 : 0) - (last.includes(b) ? 1 : 0),
     );
   const status = typeof record.status === "string" ? record.status : undefined;
+  const size = detailSizeFor(information);
   return (
     <DetailModal
       isOpen
       onClose={onClose}
       title={title}
-      size={
-        extra && detailSizeFor(info) === "2xl" ? "3xl" : detailSizeFor(info)
-      }
+      size={extra && size === "2xl" ? "3xl" : size}
       onEdit={onEdit}
-      badge={
-        status ? (
-          <span
-            className={`text-xs font-semibold uppercase tracking-wide ${TEXT_TONE[status.toUpperCase()] ?? "text-foreground"}`}
-          >
-            {status}
-          </span>
-        ) : undefined
-      }
+      badge={status ? <DetailStatusPill status={status} /> : undefined}
     >
       <div className="space-y-4">
+        {preview && (
+          <AppImage
+            src={preview[1]}
+            alt={fields?.labels?.[preview[0]] ?? humanize(preview[0])}
+            frameClassName="h-44 w-full border border-border/60 sm:h-56"
+            objectFit="contain"
+            responsive
+            sizes="(max-width: 640px) 100vw, 900px"
+          />
+        )}
         <DetailSection title={t("common.information")} columns={2}>
           {info.map(([key, value]) => {
             const custom = fields?.render?.[key];
@@ -329,7 +350,7 @@ export function RecordDetailModal({
           items={audit.map((k) => {
             const v = record[k];
             return {
-              label: humanize(k),
+              label: k === "createdAt" ? t("common.created") : humanize(k),
               value:
                 typeof v === "string" && ISO_DATE.test(v)
                   ? dateTimeFormat(v)

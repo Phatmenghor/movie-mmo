@@ -12,10 +12,7 @@ export interface CreateUserRequest {
   password: string;
   role: string;
   description?: string;
-  jobTitle?: string;
-  location?: string;
   phoneNumber?: string;
-  website?: string;
   birthDate?: string;
 }
 
@@ -24,10 +21,7 @@ export interface UpdateUserRequest {
   role?: string;
   status?: string;
   description?: string;
-  jobTitle?: string;
-  location?: string;
   phoneNumber?: string;
-  website?: string;
   birthDate?: string;
 }
 

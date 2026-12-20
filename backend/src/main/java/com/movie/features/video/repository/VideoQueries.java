@@ -32,18 +32,6 @@ public interface VideoQueries
 
     java.util.Optional<VideoProvider> findByProviderCode(String code);
 
-    @Query(
-            value =
-                    "SELECT EXISTS(SELECT 1 FROM movie_video_sources WHERE movie_id=:id AND"
-                            + " enabled)",
-            nativeQuery = true)
-    boolean hasEnabledSources(long id);
-
-    @Query(
-            value = "SELECT EXISTS(SELECT 1 FROM movies WHERE id=:id AND published)",
-            nativeQuery = true)
-    boolean moviePublished(long id);
-
     @Query(value = PROVIDERS + " ORDER BY p.priority, p.id", nativeQuery = true)
     List<Map<String, Object>> providers();
 
@@ -56,7 +44,12 @@ public interface VideoQueries
     @Query(value = SOURCES + " WHERE s.id=:id", nativeQuery = true)
     Map<String, Object> source(long id);
 
-    @Query(value = SOURCES + " WHERE s.id=:id AND s.movie_id=:movieId", nativeQuery = true)
+    @Query(
+            value =
+                    SOURCES
+                            + " JOIN movies m ON m.id=s.movie_id"
+                            + " WHERE s.id=:id AND s.movie_id=:movieId AND NOT m.is_deleted",
+            nativeQuery = true)
     Map<String, Object> movieSource(long movieId, long id);
 
     @Query(
@@ -70,7 +63,7 @@ public interface VideoQueries
                     ORDER BY (COALESCE(h.health_status,'UNKNOWN')='DOWN'), s.priority, p.priority, s.id
                     """,
             nativeQuery = true)
-    List<Map<String, Object>> publishedSources(long id);
+    List<Map<String, Object>> publicSources(long id);
 
     @Query(
             value =
@@ -191,8 +184,13 @@ public interface VideoQueries
     @Transactional
     @Query(
             value =
-                    "WITH deleted AS (DELETE FROM movie_video_sources WHERE id=:id AND"
-                            + " movie_id=:movie RETURNING *) "
+                    """
+                    WITH deleted AS (
+                        DELETE FROM movie_video_sources WHERE id=:id AND movie_id=:movie
+                        AND EXISTS (SELECT 1 FROM movies WHERE id=:movie AND NOT is_deleted)
+                        RETURNING *
+                    )
+                    """
                             + SOURCE_COLUMNS
                             + "FROM deleted s JOIN video_providers p ON p.id=s.provider_id",
             nativeQuery = true)
@@ -205,7 +203,7 @@ public interface VideoQueries
                     """
                     INSERT INTO video_playback_events(movie_id,source_id,event_type,error_code)
                     SELECT m.id, s.id, :event, :error FROM movies m LEFT JOIN movie_video_sources s
-                    ON s.id=:source AND s.movie_id=m.id WHERE m.id=:movie AND m.published
+                    ON s.id=:source AND s.movie_id=m.id WHERE m.id=:movie AND NOT m.is_deleted
                     """,
             nativeQuery = true)
     int storePlayback(long movie, Long source, String event, String error);

@@ -30,16 +30,9 @@ export type RegisterFormData = z.infer<typeof registerSchema>;
 export const profileSchema = z.object({
   displayName: z.string().min(1, "validation.nameRequired").max(120),
   description: z.string().max(500, "validation.correctFields").optional(),
-  jobTitle: z.string().max(120).optional(),
-  location: z.string().max(120).optional(),
   phoneNumber: z
     .string()
     .regex(/^$|^[+0-9 ()-]{5,30}$/, "validation.phone")
-    .optional(),
-  website: z
-    .string()
-    .regex(/^$|^https?:\/\/\S+$/, "validation.website")
-    .max(255)
     .optional(),
   birthDate: z.string().optional(),
 });

@@ -13,6 +13,7 @@ public class AssetResponse {
     String category;
     String filename;
     String storageMonth;
+    Instant createdAt;
     Instant modified;
     long bytes;
     Integer width;

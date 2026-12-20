@@ -1,22 +1,29 @@
 package com.resourcestorage.features.storage.model;
 
-import com.resourcestorage.global.domain.BaseUuidEntity;
+import com.resourcestorage.shared.domain.BaseUUIDEntity;
 
+import com.resourcestorage.shared.domain.StringTrimEntityListener.PreserveWhitespace;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity
-@Table(name = "media_assets")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class MediaAsset extends BaseUuidEntity {
+@Setter
+@Entity
+@DynamicUpdate
+@Table(name = "media_assets")
+@NoArgsConstructor
+public class MediaAsset extends BaseUUIDEntity {
     private String project;
     private String category;
     private String filename;
@@ -27,6 +34,13 @@ public class MediaAsset extends BaseUuidEntity {
     private Integer width;
     private Integer height;
     private String storageMonth;
+
+    @Column(name = "file_key", columnDefinition = "text")
+    private String fileKey;
+
+    @PreserveWhitespace
+    @Column(name = "base64_data", columnDefinition = "text")
+    private String base64Data;
 
     public MediaAsset(
             UUID id,

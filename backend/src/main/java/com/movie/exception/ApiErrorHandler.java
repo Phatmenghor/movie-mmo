@@ -4,9 +4,9 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
-import com.movie.global.constant.HttpErrorCode;
-import com.movie.global.dto.ApiResponse;
-import com.movie.global.dto.ErrorDetails;
+import com.movie.shared.constant.HttpErrorCode;
+import com.movie.shared.dto.ApiResponse;
+import com.movie.shared.dto.ErrorDetails;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;

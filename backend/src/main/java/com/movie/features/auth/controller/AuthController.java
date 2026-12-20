@@ -1,10 +1,10 @@
 package com.movie.features.auth.controller;
 
-import com.movie.global.constant.AuthHttp;
+import com.movie.shared.constant.AuthHttp;
 import com.movie.features.auth.dto.request.Credentials;
 import com.movie.features.auth.dto.response.LoginResponse;
 import com.movie.features.auth.service.AuthExchangeService;
-import com.movie.global.dto.ApiResponse;
+import com.movie.shared.dto.ApiResponse;
 import com.movie.security.Security;
 
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,12 +1,10 @@
 package com.movie.features.auth.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.features.admin.service.AuditLogService;
-import com.movie.global.constant.StaffRoles;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.movie.features.auth.dto.filter.RoleFilterRequest;
 import com.movie.features.auth.dto.filter.UserFilterRequest;
 import com.movie.features.auth.dto.request.PasswordChange;
-import com.movie.features.auth.dto.request.ProfileFields;
 import com.movie.features.auth.dto.request.ProfileUpdate;
 import com.movie.features.auth.dto.request.RoleRequest;
 import com.movie.features.auth.dto.request.UserCreate;
@@ -24,11 +22,12 @@ import com.movie.features.auth.service.AdministrationService;
 import com.movie.features.auth.service.AuthService;
 import com.movie.features.auth.specification.RoleSpecification;
 import com.movie.features.auth.specification.UserSpecification;
-import com.movie.features.media.service.MediaReferences;
-import com.movie.global.dto.PaginationResponse;
-import com.movie.global.mapper.PaginationMapper;
-import com.movie.global.pagination.PaginationUtils;
+import com.movie.features.masterdata.service.MediaReferences;
 import com.movie.security.Security;
+import com.movie.shared.constant.StaffRoles;
+import com.movie.shared.dto.PaginationResponse;
+import com.movie.shared.mapper.PaginationMapper;
+import com.movie.shared.pagination.PaginationUtils;
 
 import lombok.RequiredArgsConstructor;
 
@@ -50,7 +49,6 @@ public class AdministrationServiceImpl implements AdministrationService {
     private final AccountRepository accounts;
     private final BCryptPasswordEncoder encoder;
     private final AuthService auth;
-    private final AuditLogService audit;
     private final UserResponseAssembler userMapper;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -82,7 +80,14 @@ public class AdministrationServiceImpl implements AdministrationService {
         var page =
                 userRepository.findAll(
                         UserSpecification.filter(filter),
-                        PaginationUtils.createPageable(filter, sort, "createdAt", "id"));
+                        PaginationUtils.createPageable(
+                                filter.getPageNo(),
+                                filter.getPageSize(),
+                                filter.getSortBy(),
+                                filter.getSortDirection(),
+                                sort,
+                                "createdAt",
+                                "id"));
         var ids =
                 page.getContent().stream().map(com.movie.features.auth.models.User::getId).toList();
         var byId = new HashMap<UUID, Map<String, Object>>();
@@ -104,38 +109,25 @@ public class AdministrationServiceImpl implements AdministrationService {
     @Transactional
     @Override
     public UserResponse createUser(UserCreate body, Security.Principal actor) {
+        String email = body.getEmail();
+        if (!Security.validEmail(email)) throw bad("Enter a valid email");
+        checkPassword(body.getPassword());
+        lockRoles();
+        requireRole(body.getRole());
         long id =
-                create(
-                        body.getEmail(),
+                accounts.createAccount(
+                        email.toLowerCase(Locale.ROOT),
                         body.getDisplayName(),
-                        body.getPassword(),
+                        encoder.encode(body.getPassword()),
                         body.getRole(),
                         true,
-                        body,
-                        actor);
+                        readProfile(
+                                        body.getDescription(),
+                                        body.getPhoneNumber(),
+                                        body.getBirthDate())
+                                .toString(),
+                        actor.getName());
         return userMapper.toResponse(requireUser(id));
-    }
-
-    private long create(
-            String email,
-            String name,
-            String password,
-            String role,
-            boolean enabled,
-            ProfileFields profile,
-            Security.Principal actor) {
-        if (!Security.validEmail(email)) throw bad("Enter a valid email");
-        checkPassword(password);
-        lockRoles();
-        requireRole(role);
-        return accounts.createAccount(
-                email.toLowerCase(Locale.ROOT),
-                name,
-                encoder.encode(password),
-                role,
-                enabled,
-                profile(profile),
-                actor.getName());
     }
 
     @Transactional
@@ -153,8 +145,18 @@ public class AdministrationServiceImpl implements AdministrationService {
         requireRole(role);
         var name = provided(body.getDisplayName(), (String) user.get("display_name"));
         if (name != null && name.isBlank()) throw bad("Name is required");
-        accounts.updateAccount(id, name, role, enabled, profile(body), actor.getName());
-        accountChanged(actor, id, user, role, enabled);
+        accounts.updateAccount(
+                id,
+                name,
+                role,
+                enabled,
+                readProfile(
+                                body.getDescription(),
+                                body.getPhoneNumber(),
+                                body.getBirthDate())
+                        .toString(),
+                actor.getName());
+        accountChanged(id, user, role, enabled);
         return userMapper.toResponse(requireUser(id));
     }
 
@@ -166,8 +168,7 @@ public class AdministrationServiceImpl implements AdministrationService {
         var user = requireLockedUser(id);
         checkAdminStatus(actor, id, user, "", false);
         if (actor.getUserId() == id) throw bad("You cannot delete your own account");
-        media.lock();
-        media.queueReplaced(profileImages(user), Map.of(), "avatarUrl", "coverUrl");
+        media.deleteReplaced(profileImages(user), Map.of(), "avatarUrl", "coverUrl");
         accounts.deleteAccount(id, actor.getName());
         auth.revokeOther(id, null);
         return userMapper.toResponse(user);
@@ -205,28 +206,32 @@ public class AdministrationServiceImpl implements AdministrationService {
         var account = requireLockedUser(actor.getUserId());
         String name = provided(body.getDisplayName(), (String) account.get("display_name"));
         if (name != null && name.isBlank()) throw bad("Name is required");
-        var changes = readProfile(body);
-        if (body.getAvatarUrl() != null || body.getCoverUrl() != null) {
-            boolean addingImage =
-                    (body.getAvatarUrl() != null && !body.getAvatarUrl().isBlank())
-                            || (body.getCoverUrl() != null && !body.getCoverUrl().isBlank());
-            if (addingImage && !StaffRoles.isStaff((String) account.get("role"))) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
-            }
-            media.lock();
-            if (body.getAvatarUrl() != null)
-                changes.put("avatarUrl", media.asset(body.getAvatarUrl(), "general"));
-            if (body.getCoverUrl() != null)
-                changes.put("coverUrl", media.asset(body.getCoverUrl(), "general"));
-            Map<String, Object> previous = profileImages(account);
-            Map<String, Object> current = new HashMap<>(previous);
-            for (String field : List.of("avatarUrl", "coverUrl")) {
-                if (changes.has(field)) current.put(field, changes.path(field).asText(null));
-            }
-            media.queueReplaced(previous, current, "avatarUrl", "coverUrl");
-        }
+        var changes =
+                readProfile(body.getDescription(), body.getPhoneNumber(), body.getBirthDate());
+        updateProfileImages(body, account, changes);
         accounts.updateProfile(actor.getUserId(), name, changes.toString(), actor.getName());
         return profile(actor);
+    }
+
+    private void updateProfileImages(
+            ProfileUpdate body, Map<String, Object> account, ObjectNode changes) {
+        if (body.getAvatarUrl() == null && body.getCoverUrl() == null) return;
+        boolean addingImage =
+                (body.getAvatarUrl() != null && !body.getAvatarUrl().isBlank())
+                        || (body.getCoverUrl() != null && !body.getCoverUrl().isBlank());
+        if (addingImage && !StaffRoles.isStaff((String) account.get("role"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
+        }
+        if (body.getAvatarUrl() != null)
+            changes.put("avatarUrl", media.asset(body.getAvatarUrl(), "general"));
+        if (body.getCoverUrl() != null)
+            changes.put("coverUrl", media.asset(body.getCoverUrl(), "general"));
+        Map<String, Object> previous = profileImages(account);
+        Map<String, Object> current = new HashMap<>(previous);
+        for (String field : List.of("avatarUrl", "coverUrl")) {
+            if (changes.has(field)) current.put(field, changes.path(field).asText(null));
+        }
+        media.deleteReplaced(previous, current, "avatarUrl", "coverUrl");
     }
 
     @Transactional
@@ -250,7 +255,9 @@ public class AdministrationServiceImpl implements AdministrationService {
     @Override
     public List<RoleResponse> roles() {
         return roleRepository
-                .findAll(RoleSpecification.filter(new RoleFilterRequest()), Sort.by("name"))
+                .findAll(
+                        RoleSpecification.filter(new RoleFilterRequest()),
+                        Sort.by(Sort.Direction.DESC, "createdAt"))
                 .stream()
                 .map(this::roleResponse)
                 .toList();
@@ -273,9 +280,21 @@ public class AdministrationServiceImpl implements AdministrationService {
         var page =
                 roleRepository.findAll(
                         RoleSpecification.filter(filter),
-                        PaginationUtils.createPageable(filter, sort, "createdAt", "id"));
+                        PaginationUtils.createPageable(
+                                filter.getPageNo(),
+                                filter.getPageSize(),
+                                filter.getSortBy(),
+                                filter.getSortDirection(),
+                                sort,
+                                "createdAt",
+                                "id"));
         var content = page.getContent().stream().map(this::roleResponse).toList();
         return pagination.toPaginationResponse(page, content);
+    }
+
+    @Override
+    public RoleResponse getRole(UUID id) {
+        return roleResponse(requireRole(id));
     }
 
     private RoleResponse roleResponse(com.movie.features.auth.models.Role role) {
@@ -371,18 +390,10 @@ public class AdministrationServiceImpl implements AdministrationService {
     }
 
     private void accountChanged(
-            Security.Principal actor,
-            long id,
-            Map<String, Object> previous,
-            String role,
-            boolean enabled) {
+            long id, Map<String, Object> previous, String role, boolean enabled) {
         boolean roleChanged = !role.equals(previous.get("role"));
         boolean statusChanged = enabled != Boolean.TRUE.equals(previous.get("enabled"));
         if (roleChanged || statusChanged) auth.revokeOther(id, null);
-        if (roleChanged) audit.record(actor.getUserId(), "ROLE_ASSIGN", "USER", Long.toString(id));
-        if (statusChanged)
-            audit.record(
-                    actor.getUserId(), enabled ? "ENABLE" : "DISABLE", "USER", Long.toString(id));
     }
 
     private static boolean active(String status) {
@@ -403,34 +414,24 @@ public class AdministrationServiceImpl implements AdministrationService {
         }
     }
 
-    private String profile(ProfileFields body) {
-        return readProfile(body).toString();
-    }
-
-    private com.fasterxml.jackson.databind.node.ObjectNode readProfile(ProfileFields body) {
+    private ObjectNode readProfile(
+            String description, String phoneNumber, java.time.LocalDate birthDate) {
         var profile = json.createObjectNode();
-        put(profile, "description", body.getDescription());
-        put(profile, "jobTitle", body.getJobTitle());
-        put(profile, "location", body.getLocation());
-        var phone = provided(body.getPhoneNumber(), "");
-        var website = provided(body.getWebsite(), "");
+        put(profile, "description", description);
+        var phone = provided(phoneNumber, "");
         if (!phone.isBlank() && !phone.matches("[+0-9 ()-]{5,30}"))
             throw bad("Enter a valid phone number");
-        if (!website.isBlank() && !website.matches("https?://\\S+"))
-            throw bad("Website must start with http:// or https://");
-        put(profile, "phoneNumber", body.getPhoneNumber());
-        put(profile, "website", body.getWebsite());
-        if (body.getBirthDate() != null) put(profile, "birthDate", body.getBirthDate().toString());
+        put(profile, "phoneNumber", phoneNumber);
+        if (birthDate != null) put(profile, "birthDate", birthDate.toString());
         return profile;
     }
 
-    private static void put(
-            com.fasterxml.jackson.databind.node.ObjectNode profile, String field, String value) {
-        if (value != null) profile.put(field, value.strip());
+    private static void put(ObjectNode profile, String field, String value) {
+        if (value != null) profile.put(field, value);
     }
 
     private static String provided(String value, String fallback) {
-        return value == null ? fallback : value.strip();
+        return value == null ? fallback : value;
     }
 
     private static void checkPassword(String password) {

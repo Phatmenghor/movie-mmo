@@ -6,13 +6,18 @@
       "description": "Project code used for the bootstrap project key."
     },
     {
+      "name": "app.media.bootstrap-project-key",
+      "type": "java.lang.String",
+      "description": "Optional key used to provision the deployment-managed project. Reads app.storage.bootstrap-project-key by default."
+    },
+    {
       "name": "app.media.root",
       "type": "java.nio.file.Path",
       "description": "Root directory for file-based image storage."
     },
     {
       "name": "app.media.storage",
-      "type": "com.resourcestorage.features.storage.enums.StorageMode",
+      "type": "com.resourcestorage.shared.enums.StorageMode",
       "description": "Storage mode for image data."
     },
     {

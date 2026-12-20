@@ -14,9 +14,7 @@ public interface MediaMapper {
     @Mapping(target = "bytes", source = "decodedBytes")
     AssetResponse toResponse(MediaAsset asset);
 
-    @Mapping(target = "smallUrl", expression = "java(asset.getPath() + \"?size=small\")")
-    @Mapping(
-            target = "largeUrl",
-            expression = "java(hasLarge ? asset.getPath() + \"?size=large\" : null)")
-    UploadResponse toUpload(MediaAsset asset, boolean hasLarge);
+    @Mapping(target = "smallUrl", source = "path")
+    @Mapping(target = "largeUrl", source = "path")
+    UploadResponse toUpload(MediaAsset asset);
 }

@@ -21,16 +21,28 @@ try {
   await page.getByText("Check your storage operator key.").waitFor();
   await page.getByLabel("Storage operator key").fill(operatorKey);
   await page.getByRole("button", { name: "Show projects" }).click();
-  const project = "console-" + randomUUID().slice(0, 8);
-  await page.getByLabel("Project code", { exact: true }).fill(project);
+  const suffix = randomUUID().slice(0, 8);
+  const name = "Console project " + suffix;
+  await page.getByLabel("Project name", { exact: true }).fill(name);
+  const creation = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/admin/media/projects") &&
+      response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Create project" }).click();
-  await page.getByRole("heading", { name: "Project key created" }).waitFor();
+  const response = await creation;
+  assert.equal(response.status(), 201);
+  assert.deepEqual(response.request().postDataJSON(), { name });
+  const { data: { code: project } } = await response.json();
+  assert.equal(project, "console-project-" + suffix);
+  await page.getByRole("heading", { name: "Project key", exact: true }).waitFor();
+  assert.equal(await page.locator("#issued-code").textContent(), project);
   await page.getByRole("row").filter({ hasText: project }).waitFor();
   const projectId = await page.locator("#issued-project-id").textContent();
   assert.match(projectId, /^[0-9a-f-]{36}$/);
   const key = await page.getByLabel("API key", { exact: true }).inputValue();
   assert.ok(
-    /^sm_[A-Za-z0-9_-]{43}$/.test(key),
+    /^sm_pk_[A-Za-z0-9_-]{43}$/.test(key),
     "The console should show the issued key.",
   );
   await page.getByRole("button", { name: "Copy key" }).click();
@@ -47,11 +59,17 @@ try {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   );
+  page.once("dialog", (dialog) => dialog.accept("Renamed console project"));
+  await page.getByRole("button", { name: "Edit name for " + project }).click();
+  await page.getByRole("row").filter({ hasText: project }).getByText("Renamed console project").waitFor();
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await page.getByRole("button", { name: "Show key for " + project }).click();
+  assert.equal(await page.getByLabel("API key", { exact: true }).inputValue(), key);
   page.once("dialog", (dialog) => dialog.accept());
   const issued = page.waitForResponse(
     (response) =>
-      response.url().endsWith("/" + project + "/key") &&
-      response.request().method() === "POST",
+      response.url().endsWith("/" + projectId) &&
+      response.request().method() === "PUT",
   );
   await page.getByRole("button", { name: "Rotate key for " + project }).click();
   assert.equal((await issued).status(), 200);
@@ -61,7 +79,7 @@ try {
   );
   assert.ok(
     (await page.getByLabel("API key", { exact: true }).inputValue()).startsWith(
-      "sm_",
+      "sm_pk_",
     ),
   );
   assert.equal(
@@ -79,7 +97,7 @@ try {
   await page
     .getByRole("button", { name: "Delete project for " + project })
     .click();
-  await page.getByText("Project deletion queued.").waitFor();
+  await page.getByText("Project deleted.").waitFor();
   await page.getByRole("button", { name: "Lock console" }).click();
   await page.getByLabel("Storage operator key").waitFor();
   assert.equal(

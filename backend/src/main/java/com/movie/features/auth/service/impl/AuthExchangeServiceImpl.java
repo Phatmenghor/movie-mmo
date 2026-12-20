@@ -1,17 +1,18 @@
 package com.movie.features.auth.service.impl;
 
-import com.movie.global.component.AuthRequestPolicy;
-import com.movie.global.component.RefreshCookie;
-import com.movie.global.constant.AuthHttp;
-import com.movie.features.auth.dto.request.Credentials;
-import com.movie.features.auth.dto.response.LoginResponse;
-import com.movie.exception.ExpiredSessionException;
-import com.movie.features.auth.service.AuthExchangeService;
-import com.movie.features.auth.service.AuthService;
-import com.movie.global.dto.ApiResponse;
 import com.movie.exception.ApiException;
 import com.movie.exception.Errors;
+import com.movie.exception.ExpiredSessionException;
+import com.movie.features.auth.dto.request.Credentials;
+import com.movie.features.auth.dto.response.IssuedSession;
+import com.movie.features.auth.dto.response.LoginResponse;
+import com.movie.features.auth.service.AuthExchangeService;
+import com.movie.features.auth.service.AuthService;
 import com.movie.security.Security;
+import com.movie.shared.component.AuthRequestPolicy;
+import com.movie.shared.component.RefreshCookie;
+import com.movie.shared.constant.AuthHttp;
+import com.movie.shared.dto.ApiResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -48,10 +49,7 @@ public class AuthExchangeServiceImpl implements AuthExchangeService {
                                                 Errors.message(
                                                         request, AuthHttp.INVALID_CREDENTIALS),
                                                 Map.of()));
-        return response(
-                ApiResponse.success(
-                        Errors.message(request, AuthHttp.SIGNED_IN), session.getResponse()),
-                cookies.issue(request, session));
+        return sessionResponse(request, session, AuthHttp.SIGNED_IN);
     }
 
     public ResponseEntity<ApiResponse<LoginResponse>> refresh(
@@ -60,10 +58,7 @@ public class AuthExchangeServiceImpl implements AuthExchangeService {
         var session =
                 token.flatMap(auth::refresh)
                         .orElseThrow(() -> new ExpiredSessionException(cookies.clear(request)));
-        return response(
-                ApiResponse.success(
-                        Errors.message(request, AuthHttp.SESSION_REFRESHED), session.getResponse()),
-                cookies.issue(request, session));
+        return sessionResponse(request, session, AuthHttp.SESSION_REFRESHED);
     }
 
     public ResponseEntity<ApiResponse<Void>> logout(
@@ -75,6 +70,13 @@ public class AuthExchangeServiceImpl implements AuthExchangeService {
         return response(
                 ApiResponse.success(Errors.message(request, AuthHttp.SIGNED_OUT)),
                 cookies.clear(request));
+    }
+
+    private ResponseEntity<ApiResponse<LoginResponse>> sessionResponse(
+            HttpServletRequest request, IssuedSession session, String messageCode) {
+        return response(
+                ApiResponse.success(Errors.message(request, messageCode), session.getResponse()),
+                cookies.issue(request, session));
     }
 
     private static <T> ResponseEntity<ApiResponse<T>> response(

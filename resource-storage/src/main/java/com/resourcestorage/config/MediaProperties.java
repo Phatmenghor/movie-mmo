@@ -1,13 +1,14 @@
 package com.resourcestorage.config;
 
-import com.resourcestorage.features.storage.enums.StorageMode;
-import com.resourcestorage.global.constant.MediaNames;
+import com.resourcestorage.shared.constant.MediaNames;
+import com.resourcestorage.shared.enums.StorageMode;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
+import lombok.ToString;
 import lombok.Value;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -21,6 +22,9 @@ import java.nio.file.Path;
 public class MediaProperties {
     @Pattern(regexp = MediaNames.PROJECT_CODE)
     String project;
+
+    @ToString.Exclude
+    String bootstrapProjectKey;
 
     @NotNull StorageMode storage;
     @NotNull Path root;
@@ -36,4 +40,8 @@ public class MediaProperties {
     @Min(1)
     @Max(50_000_000)
     long maxPixels;
+
+    public StorageMode getStorageMode() {
+        return storage == StorageMode.FILE ? StorageMode.FILESYSTEM : storage;
+    }
 }

@@ -1,6 +1,6 @@
 package com.resourcestorage.exception;
 
-import com.resourcestorage.global.constant.HttpErrorCode;
+import com.resourcestorage.shared.constant.HttpErrorCode;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -29,6 +29,22 @@ public final class ApiException extends ResponseStatusException {
         super(status, message, cause);
         this.code = code;
         this.fields = Map.copyOf(fields);
+    }
+
+    public static ApiException badRequest(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, HttpErrorCode.BAD_REQUEST, message, Map.of());
+    }
+
+    public static ApiException forbidden(String message) {
+        return new ApiException(HttpStatus.FORBIDDEN, HttpErrorCode.FORBIDDEN, message, Map.of());
+    }
+
+    public static ApiException notFound(String message) {
+        return new ApiException(HttpStatus.NOT_FOUND, HttpErrorCode.NOT_FOUND, message, Map.of());
+    }
+
+    public static ApiException conflict(String message) {
+        return new ApiException(HttpStatus.CONFLICT, HttpErrorCode.CONFLICT, message, Map.of());
     }
 
     public HttpErrorCode code() {

@@ -15,7 +15,7 @@ import com.movie.exception.ApiErrorHandler;
 import com.movie.exception.ApiException;
 import com.movie.exception.Errors;
 import com.movie.exception.ExpiredSessionException;
-import com.movie.global.constant.HttpErrorCode;
+import com.movie.shared.constant.HttpErrorCode;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.RequestDispatcher;

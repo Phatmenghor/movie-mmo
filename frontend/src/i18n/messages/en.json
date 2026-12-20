@@ -35,7 +35,7 @@
     "disable": "Disable",
     "enable": "Enable",
     "code": "Code",
-    "created": "Created",
+    "created": "Created at",
     "description": "Description",
     "enterDescription": "Enter description",
     "searching": "Searching…",
@@ -305,9 +305,7 @@
     "movies": "Movies",
     "dashboard": "Dashboard",
     "usersRoles": "Users & Roles",
-    "catalog": "Catalog",
-    "content": "Content",
-    "system": "System",
+    "catalog": "Master Data",
     "adminConsole": "Admin Console",
     "toggleSidebar": "Toggle sidebar",
     "toggleMenu": "Toggle menu",
@@ -329,27 +327,31 @@
     "title": "Movies",
     "entity": "movie",
     "fieldTitle": "Title",
-    "titleEn": "Title (English)",
-    "titleKm": "Title (Khmer)",
-    "synopsisEn": "Description (English)",
-    "synopsisKm": "Description (Khmer)",
-    "summaryEn": "Summary (English)",
-    "summaryKm": "Summary (Khmer)",
-    "releaseYear": "Release year",
     "rating": "Rating",
     "featured": "Featured movies",
     "trending": "Trending",
     "empty": "No movies found.",
-    "details": "Movie details",
-    "draftHint": "Save the movie as a draft, then add a video source before publishing."
+    "details": "Movie details"
   },
-  "genres": {
-    "title": "Genres",
-    "entity": "Genre",
+  "categories": {
+    "title": "Categories",
+    "entity": "Category",
+    "all": "All categories"
+  },
+  "movieTypes": {
+    "title": "Movie types",
+    "entity": "Movie type",
+    "all": "All movie types"
+  },
+  "groups": {
+    "title": "Groups",
+    "entity": "Group",
+    "all": "All groups"
+  },
+  "classification": {
     "nameEn": "Name (English)",
     "nameKm": "Name (Khmer)",
-    "all": "All genres",
-    "uncategorized": "Uncategorized"
+    "sortOrder": "Sort order"
   },
   "search": {
     "suggestions": "Movie suggestions",
@@ -370,7 +372,6 @@
     "loading": "Loading {{name}}…",
     "retrying": "Retrying {{name}}…",
     "failover": "Could not play {{previous}}. Switched to {{next}}.",
-    "migrating": "This movie’s video is being moved to a new provider.",
     "unavailable": "This movie is temporarily unavailable.",
     "server": "Server {{number}} · {{name}}",
     "providerTitle": "{{title}} on {{name}}",
@@ -456,16 +457,10 @@
     "removeCover": "Remove cover photo",
     "title": "Profile",
     "changePassword": "Change password",
-    "jobTitle": "Job title",
-    "enterJobTitle": "Enter job title",
-    "location": "Location",
-    "enterLocation": "Enter location",
     "phone": "Phone",
     "enterPhone": "Enter phone number",
     "birthday": "Birthday",
     "enterBirthday": "Enter birthday",
-    "website": "Website",
-    "enterWebsite": "Enter website (https://…)",
     "enterName": "Enter your name",
     "joined": "Joined",
     "memberSince": "Member since",
@@ -497,9 +492,6 @@
     "edit": "Edit user",
     "noSelfDelete": "You cannot delete yourself",
     "selfChange": "Use Change password in your profile",
-    "revoke": "Revoke sessions",
-    "revokeConfirm": "Sign the user out of all sessions?",
-    "revoked": "Sessions revoked",
     "allStatuses": "All status"
   },
   "roles": {
@@ -521,55 +513,6 @@
     "codeReadOnly": "The role code is read-only.",
     "all": "All roles"
   },
-  "permissions": {
-    "title": "Permissions",
-    "choose": "Choose permissions",
-    "selected": "selected",
-    "codes": {
-      "MOVIE_VIEW": "View movies",
-      "MOVIE_CREATE": "Create movies",
-      "MOVIE_UPDATE": "Update movies",
-      "MOVIE_DELETE": "Delete movies",
-      "GENRE_VIEW": "View genres",
-      "GENRE_CREATE": "Create genres",
-      "GENRE_UPDATE": "Update genres",
-      "GENRE_DELETE": "Delete genres",
-      "MEDIA_VIEW": "View media",
-      "MEDIA_CREATE": "Create media",
-      "MEDIA_UPDATE": "Update media",
-      "MEDIA_DELETE": "Delete media",
-      "VIDEO_PROVIDER_VIEW": "View video providers",
-      "VIDEO_PROVIDER_CREATE": "Create video providers",
-      "VIDEO_PROVIDER_UPDATE": "Update video providers",
-      "VIDEO_PROVIDER_DELETE": "Delete video providers",
-      "VIDEO_SOURCE_VIEW": "View video sources",
-      "VIDEO_SOURCE_CREATE": "Create video sources",
-      "VIDEO_SOURCE_UPDATE": "Update video sources",
-      "VIDEO_SOURCE_DELETE": "Delete video sources",
-      "ADVERTISEMENT_VIEW": "View advertisements",
-      "ADVERTISEMENT_CREATE": "Create advertisements",
-      "ADVERTISEMENT_UPDATE": "Update advertisements",
-      "ADVERTISEMENT_DELETE": "Delete advertisements",
-      "AUDIT_LOG_VIEW": "View audit logs",
-      "USER_MANAGE": "Manage users",
-      "ROLE_MANAGE": "Manage roles",
-      "PERMISSION_MANAGE": "Manage permissions",
-      "SETTINGS_MANAGE": "Manage settings"
-    }
-  },
-  "advertisements": {
-    "title": "Advertisements",
-    "entity": "advertisement",
-    "label": "Advertisement",
-    "sponsored": "Sponsored placement",
-    "slot": "Slot ID",
-    "placement": "Placement",
-    "header": "Header",
-    "sidebar": "Sidebar",
-    "inline": "Inline",
-    "destination": "Click destination",
-    "script": "Ad script URL"
-  },
   "media": {
     "title": "Media assets",
     "images": "Images",
@@ -586,25 +529,16 @@
       "posters": "Posters",
       "thumbnails": "Thumbnails",
       "banners": "Banners",
-      "advertisements": "Advertisements",
-      "genres": "Genres",
+      "genres": "Categories",
       "general": "General"
     }
-  },
-  "settings": {
-    "title": "Settings",
-    "publicAds": "Public advertisements",
-    "enableAds": "Enable public ads",
-    "disableAds": "Disable public ads"
   },
   "dashboard": {
     "title": "Dashboard"
   },
   "validation": {
     "titleRequired": "Title is required.",
-    "synopsisRequired": "Description is required.",
     "nameRequired": "Name is required.",
-    "slotRequired": "Slot ID is required.",
     "correctFields": "Check the information you entered.",
     "emailRequired": "Email is required",
     "emailInvalid": "Enter a valid email",
@@ -617,7 +551,6 @@
     "differentPassword": "Choose a different password",
     "currentPasswordRequired": "Current password is required",
     "phone": "Enter a valid phone number",
-    "website": "Start with http:// or https://",
     "fieldLength": "Use no more than {{max}} characters."
   },
   "notifications": {
@@ -650,47 +583,6 @@
     "confirmDelete": "Are you sure you want to delete this item?",
     "deleting": "Deleting…",
     "cannotUndo": "This action cannot be undone."
-  },
-  "auditLogs": {
-    "title": "Audit logs",
-    "search": "Search by actor or details...",
-    "empty": "No audit entries found",
-    "when": "When",
-    "actor": "Actor",
-    "action": "Action",
-    "entity": "Entity",
-    "systemActor": "System",
-    "userNumber": "User #{{id}}",
-    "actions": {
-      "CREATE": "Create",
-      "UPDATE": "Update",
-      "DELETE": "Delete",
-      "LOGIN": "Login",
-      "LOGOUT": "Logout",
-      "LOGIN_FAILED": "Failed login",
-      "REFRESH_REUSE": "Refresh reuse",
-      "ROLE_ASSIGN": "Assign role",
-      "PASSWORD_RESET": "Password reset",
-      "CHANGE_PASSWORD": "Password change",
-      "REVOKE_SESSIONS": "Revoke sessions",
-      "ENABLE": "Enable",
-      "DISABLE": "Disable",
-      "VERIFY": "Verify",
-      "UPLOAD": "Upload"
-    },
-    "entities": {
-      "AUTH": "Sign in",
-      "USER": "User",
-      "ROLE": "Role",
-      "PERMISSION": "Permissions",
-      "PROFILE": "Profile",
-      "MOVIE": "movie",
-      "GENRE": "Genre",
-      "VIDEO_PROVIDER": "Provider",
-      "VIDEO_SOURCE": "Video sources",
-      "ADVERTISEMENT": "advertisement",
-      "SETTINGS": "Settings"
-    }
   },
   "footer": {
     "admin": "Admin",

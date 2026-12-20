@@ -10,7 +10,6 @@ type Props = {
   title: string;
   sources: PlaybackSource[];
   config: PlaybackConfig;
-  migration?: boolean;
 };
 
 const ALLOW = "autoplay; fullscreen; picture-in-picture; encrypted-media";
@@ -53,7 +52,7 @@ function sameVersion(a?: PlaybackSource, b?: PlaybackSource) {
   );
 }
 
-export function Player({ movieId, title, sources, config, migration }: Props) {
+export function Player({ movieId, title, sources, config }: Props) {
   const { t, formatNumber } = useI18n();
   const [activeId, setActiveId] = useState<number | undefined>(sources[0]?.id);
   const [reload, setReload] = useState(0);
@@ -254,7 +253,7 @@ export function Player({ movieId, title, sources, config, migration }: Props) {
       <div className="player-box">
         {status === "unavailable" || !current ? (
           <div className="player player-state" role="alert">
-            <p>{t(migration ? "player.migrating" : "player.unavailable")}</p>
+            <p>{t("player.unavailable")}</p>
             {sources.length > 0 && (
               <AppButton type="button" onClick={retryAll}>
                 {t("errors.retry")}

@@ -44,7 +44,7 @@ New uploads are indexed in PostgreSQL. File mode creates `{project}/{YYYY-MM}/{c
 
 | Endpoint | Use |
 | --- | --- |
-| `POST /api/v1/admin/media/projects` | Administrator creates a project with a JSON `code` and receives its key once |
+| `POST /api/v1/admin/media/projects` | Administrator creates a project with a JSON `name` and receives the generated code and project key |
 | `POST /api/v1/admin/media/projects/{project}/key` | Administrator issues a replacement key |
 | `DELETE /api/v1/admin/media/projects/{project}/key` | Administrator revokes the key |
 | `POST /api/v1/media/upload` | Upload one image using multipart `file`, `category`, and optional `variants` |

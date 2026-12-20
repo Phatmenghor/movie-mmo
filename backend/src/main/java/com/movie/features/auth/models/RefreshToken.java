@@ -1,17 +1,27 @@
 package com.movie.features.auth.models;
 
-import jakarta.persistence.*;
+import com.movie.shared.domain.StringTrimEntityListener;
 
-import lombok.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "refresh_tokens")
-@Getter
+@EntityListeners(StringTrimEntityListener.class)
 @AllArgsConstructor
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor
 public class RefreshToken {
     @Id private String tokenHash;
     private UUID sessionId;

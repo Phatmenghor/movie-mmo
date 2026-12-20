@@ -1,11 +1,10 @@
 package com.movie.features.auth.service.impl;
 
-import com.movie.features.admin.service.AuditLogService;
+import com.movie.config.SessionProperties;
 import com.movie.features.auth.dto.request.Credentials;
 import com.movie.features.auth.dto.response.IssuedSession;
 import com.movie.features.auth.dto.response.LoginResponse;
 import com.movie.features.auth.mapper.UserResponseAssembler;
-import com.movie.features.auth.models.AuthSession;
 import com.movie.features.auth.models.RefreshToken;
 import com.movie.features.auth.repository.AccountRepository;
 import com.movie.features.auth.repository.AuthSessionRepository;
@@ -14,7 +13,7 @@ import com.movie.features.auth.service.AuthService;
 import com.movie.security.Security;
 import com.movie.security.jwt.JWTGenerator;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +34,6 @@ public class AuthServiceImpl implements AuthService {
     private final AuthSessionRepository sessions;
     private final RefreshTokenRepository tokens;
     private final AccountRepository users;
-    private final AuditLogService audit;
     private final UserResponseAssembler mapper;
     private final JWTGenerator jwt;
     private final BCryptPasswordEncoder password;
@@ -46,19 +44,17 @@ public class AuthServiceImpl implements AuthService {
             AuthSessionRepository sessions,
             RefreshTokenRepository tokens,
             AccountRepository users,
-            AuditLogService audit,
             JWTGenerator jwt,
             UserResponseAssembler mapper,
             BCryptPasswordEncoder password,
-            @Value("${jwt.refresh-token-expiration}") long refreshTtlMillis) {
+            SessionProperties properties) {
         this.sessions = sessions;
         this.tokens = tokens;
         this.users = users;
-        this.audit = audit;
         this.mapper = mapper;
         this.jwt = jwt;
         this.password = password;
-        this.refreshTtlMillis = refreshTtlMillis;
+        this.refreshTtlMillis = properties.refreshTokenExpiration();
         if (refreshTtlMillis < 1000 || jwt.getAccessTokenTtlSeconds() < 1) {
             throw new IllegalArgumentException("Token lifetimes must be at least one second");
         }
@@ -70,23 +66,20 @@ public class AuthServiceImpl implements AuthService {
         String email = credentials.getEmail();
         String value = credentials.getPassword();
         if (!Security.validEmail(email) || !Security.validPassword(value)) {
-            audit.record(null, "LOGIN_FAILED", "AUTH", null);
             return Optional.empty();
         }
         var user = users.lockByEmail(email.toLowerCase(Locale.ROOT));
         if (user == null
                 || !password.matches(value, (String) user.get("password_hash"))
                 || !Boolean.TRUE.equals(user.get("enabled"))) {
-            audit.record(null, "LOGIN_FAILED", "AUTH", null);
             return Optional.empty();
         }
         long id = ((Number) user.get("id")).longValue();
         UUID sessionId = UUID.randomUUID();
         var expiry = Instant.now().plusMillis(refreshTtlMillis);
         previousRefresh.ifPresent(this::revokeByToken);
-        sessions.saveAndFlush(new AuthSession(sessionId, id, expiry, null));
+        sessions.create(sessionId, id, expiry);
         users.recordLogin(id);
-        audit.record(id, "LOGIN", "AUTH", null);
         return Optional.of(issue(users.get(id), sessionId, expiry));
     }
 
@@ -101,16 +94,15 @@ public class AuthServiceImpl implements AuthService {
         if (credential == null) return Optional.empty();
         var session = sessions.lockSession(credential.getSessionId()).orElse(null);
         if (session == null) return Optional.empty();
-        var id = session.getId();
-        var expiry = session.getExpiresAt();
+        var id = session.id();
+        var expiry = session.expiresAt();
         var user = users.get(account.get());
         if (user == null
-                || session.getRevokedAt() != null
+                || session.revokedAt() != null
                 || !expiry.isAfter(Instant.now())
                 || !Boolean.TRUE.equals(user.get("enabled"))) return Optional.empty();
         if (credential.getConsumedAt() != null) {
             revoke(id);
-            audit.record(account.get(), "REFRESH_REUSE", "AUTH", null);
             return Optional.empty();
         }
         credential.consume();
@@ -119,19 +111,21 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     public void logout(Optional<String> token, Optional<Security.Principal> actor) {
-        var owner = token.flatMap(this::revokeByToken);
+        token.ifPresent(this::revokeByToken);
         actor.ifPresent(principal -> revoke(principal.getSessionId()));
-        actor.map(Security.Principal::getUserId)
-                .or(() -> owner)
-                .ifPresent(id -> audit.record(id, "LOGOUT", "AUTH", null));
     }
 
     public void revokeOther(long userId, UUID keep) {
         sessions.revokeOther(userId, keep);
     }
 
-    private Optional<Long> revokeByToken(String token) {
-        return validToken(token) ? sessions.revokeByToken(hash(token)) : Optional.empty();
+    @Scheduled(fixedDelay = 3600000)
+    public void pruneExpiredSessions() {
+        sessions.prune(Instant.now());
+    }
+
+    private void revokeByToken(String token) {
+        if (validToken(token)) sessions.revokeByToken(hash(token));
     }
 
     private void revoke(UUID id) {

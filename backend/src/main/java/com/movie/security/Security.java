@@ -117,8 +117,9 @@ public class Security {
             "/api/v1/movies",
             "/api/v1/movies/*",
             "/api/v1/movies/*/sources",
-            "/api/v1/genres",
-            "/api/v1/ads",
+            "/api/v1/categories",
+            "/api/v1/movie-types",
+            "/api/v1/groups",
             "/media/**"
         };
         return http.csrf(csrf -> csrf.disable()) // Bearer API; cookie endpoints require a custom header.
@@ -159,9 +160,7 @@ public class Security {
                                                 "/api/v1/auth/login",
                                                 "/api/v1/auth/refresh",
                                                 "/api/v1/auth/logout",
-                                                "/api/v1/playback/events",
-                                                "/api/v1/ads/*/impression",
-                                                "/api/v1/ads/*/click")
+                                                "/api/v1/playback/events")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.GET, publicReads)
                                         .permitAll()

@@ -1,10 +1,10 @@
 package com.resourcestorage.features.storage.controller;
 
-import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
 import com.resourcestorage.features.storage.dto.request.ReferenceRequest;
 import com.resourcestorage.features.storage.service.MediaService;
-import com.resourcestorage.global.constant.StorageHeaders;
-import com.resourcestorage.global.dto.ApiResponse;
+import com.resourcestorage.shared.component.ProjectKeyGuard;
+import com.resourcestorage.shared.constant.StorageHeaders;
+import com.resourcestorage.shared.dto.ApiResponse;
 
 import io.swagger.v3.oas.annotations.Hidden;
 
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class InternalMediaController {
     private final MediaService media;
-    private final MediaProjectAccess projects;
+    private final ProjectKeyGuard projectKeys;
 
     @PostMapping
     public ApiResponse<String> validate(
@@ -28,6 +28,6 @@ public class InternalMediaController {
             @Valid @RequestBody ReferenceRequest request) {
         return ApiResponse.success(
                 "Image reference validated",
-                media.asset(projects.authorize(key), request.getPath(), request.getCategory()));
+                media.asset(projectKeys.authorize(key), request.getPath(), request.getCategory()));
     }
 }

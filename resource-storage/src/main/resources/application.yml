@@ -19,6 +19,7 @@ spring:
 app:
   media:
     project: ${MEDIA_PROJECT:movie}
+    bootstrap-project-key: ${app.storage.bootstrap-project-key:${STORAGE_BOOTSTRAP_PROJECT_KEY:}}
     root: ${MEDIA_STORAGE_ROOT:storage}
     max-batch: ${IMAGE_MAX_BATCH:8}
     max-pixels: ${IMAGE_MAX_PIXELS:40000000}

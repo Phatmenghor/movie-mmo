@@ -4,7 +4,7 @@ import { getT } from "./server";
 export async function localizedMetadata(
   path: string,
   titleKey: string,
-  content?: { title: string; description: string },
+  content?: { title: string; description?: string },
 ): Promise<Metadata> {
   const { t, locale } = await getT();
   const title = content?.title ?? t(titleKey);

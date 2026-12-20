@@ -1,27 +1,23 @@
 package com.resourcestorage.features.projectkey.dto.response;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import lombok.ToString;
 import lombok.Value;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Value
 public class ProjectKey {
+    UUID id;
     String code;
-    UUID projectId;
-    UUID keyId;
-    @ToString.Exclude String key;
-    Project projectDetails;
+    String name;
+    String status;
 
-    @JsonProperty("project")
-    public String project() {
-        return code;
-    }
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @ToString.Exclude
+    String projectKey;
 
-    @Override
-    public String toString() {
-        return "ProjectKey[code=" + code + ", keyId=" + keyId + "]";
-    }
+    Instant createdAt;
 }

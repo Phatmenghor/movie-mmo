@@ -22,7 +22,6 @@ import {
   RotateCcw,
   SearchX,
   ServerCrash,
-  Settings,
   ShieldAlert,
   Star,
   Timer,
@@ -229,11 +228,6 @@ export function AppStatusPage({
           },
           { href: ROUTES.DASHBOARD.USERS, label: "Users", icon: Users },
           { href: "/admin/movies", label: t("movies.title"), icon: Wrench },
-          {
-            href: ROUTES.DASHBOARD.SETTINGS,
-            label: "Settings",
-            icon: Settings,
-          },
         ]
       : area === "account"
         ? [

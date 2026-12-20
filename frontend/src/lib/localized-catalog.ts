@@ -1,26 +1,14 @@
-import type { Genre, Movie } from "@/catalog";
+import type { Classification, Movie } from "@/catalog";
 import type { Locale } from "@/i18n";
 
-export function movieTitle(
-  movie: Pick<Movie, "title" | "title_km">,
-  locale: Locale,
-) {
-  return (locale === "km" && movie.title_km) || movie.title;
-}
-
-export function movieText(movie: Movie, locale: Locale) {
+export function movieClassifications(movie: Movie, locale: Locale) {
   return {
-    title: movieTitle(movie, locale),
-    synopsis: (locale === "km" && movie.synopsis_km) || movie.synopsis,
-    summary:
-      (locale === "km" && movie.summary_km) ||
-      movie.summary_en ||
-      (locale === "km" && movie.synopsis_km) ||
-      movie.synopsis,
-    genre: (locale === "km" && movie.genre_km) || movie.genre,
+    category: (locale === "km" && movie.category_km) || movie.category,
+    movieType: (locale === "km" && movie.movie_type_km) || movie.movie_type,
+    group: (locale === "km" && movie.group_km) || movie.group,
   };
 }
 
-export function genreText(genre: Genre, locale: Locale) {
-  return (locale === "km" && genre.name_km) || genre.name;
+export function classificationText(classification: Classification, locale: Locale) {
+  return (locale === "km" && classification.name_km) || classification.name;
 }

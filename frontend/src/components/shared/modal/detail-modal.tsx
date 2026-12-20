@@ -97,17 +97,17 @@ export function DetailSection({
   return (
     <section
       className={cn(
-        "rounded-2xl bg-muted/40 p-4 ring-1 ring-border/50",
+        "rounded-2xl border border-border/60 bg-card/60 p-4 shadow-2xs sm:p-5",
         className,
       )}
     >
-      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         {title}
       </h3>
       <dl
         className={cn(
           columns === 2
-            ? "grid grid-cols-1 md:grid-cols-2 md:gap-x-8 [&>div]:border-b [&>div]:border-border/60 [&>div:last-child]:border-0"
+            ? "grid grid-cols-1 divide-y divide-border/60 md:grid-cols-2 md:gap-x-6 md:[&>div:first-child:not([data-wide])+div:not([data-wide])]:border-t-0"
             : "divide-y divide-border/60",
         )}
       >
@@ -139,23 +139,60 @@ export function DetailItem({
     <div
       data-wide={full || undefined}
       className={cn(
-        "py-2.5 text-sm",
+        "min-w-0 py-2.5 text-sm leading-relaxed",
         full
-          ? "flex flex-col gap-1.5 md:col-span-2"
-          : "grid gap-0.5 sm:grid-cols-[8rem_1fr] sm:gap-3",
+          ? "flex flex-col gap-1 md:col-span-full"
+          : "grid content-start gap-1",
         className,
       )}
     >
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "min-w-0 break-words",
-          empty ? "text-muted-foreground" : full ? "" : "font-medium",
+          "min-w-0 break-words tabular-nums",
+          empty ? "italic text-muted-foreground" : full ? "" : "font-medium",
         )}
       >
         {empty ? t("common.notSet") : value}
       </dd>
     </div>
+  );
+}
+
+export function DetailStatusPill({
+  status,
+  label = status,
+}: {
+  status: string;
+  label?: string;
+}) {
+  let tone = "border-border/60 bg-muted text-muted-foreground";
+  switch (status.toUpperCase()) {
+    case "ACTIVE":
+    case "PUBLISHED":
+    case "READY":
+    case "VERIFIED":
+      tone = "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+      break;
+    case "DRAFT":
+    case "PENDING":
+      tone = "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400";
+      break;
+    case "INACTIVE":
+    case "FAILED":
+    case "ERROR":
+      tone = "border-destructive/25 bg-destructive/10 text-destructive";
+      break;
+  }
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
+        tone,
+      )}
+    >
+      {label}
+    </span>
   );
 }
 

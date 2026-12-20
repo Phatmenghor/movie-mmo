@@ -1,9 +1,9 @@
 package com.movie.exception;
 
-import com.movie.global.constant.AuthHttp;
-import com.movie.global.constant.HttpErrorCode;
-import com.movie.global.dto.ApiResponse;
-import com.movie.global.dto.ErrorDetails;
+import com.movie.shared.constant.AuthHttp;
+import com.movie.shared.constant.HttpErrorCode;
+import com.movie.shared.dto.ApiResponse;
+import com.movie.shared.dto.ErrorDetails;
 
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
@@ -94,9 +94,9 @@ public class Errors extends ApiErrorHandler {
         String path = requestPath(request);
         return path.equals("/api/v1/movies")
                 || path.startsWith("/api/v1/movies/")
-                || path.equals("/api/v1/genres")
-                || path.equals("/api/v1/ads")
-                || path.startsWith("/api/v1/ads/")
+                || path.equals("/api/v1/categories")
+                || path.equals("/api/v1/movie-types")
+                || path.equals("/api/v1/groups")
                 || path.equals("/api/v1/playback/events");
     }
 

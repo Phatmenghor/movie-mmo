@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Play, Star } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { AppButton } from "@/components/custom/app-button";
 import { useI18n } from "@/context/i18n-provider";
-import { movieText } from "@/lib/localized-catalog";
+import { movieClassifications } from "@/lib/localized-catalog";
 import type { Movie } from "@/catalog";
 
 export function FeaturedBanner({ movies }: { movies: Movie[] }) {
@@ -55,30 +55,19 @@ export function FeaturedBanner({ movies }: { movies: Movie[] }) {
         }}
       >
         {movies.map((movie, index) => {
-          const text = movieText(movie, locale);
-          const backdrop = movie.backdrop || movie.poster;
+          const text = movieClassifications(movie, locale);
           const Title = index === 0 ? "h1" : "h2";
           return (
             <article
               key={movie.id}
-              className={backdrop ? "hero has-art" : "hero"}
+              className="hero"
               aria-hidden={index !== active}
             >
-              {backdrop && (
-                <img
-                  className="hero-art"
-                  src={backdrop}
-                  alt=""
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : undefined}
-                />
-              )}
               <div className="hero-content">
                 <div className="movie-meta">
-                  <span>
-                    {formatNumber(movie.release_year, { useGrouping: false })}
-                  </span>
-                  {text.genre && <span>{text.genre}</span>}
+                  {[text.category, text.movieType, text.group].map((value, index) =>
+                    value ? <span key={index}>{value}</span> : null,
+                  )}
                   <span>
                     <Star size={15} aria-hidden="true" />
                     {formatNumber(movie.rating, {
@@ -87,8 +76,7 @@ export function FeaturedBanner({ movies }: { movies: Movie[] }) {
                     })}
                   </span>
                 </div>
-                <Title className="hero-title">{text.title}</Title>
-                {text.summary && <p>{text.summary}</p>}
+                <Title className="hero-title">{movie.title}</Title>
                 <div className="actions">
                   <AppButton asChild>
                     <Link

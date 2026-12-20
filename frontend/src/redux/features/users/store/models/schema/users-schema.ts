@@ -10,16 +10,9 @@ export const createUserSchema = z.object({
   password: passwordSchema,
   role: z.string().min(1, "validation.chooseRole"),
   description: z.string().max(500, "validation.correctFields").optional(),
-  jobTitle: z.string().max(120).optional(),
-  location: z.string().max(120).optional(),
   phoneNumber: z
     .string()
     .regex(/^$|^[+0-9 ()-]{5,30}$/, "validation.phone")
-    .optional(),
-  website: z
-    .string()
-    .regex(/^$|^https?:\/\/\S+$/, "validation.website")
-    .max(255)
     .optional(),
   birthDate: z.string().optional(),
 });
@@ -31,16 +24,9 @@ export const updateUserSchema = z.object({
   role: z.string().min(1, "validation.chooseRole"),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   description: z.string().max(500, "validation.correctFields").optional(),
-  jobTitle: z.string().max(120).optional(),
-  location: z.string().max(120).optional(),
   phoneNumber: z
     .string()
     .regex(/^$|^[+0-9 ()-]{5,30}$/, "validation.phone")
-    .optional(),
-  website: z
-    .string()
-    .regex(/^$|^https?:\/\/\S+$/, "validation.website")
-    .max(255)
     .optional(),
   birthDate: z.string().optional(),
 });
@@ -53,9 +39,6 @@ export type UserFormData = {
   role: string;
   status?: "ACTIVE" | "INACTIVE";
   description?: string;
-  jobTitle?: string;
-  location?: string;
   phoneNumber?: string;
-  website?: string;
   birthDate?: string;
 };

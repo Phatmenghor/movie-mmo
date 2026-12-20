@@ -55,22 +55,9 @@
         </div>
         <form id="create" class="panel stack">
           <h2>Create project</h2>
-          <label for="code">Project code</label>
-          <p class="hint" id="code-hint">
-            Start with a lowercase letter. Use up to 32 lowercase letters,
-            numbers, or hyphens. The code is the first folder segment.
-          </p>
+          <label for="name">Project name</label>
+          <input id="name" required maxlength="120" />
           <div class="fields">
-            <input
-              id="code"
-              required
-              maxlength="32"
-              pattern="[a-z][a-z0-9\-]{0,31}"
-              placeholder="my-app"
-              aria-describedby="code-hint"
-              autocapitalize="none"
-              spellcheck="false"
-            />
             <button type="submit">Create project</button>
           </div>
         </form>
@@ -81,9 +68,9 @@
           aria-labelledby="issued-title"
           hidden
         >
-          <h2 id="issued-title" tabindex="-1">Project key created</h2>
+          <h2 id="issued-title" tabindex="-1">Project key</h2>
           <p>
-            Copy the key now and store it in the other project’s server
+            Copy the key and store it in the other project’s server
             configuration.
           </p>
           <dl>
@@ -94,10 +81,6 @@
             <div>
               <dt>Project UUID</dt>
               <dd id="issued-project-id"></dd>
-            </div>
-            <div>
-              <dt>Key ID</dt>
-              <dd id="issued-id"></dd>
             </div>
           </dl>
           <label for="issued-key">API key</label>
@@ -122,9 +105,9 @@
             <table>
               <thead>
                 <tr>
+                  <th scope="col">Project name</th>
                   <th scope="col">Project code</th>
                   <th scope="col">Project UUID</th>
-                  <th scope="col">Key ID</th>
                   <th scope="col">Status</th>
                   <th scope="col">Actions</th>
                 </tr>

@@ -10,14 +10,14 @@ Use `SPRING_PROFILES_ACTIVE=local`, `dev`, or `prod` in the service environment.
 
 - `features/projectkey` handles project identity, credentials, credential rotation and project retirement.
 - `features/storage` handles image uploads, delivery, file and database payloads, and storage cleanup.
-- `shared/domain/BaseUuidEntity` supplies the UUID and creation timestamp for projects and image assets. Image variants use their asset UUID and variant size as a composite key. Cleanup queues use unique paths to keep enqueueing idempotent.
+- `shared/domain/BaseUUIDEntity` supplies the UUID and creation timestamp for projects and image assets. Image variants use their asset UUID and variant size as a composite key. Cleanup queues use unique paths to keep enqueueing idempotent.
 
 ## Project access
 
 Open the Resource Storage home page, enter the deployment's operator key, and select **Show projects**. Use **Create project** to issue a key and copy it to the other app's server. The console keeps the operator key in memory until you lock or reload the page.
 
 
-- Provision a project with `POST /api/v1/admin/media/projects`, header `X-Storage-Admin-Key`, and JSON such as `{"code":"my-app"}`. The response contains the project key. Store it securely on that app's server.
+- Provision a project with `POST /api/v1/admin/media/projects`, header `X-Storage-Admin-Key`, and JSON such as `{"name":"My App"}`. The response contains the generated code, such as `my-app`, and the project key. Store the key securely on that app's server.
 - Send `X-Project-Key` to `/api/v1/media/...` for uploads, listing, metadata validation, and deletion. Upload multipart fields `file` and `category`, or repeated `files` at `/upload-multiple`. The response supplies a path you can resolve against the storage origin. Use any category name of 1–32 letters, numbers, underscores, or hyphens, starting with a letter or number. Uploads still accept supported image files only.
 - A key grants management of its own project. Treat public image URLs as public content. Rotate or revoke a project key through the operator API.
 - File storage creates `{project}/{YYYY-MM}/{category}/` below the mounted directory. Database mode stores image bytes in PostgreSQL. Back up the database and mount together.
@@ -37,17 +37,17 @@ docker compose --env-file .env -f deploy/docker-compose.yml \
 
 The storage URL must be reachable from both Movie containers. An address on the host can use host.docker.internal on compatible Docker Desktop installations. Use a service network or HTTPS ingress for a remote deployment.
 
-### Key IDs and removing a project
+### Project keys and removing a project
 
-Provisioning returns the project `code`, stable `projectId` UUID, current `keyId` UUID, and secret `key`. Listing projects exposes the same stable UUID as `id`. Each project has one active credential. The key ID identifies that credential and changes when it rotates. Use the secret key for API requests. Listing projects shows the key ID and status. The API returns the secret only when issuing a key.
+Project responses include `id`, `code`, `name`, `createdAt`, and the current `projectKey` when one is assigned. Operators can fetch a project or update its name at `/api/v1/admin/media/projects/{id}`. The migration discards hashed credentials. The bootstrap key is restored from deployment configuration at startup. Rotate keys for other existing projects to provision replacement credentials.
 
-The project UUID is the primary key. The project code is the first directory segment and the unique ownership field referenced by stored assets. Projects share the service database and have isolated rows. The codes images, metadata, photos, and videos are reserved for legacy storage. Use the operator endpoint `DELETE /api/v1/admin/media/projects/{code}` to retire a project and queue its file and database cleanup. The service immediately revokes the key. A retiring project remains in the list until cleanup finishes, and its code is reserved until then. The bundled Movie project uses its deployment-managed key and is protected from retirement. Other bundled projects with live Movie references return HTTP 409 when retirement is requested. Standalone integrations should remove their own references before retiring a project.
+The project UUID is the primary key. The project code is the first directory segment and the unique ownership field referenced by stored assets. Projects share the service database and have isolated rows. The codes images, metadata, photos, and videos are reserved for legacy storage. Use `DELETE /api/v1/admin/media/projects/{id}` with the project UUID to soft-delete a project. The endpoint returns HTTP 200 with the project record. The project key stops authorizing requests immediately, and the project disappears from the active list. The project record, its code, and its stored assets are retained.
 
 ## Key-only API and errors
 
 Send `X-Project-Key` with requests under `/api/v1/media`. Use `POST /upload`, `POST /upload-multiple`, `POST /all`, `POST /references`, `GET /storage`, `DELETE /{id}`, or `DELETE` at the base path. Resource Storage selects the project from the active key. Public image URLs include the project code as part of the stored path.
 
-Single-image deletion returns the complete asset metadata with HTTP 202. Bulk deletion returns `data.queued` and `data.items` containing the assets newly queued by that request. Project creation and key rotation include the updated project in `data.projectDetails` alongside the issued credential. Key revocation and project retirement return the updated project directly in `data`.
+Single-image deletion returns the complete asset metadata with HTTP 202. Bulk deletion returns `data.queued` and `data.items` containing the assets newly queued by that request. Project endpoints return the same project fields, including the project UUID in `id`. Only project creation and key rotation include the issued credential in `data.key`.
 
 The project console also manages rotation, revocation, and retirement. Deployment-managed keys, including the bundled Movie key, use the deployment configuration. To provision that key automatically in a standalone Resource Storage deployment, supply the same secret in `STORAGE_BOOTSTRAP_PROJECT_KEY` as Movie uses in `MEDIA_KEY` and keep `MEDIA_PROJECT=movie`.
 

@@ -110,7 +110,7 @@ for (const path of [
   "/api/v1/media/upload-multiple",
   "/api/v1/media/{id}",
   "/api/v1/media",
-  "/api/v1/admin/media/projects/{project}/key",
+  "/api/v1/admin/media/projects/{id}",
 ]) {
   assert.ok(spec.paths[path], path + " documented");
 }
@@ -124,7 +124,9 @@ assert.ok(
     path.startsWith("/api/v1/media/{project}"),
   ),
 );
-assert.ok(!movieSpec.paths["/api/v1/admin/media/projects/{project}/key"]);
+assert.ok(spec.paths["/api/v1/admin/media/projects/{id}"].put);
+assert.ok(!spec.paths["/api/v1/admin/media/projects/{project}/key"]);
+assert.ok(!movieSpec.paths["/api/v1/admin/media/projects/{id}"]);
 assert.ok(!spec.paths["/api/v1/auth/login"]);
 assert.ok(spec.paths["/api/v1/media/upload"]);
 assert.ok(spec.paths["/api/v1/media/all"]);

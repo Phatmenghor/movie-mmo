@@ -1,12 +1,19 @@
 import { getT } from "@/i18n/server";
 import { localizedMetadata } from "@/i18n/metadata";
-import { genreText } from "@/lib/localized-catalog";
+import { classificationText } from "@/lib/localized-catalog";
 import Link from "next/link";
 import { AppButton } from "@/components/custom/app-button";
 import { BrowseFilters } from "@/components/browse-filters";
-import { get, type Ad, type Genre, type Movie } from "@/catalog";
+import {
+  classificationFields,
+  classificationKeys,
+  get,
+  type Category,
+  type Group,
+  type Movie,
+  type MovieType,
+} from "@/catalog";
 import { MovieGrid } from "@/components/movie-ui";
-import { AdSlot } from "@/components/ad-slot";
 
 export const generateMetadata = () =>
   localizedMetadata("/movies", "home.browse");
@@ -19,11 +26,14 @@ export default async function Browse({
   const search = await searchParams;
   const params = new URLSearchParams();
   if (typeof search.q === "string") params.set("q", search.q.slice(0, 200));
-  if (typeof search.genre === "string" && /^\d{1,15}$/.test(search.genre))
-    params.set("genre", search.genre);
+  for (const key of classificationKeys) {
+    const value = search[key];
+    if (typeof value === "string" && /^\d{1,15}$/.test(value) && Number(value) > 0)
+      params.set(key, value);
+  }
   if (
     typeof search.sort === "string" &&
-    ["latest", "rating", "trending"].includes(search.sort)
+    ["latest", "rating"].includes(search.sort)
   )
     params.set("sort", search.sort);
   const page =
@@ -31,19 +41,19 @@ export default async function Browse({
       ? Number(search.page)
       : 0;
   params.set("page", String(page));
-  const [movies, genres, ads] = await Promise.all([
+  const [movies, categories, movieTypes, groups] = await Promise.all([
     get<Movie[]>("/movies?" + params),
-    get<Genre[]>("/genres"),
-    get<Ad[]>("/ads"),
+    get<Category[]>("/categories"),
+    get<MovieType[]>("/movie-types"),
+    get<Group[]>("/groups"),
   ]);
+  const classifications = { categories, "movie-types": movieTypes, groups };
   const hasNext = movies.length === 24 && page < 99999;
-  const sidebar = ads.find((ad) => ad.placement === "sidebar");
   const pageLink = (value: number) =>
     "/movies?" +
     new URLSearchParams({ ...Object.fromEntries(params), page: String(value) });
   return (
     <>
-      <AdSlot ad={ads.find((ad) => ad.placement === "header")} />
       <h1>{t("home.browse")}</h1>
       {params.get("q") && (
         <p className="browse-query">
@@ -52,17 +62,17 @@ export default async function Browse({
       )}
       <BrowseFilters
         query={params.get("q") ?? ""}
-        genre={params.get("genre") ?? "all"}
         sort={params.get("sort") ?? "latest"}
-        genres={genres.map((genre) => ({
-          value: String(genre.id),
-          label: genreText(genre, locale),
+        classifications={classificationKeys.map((key) => ({
+          key,
+          value: params.get(key) ?? "all",
+          options: classifications[classificationFields[key].endpoint].map((item) => ({
+            value: String(item.id),
+            label: classificationText(item, locale),
+          })),
         }))}
       />
-      <div className={sidebar ? "with-sidebar" : ""}>
-        <MovieGrid movies={movies} />
-        <AdSlot ad={sidebar} />
-      </div>
+      <MovieGrid movies={movies} />
       {(page > 0 || hasNext) && (
         <nav className="actions pagination" aria-label={t("pagination.pages")}>
           {page > 0 && (
@@ -77,7 +87,6 @@ export default async function Browse({
           )}
         </nav>
       )}
-      <AdSlot ad={ads.find((ad) => ad.placement === "inline")} />
     </>
   );
 }

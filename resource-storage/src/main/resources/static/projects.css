@@ -157,8 +157,7 @@ dd {
 }
 #issued-key,
 dd,
-td:nth-child(2),
-td:nth-child(3) {
+td:nth-child(2) {
   font-family: ui-monospace, monospace;
 }
 .table-scroll {

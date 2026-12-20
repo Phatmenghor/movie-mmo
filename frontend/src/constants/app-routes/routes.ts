@@ -3,10 +3,7 @@ import {
   Film,
   FolderOpen,
   HardDrive,
-  History,
   LayoutDashboard,
-  Megaphone,
-  Settings,
   Shield,
   Tags,
   Users,
@@ -21,7 +18,6 @@ export const ROUTES = {
     INDEX: "/admin",
     PROFILE: "/admin/profile",
     USERS: "/admin/users",
-    SETTINGS: "/admin/settings",
   },
 } as const;
 
@@ -62,7 +58,7 @@ export const SIDEBAR_MENU: MenuItem[] = [
     ],
   },
   {
-    title: "Catalog",
+    title: "Master Data",
     label: "navigation.catalog",
     icon: Clapperboard,
     items: [
@@ -73,10 +69,22 @@ export const SIDEBAR_MENU: MenuItem[] = [
         icon: Film,
       },
       {
-        title: "Genres",
-        label: "genres.title",
-        href: "/admin/genres",
+        title: "Categories",
+        label: "categories.title",
+        href: "/admin/categories",
         icon: Tags,
+      },
+      {
+        title: "Movie types",
+        label: "movieTypes.title",
+        href: "/admin/movie-types",
+        icon: Film,
+      },
+      {
+        title: "Groups",
+        label: "groups.title",
+        href: "/admin/groups",
+        icon: FolderOpen,
       },
       {
         title: "Video providers",
@@ -89,40 +97,6 @@ export const SIDEBAR_MENU: MenuItem[] = [
         label: "media.title",
         href: "/admin/media",
         icon: HardDrive,
-      },
-    ],
-  },
-  {
-    title: "Content",
-    label: "navigation.content",
-    icon: FolderOpen,
-    items: [
-      {
-        title: "Advertisements",
-        label: "advertisements.title",
-        href: "/admin/advertisements",
-        icon: Megaphone,
-      },
-    ],
-  },
-  {
-    title: "System",
-    label: "navigation.system",
-    icon: Settings,
-    items: [
-      {
-        title: "Settings",
-        label: "settings.title",
-        href: "/admin/settings",
-        icon: Settings,
-        adminOnly: true,
-      },
-      {
-        title: "Audit logs",
-        label: "auditLogs.title",
-        href: "/admin/audit-logs",
-        icon: History,
-        adminOnly: true,
       },
     ],
   },

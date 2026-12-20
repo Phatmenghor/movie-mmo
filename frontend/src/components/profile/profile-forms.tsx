@@ -148,10 +148,7 @@ export function ProfileForms() {
     defaultValues: {
       displayName: "",
       description: "",
-      jobTitle: "",
-      location: "",
       phoneNumber: "",
-      website: "",
       birthDate: "",
     },
     mode: "onChange",
@@ -171,10 +168,7 @@ export function ProfileForms() {
     profileForm.reset({
       displayName: currentUser.displayName,
       description: currentUser.description ?? "",
-      jobTitle: currentUser.jobTitle ?? "",
-      location: currentUser.location ?? "",
       phoneNumber: currentUser.phoneNumber ?? "",
-      website: currentUser.website ?? "",
       birthDate: currentUser.birthDate ?? "",
     });
   };
@@ -190,10 +184,7 @@ export function ProfileForms() {
         updateProfileService({
           displayName: d.displayName,
           description: d.description ?? "",
-          jobTitle: d.jobTitle ?? "",
-          location: d.location ?? "",
           phoneNumber: d.phoneNumber ?? "",
-          website: d.website ?? "",
           birthDate: d.birthDate || undefined,
         }),
       ).unwrap();
@@ -263,20 +254,6 @@ export function ProfileForms() {
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 control={profileForm.control}
-                name="jobTitle"
-                label={t("profile.jobTitle")}
-                placeholder={t("profile.enterJobTitle")}
-                error={getFieldError(profileForm.formState.errors.jobTitle)}
-              />
-              <TextField
-                control={profileForm.control}
-                name="location"
-                label={t("profile.location")}
-                placeholder={t("profile.enterLocation")}
-                error={getFieldError(profileForm.formState.errors.location)}
-              />
-              <TextField
-                control={profileForm.control}
                 name="phoneNumber"
                 label={t("profile.phone")}
                 type="tel"
@@ -292,14 +269,6 @@ export function ProfileForms() {
                 error={getFieldError(profileForm.formState.errors.birthDate)}
               />
             </div>
-            <TextField
-              control={profileForm.control}
-              name="website"
-              label={t("profile.website")}
-              type="url"
-              placeholder={t("profile.enterWebsite")}
-              error={getFieldError(profileForm.formState.errors.website)}
-            />
             <div className="space-y-1.5">
               <Label htmlFor="description">{t("common.description")}</Label>
               <Textarea
@@ -342,27 +311,10 @@ export function ProfileForms() {
           <dl>
             <Row label={t("common.name")} value={currentUser.displayName} />
             <Row label={t("authentication.email")} value={currentUser.email} />
-            <Row label={t("profile.jobTitle")} value={currentUser.jobTitle} />
-            <Row label={t("profile.location")} value={currentUser.location} />
             <Row label={t("profile.phone")} value={currentUser.phoneNumber} />
             <Row
               label={t("profile.birthday")}
               value={fmtDate(currentUser.birthDate)}
-            />
-            <Row
-              label={t("profile.website")}
-              value={
-                currentUser.website ? (
-                  <a
-                    href={currentUser.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    {currentUser.website}
-                  </a>
-                ) : null
-              }
             />
             <Row
               label={t("common.description")}

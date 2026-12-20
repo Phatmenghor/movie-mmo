@@ -1,7 +1,7 @@
 package com.movie.features.auth.mapper;
 
 import com.movie.features.auth.dto.response.UserResponse;
-import com.movie.global.mapper.SqlValueMapper;
+import com.movie.shared.mapper.SqlValueMapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

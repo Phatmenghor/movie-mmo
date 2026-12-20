@@ -3,8 +3,8 @@ package com.movie;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.global.component.AuthRequestPolicy;
-import com.movie.global.constant.AuthHttp;
+import com.movie.shared.component.AuthRequestPolicy;
+import com.movie.shared.constant.AuthHttp;
 import com.movie.features.auth.dto.request.ProfileUpdate;
 import com.movie.features.auth.dto.request.UserCreate;
 import com.movie.features.auth.dto.request.UserUpdate;
@@ -66,10 +66,7 @@ class AuthRequestTest {
         var profile = json.createObjectNode()
                 .put("displayName", "Taylor")
                 .put("description", "Bio")
-                .put("jobTitle", "Editor")
-                .put("location", "Phnom Penh")
                 .put("phoneNumber", "+855 12345")
-                .put("website", "https://example.com")
                 .put("birthDate", "1990-05-12");
         var birthDate = LocalDate.of(1990, 5, 12);
 
@@ -77,17 +74,17 @@ class AuthRequestTest {
                 .put("password", "example-password").put("role", "ADMIN");
         var create = json.treeToValue(createJson, UserCreate.class);
         assertEquals(new UserCreate("taylor@example.com", "Taylor", "example-password", "ADMIN",
-                "Bio", "Editor", "Phnom Penh", "+855 12345", "https://example.com", birthDate), create);
+                "Bio", "+855 12345", birthDate), create);
         assertFalse(create.toString().contains("example-password"));
 
         var updateJson = profile.deepCopy().put("role", "ADMIN").put("status", "ACTIVE");
-        assertEquals(new UserUpdate("Taylor", "ADMIN", "ACTIVE", "Bio", "Editor", "Phnom Penh",
-                "+855 12345", "https://example.com", birthDate),
+        assertEquals(new UserUpdate("Taylor", "ADMIN", "ACTIVE", "Bio",
+                "+855 12345", birthDate),
                 json.treeToValue(updateJson, UserUpdate.class));
 
         var profileJson = profile.deepCopy().put("avatarUrl", "/avatar").put("coverUrl", "/cover");
-        assertEquals(new ProfileUpdate("Taylor", "/avatar", "/cover", "Bio", "Editor", "Phnom Penh",
-                "+855 12345", "https://example.com", birthDate),
+        assertEquals(new ProfileUpdate("Taylor", "/avatar", "/cover", "Bio",
+                "+855 12345", birthDate),
                 json.treeToValue(profileJson, ProfileUpdate.class));
     }
 
@@ -95,10 +92,7 @@ class AuthRequestTest {
     void validatesSharedAndRequestSpecificFields() throws Exception {
         var profile = json.createObjectNode()
                 .put("description", "x".repeat(501))
-                .put("jobTitle", "x".repeat(121))
-                .put("location", "x".repeat(121))
                 .put("phoneNumber", "x".repeat(31))
-                .put("website", "x".repeat(256))
                 .put("birthDate", LocalDate.now().plusYears(1).toString());
 
         var create = json.treeToValue(profile.deepCopy().put("displayName", "Taylor")
@@ -109,12 +103,9 @@ class AuthRequestTest {
 
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
-            assertEquals(Set.of("description", "jobTitle", "location", "phoneNumber", "website",
-                    "birthDate", "email"), paths(validator.validate(create)));
-            assertEquals(Set.of("description", "jobTitle", "location", "phoneNumber", "website",
-                    "birthDate", "status"), paths(validator.validate(update)));
-            assertEquals(Set.of("description", "jobTitle", "location", "phoneNumber", "website",
-                    "birthDate", "avatarUrl"), paths(validator.validate(profileUpdate)));
+            assertEquals(Set.of("description", "phoneNumber", "birthDate", "email"), paths(validator.validate(create)));
+            assertEquals(Set.of("description", "phoneNumber", "birthDate", "status"), paths(validator.validate(update)));
+            assertEquals(Set.of("description", "phoneNumber", "birthDate", "avatarUrl"), paths(validator.validate(profileUpdate)));
             assertTrue(validator.validate(json.readValue("{}", UserUpdate.class)).isEmpty());
             assertTrue(validator.validate(json.readValue("{}", ProfileUpdate.class)).isEmpty());
         }

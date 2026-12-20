@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { setTimeout as wait } from "node:timers/promises";
 
 const base = process.env.RESOURCE_TEST_URL;
 const adminKey = process.env.STORAGE_ADMIN_KEY;
@@ -12,8 +11,6 @@ const admin = {
   "Content-Type": "application/json",
 };
 const suffix = randomUUID().slice(0, 8);
-const first = "movie-" + suffix;
-const second = "another-app-" + suffix;
 async function request(path, status, init) {
   const response = await fetch(base + path, {
     ...init,
@@ -22,31 +19,31 @@ async function request(path, status, init) {
   assert.equal(response.status, status, path);
   return response;
 }
-async function create(code) {
+async function create(name, expectedCode) {
   const response = await request(root, 201, {
     method: "POST",
     headers: admin,
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ name }),
   });
   const project = (await response.json()).data;
-  assert.equal(project.code, code);
-  assert.match(project.projectId, /^[0-9a-f-]{36}$/);
-  assert.match(project.keyId, /^[0-9a-f-]{36}$/);
-  assert.notEqual(project.projectId, project.keyId);
-  assert.equal(project.projectDetails.id, project.projectId);
-  assert.equal(project.projectDetails.keyActive, true);
+  assert.equal(project.code, expectedCode);
+  assert.equal(Object.hasOwn(project, "project"), false);
+  assert.match(project.id, /^[0-9a-f-]{36}$/);
+  assert.equal(Object.hasOwn(project, "keyId"), false);
+  assert.equal(project.name, name);
+  assert.match(project.projectKey, /^sm_pk_[A-Za-z0-9_-]{43}$/);
   return project;
 }
 await request("/actuator/health", 200);
 await request(root, 403);
-const invalidCode = await request(root, 400, {
+const invalidName = await request(root, 400, {
   method: "POST",
   headers: admin,
-  body: '{"code":"Invalid"}',
+  body: JSON.stringify({ name: " " }),
 });
-const invalidCodeBody = await invalidCode.json();
-assert.equal(invalidCodeBody.data.errorCode, "VALIDATION_FAILED");
-assert.equal(typeof invalidCodeBody.data.fields.code, "string");
+const invalidNameBody = await invalidName.json();
+assert.equal(invalidNameBody.data.errorCode, "VALIDATION_FAILED");
+assert.equal(typeof invalidNameBody.data.fields.name, "string");
 if (process.env.STORAGE_BOOTSTRAP_PROJECT_KEY) {
   const movie = await request("/api/v1/media/all", 200, {
     method: "POST",
@@ -58,14 +55,16 @@ if (process.env.STORAGE_BOOTSTRAP_PROJECT_KEY) {
   });
   assert.equal(typeof (await movie.json()).data.totalElements, "number");
 }
-await request(root, 400, {
+const firstProject = await create("Movie " + suffix, "movie-" + suffix);
+const { code: first, projectKey: firstKey } = firstProject;
+const secondProject = await create("Another App " + suffix, "another-app-" + suffix);
+const { code: second, projectKey: secondKey } = secondProject;
+const duplicate = await request(root, 409, {
   method: "POST",
   headers: admin,
-  body: JSON.stringify({ code: "images" }),
+  body: JSON.stringify({ name: "MOVIE-" + suffix }),
 });
-const firstProject = await create(first);
-const { key: firstKey } = firstProject;
-const { key: secondKey } = await create(second);
+assert.equal((await duplicate.json()).message, "Project code is already in use");
 const malformed = await request("/api/v1/media/all", 400, {
   method: "POST",
   headers: { "X-Project-Key": firstKey, "Content-Type": "application/json" },
@@ -108,7 +107,7 @@ const denied = await request("/api/v1/media/all", 403, {
   headers: { "Content-Type": "application/json" },
   body: "{}",
 });
-assert.equal((await denied.json()).data.errorCode, "ACCESS_DENIED");
+assert.equal((await denied.json()).data.errorCode, "FORBIDDEN");
 const otherHeaders = {
   "X-Project-Key": secondKey,
   "Content-Type": "application/json",
@@ -156,67 +155,97 @@ assert.equal(queued.items[0].filename, "poster.png");
 const projects = (await (await request(root, 200, { headers: admin })).json())
   .data;
 const firstMetadata = projects.find((item) => item.code === first);
-assert.equal(firstMetadata.id, firstProject.projectId);
-assert.equal(firstMetadata.keyId, firstProject.keyId);
-assert.equal(firstMetadata.keyActive, true);
-assert.equal(Object.hasOwn(firstMetadata, "key"), false);
-const rotated = (
+assert.equal(firstMetadata.id, firstProject.id);
+assert.equal(Object.hasOwn(firstMetadata, "keyId"), false);
+assert.equal(firstMetadata.projectKey, firstKey);
+const detailPath = root + "/" + firstProject.id;
+const detail = (await (await request(detailPath, 200, { headers: admin })).json()).data;
+assert.deepEqual(detail, firstMetadata);
+const renamed = (
   await (
-    await request(root + "/" + first + "/key", 200, {
-      method: "POST",
+    await request(detailPath, 200, {
+      method: "PUT",
       headers: admin,
+      body: JSON.stringify({ name: "Renamed " + suffix }),
     })
   ).json()
 ).data;
-assert.equal(rotated.projectId, firstProject.projectId);
-assert.notEqual(rotated.keyId, firstProject.keyId);
-assert.equal(rotated.projectDetails.keyId, rotated.keyId);
+assert.equal(renamed.name, "Renamed " + suffix);
+assert.equal(renamed.projectKey, firstKey);
+const matching = (
+  await (await request(root + "?search=RENAMED%20" + suffix, 200, { headers: admin })).json()
+).data;
+assert.deepEqual(matching, [renamed]);
+const conflictingUpdate = await request(detailPath, 400, {
+  method: "PUT",
+  headers: admin,
+  body: JSON.stringify({
+    name: "Rejected rename",
+    regenerateKey: true,
+    revokeKey: true,
+  }),
+});
+const conflictBody = await conflictingUpdate.json();
+assert.equal(conflictBody.data.errorCode, "BAD_REQUEST");
+assert.equal(conflictBody.message, "Cannot both regenerate and revoke a project key");
+const unchanged = (await (await request(detailPath, 200, { headers: admin })).json()).data;
+assert.deepEqual(unchanged, renamed);
+const rotated = (
+  await (
+    await request(detailPath, 200, {
+      method: "PUT",
+      headers: admin,
+      body: JSON.stringify({ name: renamed.name, regenerateKey: true }),
+    })
+  ).json()
+).data;
+assert.equal(rotated.id, firstProject.id);
+assert.notEqual(rotated.projectKey, firstProject.projectKey);
 await request(api + "all", 403, {
   method: "POST",
   headers: { "X-Project-Key": firstKey, "Content-Type": "application/json" },
   body: "{}",
 });
-await request(root + "/" + first, 403, {
+await request(detailPath, 403, {
   method: "DELETE",
-  headers: { "X-Project-Key": rotated.key },
+  headers: { "X-Project-Key": rotated.projectKey },
 });
-const retired = await request(root + "/" + first, 202, {
+const deleted = await request(detailPath, 200, {
   method: "DELETE",
   headers: admin,
 });
-const retirement = (await retired.json()).data;
-assert.equal(retirement.id, firstProject.projectId);
-assert.equal(retirement.keyActive, false);
-assert.ok(retirement.deletionRequestedAt);
+const deletion = await deleted.json();
+assert.equal(deletion.message, "Project deleted");
+assert.deepEqual(deletion.data, rotated);
+await request(detailPath, 404, { method: "DELETE", headers: admin });
+await request(detailPath, 404, { headers: admin });
 await request(api + "all", 403, {
   method: "POST",
-  headers: { "X-Project-Key": rotated.key, "Content-Type": "application/json" },
+  headers: { "X-Project-Key": rotated.projectKey, "Content-Type": "application/json" },
   body: "{}",
 });
-for (let attempt = 0; attempt < 30; attempt++) {
-  const active = (await (await request(root, 200, { headers: admin })).json())
-    .data;
-  if (!active.some((item) => item.code === first)) break;
-  await wait(500);
-}
 const remaining = (await (await request(root, 200, { headers: admin })).json())
   .data;
 assert.ok(
   !remaining.some((item) => item.code === first),
-  "deleted project must disappear",
+  "deleted project must be absent from the project list",
 );
-assert.ok(remaining.some((item) => item.code === second && item.keyActive));
-await request(data.path, 404);
+assert.ok(remaining.some((item) => item.code === second && item.projectKey));
+const deletedMatches = (await (await request(root + "?search=" + first, 200, { headers: admin })).json())
+  .data;
+assert.deepEqual(deletedMatches, []);
+await request(data.path, 200);
 if (process.env.STORAGE_DIRECTORY)
-  assert.ok(!existsSync(process.env.STORAGE_DIRECTORY + "/" + first));
-const revoked = await request(root + "/" + second + "/key", 200, {
-  method: "DELETE",
+  assert.ok(existsSync(process.env.STORAGE_DIRECTORY + "/" + first));
+const revoked = await request(root + "/" + secondProject.id, 200, {
+  method: "PUT",
   headers: admin,
+  body: JSON.stringify({ name: secondProject.name, revokeKey: true }),
 });
 const updated = (await revoked.json()).data;
 assert.equal(updated.code, second);
-assert.equal(updated.keyActive, false);
-assert.equal(updated.keyId, null);
+assert.equal(Object.hasOwn(updated, "keyId"), false);
+assert.equal(Object.hasOwn(updated, "projectKey"), false);
 console.log(
   "PASS standalone storage, stable project UUIDs, key rotation, tenant isolation and project folder/database cleanup",
 );

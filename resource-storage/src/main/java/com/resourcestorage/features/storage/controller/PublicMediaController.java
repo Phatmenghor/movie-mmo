@@ -1,10 +1,8 @@
 package com.resourcestorage.features.storage.controller;
 
-import com.resourcestorage.global.component.ImageDelivery;
+import com.resourcestorage.shared.component.ImageDelivery;
 import com.resourcestorage.features.storage.dto.request.ImageQuery;
 import com.resourcestorage.features.storage.dto.request.ImageReadRequest;
-
-import io.swagger.v3.oas.annotations.Operation;
 
 import jakarta.validation.Valid;
 
@@ -24,9 +22,6 @@ public class PublicMediaController {
     private final ImageDelivery images;
 
     @GetMapping("/files/{project}/{month}/{category}/{id}")
-    @Operation(
-            summary = "Read a stored JPEG in small or large size",
-            security = {})
     public ResponseEntity<Resource> image(
             @PathVariable String project,
             @PathVariable String month,
@@ -37,7 +32,7 @@ public class PublicMediaController {
         return images.deliver(
                 new ImageReadRequest(
                         "/media/files/" + project + "/" + month + "/" + category + "/" + id,
-                        query.variant()),
+                        query.getSize()),
                 request);
     }
 
@@ -48,7 +43,7 @@ public class PublicMediaController {
             @Valid @ModelAttribute ImageQuery query,
             WebRequest request) {
         return images.deliver(
-                new ImageReadRequest("/media/images/" + category + "/" + id, query.variant()),
+                new ImageReadRequest("/media/images/" + category + "/" + id, query.getSize()),
                 request);
     }
 
@@ -58,6 +53,6 @@ public class PublicMediaController {
             @Valid @ModelAttribute ImageQuery query,
             WebRequest request) {
         return images.deliver(
-                new ImageReadRequest("/media/photos/" + file, query.variant()), request);
+                new ImageReadRequest("/media/photos/" + file, query.getSize()), request);
     }
 }

@@ -5,7 +5,7 @@ const byId = (id) => document.getElementById(id);
 const unlockForm = byId("unlock");
 const createForm = byId("create");
 const operatorField = byId("operator-key");
-const projectCode = byId("code");
+const projectName = byId("name");
 const controls = byId("console");
 const status = byId("status");
 const issued = byId("issued");
@@ -39,46 +39,32 @@ function renderProjects(projects) {
   const list = byId("projects");
   const rows = projects.map((project) => {
     const row = document.createElement("tr");
-    const state = project.deletionRequestedAt
-      ? "Deleting"
-      : project.keyActive
-        ? "Active"
-        : "No active key";
-    for (const value of [
-      project.code,
-      project.id,
-      project.keyId || "—",
-      state,
-    ]) {
+    const active = project.status === "ACTIVE";
+    const state = active ? "Active" : "Inactive";
+    for (const value of [project.name, project.code, project.id, state]) {
       const cell = row.insertCell();
       cell.textContent = value;
     }
     const actions = row.insertCell();
-    if (project.deploymentManaged) actions.textContent = "Deployment managed";
-    else if (!project.deletionRequestedAt) {
-      const group = document.createElement("div");
-      group.className = "project-actions";
-      const options = project.keyActive
-        ? [
-            ["Rotate key", "rotate"],
-            ["Revoke key", "revoke"],
-            ["Delete project", "delete"],
-          ]
-        : [
-            ["Issue key", "rotate"],
-            ["Delete project", "delete"],
-          ];
-      for (const [text, action] of options) {
-        const control = document.createElement("button");
-        control.type = "button";
-        control.className = "secondary";
-        control.textContent = text;
-        control.setAttribute("aria-label", text + " for " + project.code);
-        control.addEventListener("click", () => manageProject(project, action));
-        group.append(control);
-      }
-      actions.append(group);
+    const group = document.createElement("div");
+    group.className = "project-actions";
+    const options = [["Edit name", "edit"]];
+    if (project.projectKey) {
+      options.push(["Show key", "show"]);
     }
+    options.push(["Rotate key", "rotate"]);
+    options.push(active ? ["Deactivate", "deactivate"] : ["Activate", "activate"]);
+    options.push(["Delete project", "delete"]);
+    for (const [text, action] of options) {
+      const control = document.createElement("button");
+      control.type = "button";
+      control.className = "secondary";
+      control.textContent = text;
+      control.setAttribute("aria-label", text + " for " + project.code);
+      control.addEventListener("click", () => manageProject(project, action));
+      group.append(control);
+    }
+    actions.append(group);
     return row;
   });
   list.replaceChildren(...rows);
@@ -101,9 +87,8 @@ function setPending(value) {
 
 function showKey(project) {
   byId("issued-code").textContent = project.code;
-  byId("issued-id").textContent = project.keyId;
-  byId("issued-project-id").textContent = project.projectId;
-  keyField.value = project.key;
+  byId("issued-project-id").textContent = project.id;
+  keyField.value = project.projectKey;
   issued.hidden = false;
   byId("issued-title").focus();
 }
@@ -118,21 +103,33 @@ async function refreshAfterMutation() {
 
 async function manageProject(project, action) {
   if (pending || !operatorKey) return;
-  const path = "/" + encodeURIComponent(project.code);
+  if (action === "show") {
+    showKey(project);
+    return;
+  }
+  let name;
+  if (action === "edit") {
+    name = window.prompt("Project name", project.name);
+    if (name === null) return;
+    name = name.trim();
+    if (!name || name.length > 120) {
+      status.textContent = "Enter a project name of 1 to 120 characters.";
+      return;
+    }
+  }
+  const path = "/" + encodeURIComponent(project.id);
   const confirmations = {
     rotate:
       "Rotate the key for " +
       project.code +
       "? The current key will stop working.",
-    revoke:
-      "Revoke the key for " + project.code + "? Its app will lose access.",
-    delete:
-      "Delete " +
-      project.code +
-      " and its stored files? This cannot be undone.",
+    deactivate:
+      "Deactivate " + project.code + "? Its app will lose access.",
+    delete: "Delete " + project.code + "? Its app will lose access.",
   };
   if (
-    (action !== "rotate" || project.keyActive) &&
+    confirmations[action] &&
+    (action !== "rotate" || project.projectKey) &&
     !window.confirm(confirmations[action])
   )
     return;
@@ -140,20 +137,24 @@ async function manageProject(project, action) {
   status.textContent = "";
   try {
     const issuedForProject = byId("issued-code").textContent === project.code;
-    if (action === "rotate") {
-      showKey(await request(operatorKey, "POST", null, path + "/key"));
-    } else {
-      await request(
-        operatorKey,
-        "DELETE",
-        null,
-        action === "revoke" ? path + "/key" : path,
+    if (action === "edit") {
+      await request(operatorKey, "PUT", { name }, path);
+      status.textContent = "Project name updated.";
+    } else if (action === "rotate") {
+      showKey(
+        await request(operatorKey, "PUT", { regenerateKey: true }, path),
       );
+    } else if (action === "deactivate") {
+      await request(operatorKey, "PUT", { status: "INACTIVE" }, path);
       if (issuedForProject) clearKey();
-      status.textContent =
-        action === "revoke"
-          ? "Project key revoked."
-          : "Project deletion queued.";
+      status.textContent = "Project deactivated.";
+    } else if (action === "activate") {
+      await request(operatorKey, "PUT", { status: "ACTIVE" }, path);
+      status.textContent = "Project activated.";
+    } else {
+      await request(operatorKey, "DELETE", null, path);
+      if (issuedForProject) clearKey();
+      status.textContent = "Project deleted.";
     }
     await refreshAfterMutation();
   } catch (error) {
@@ -165,7 +166,6 @@ async function manageProject(project, action) {
 
 function clearKey() {
   keyField.value = "";
-  byId("issued-id").textContent = "";
   byId("issued-project-id").textContent = "";
   byId("issued-code").textContent = "";
   issued.hidden = true;
@@ -183,7 +183,7 @@ unlockForm.addEventListener("submit", async (event) => {
     unlockForm.reset();
     unlockForm.hidden = true;
     controls.hidden = false;
-    projectCode.focus();
+    projectName.focus();
   } catch (error) {
     status.textContent = error.message;
   } finally {
@@ -197,9 +197,8 @@ createForm.addEventListener("submit", async (event) => {
   setPending(true);
   status.textContent = "";
   try {
-    const project = await request(operatorKey, "POST", {
-      code: projectCode.value,
-    });
+    const name = projectName.value.trim();
+    const project = await request(operatorKey, "POST", { name });
     showKey(project);
     createForm.reset();
     status.textContent = "Project created.";
@@ -237,7 +236,7 @@ byId("copy").addEventListener("click", async () => {
 
 byId("clear-key").addEventListener("click", () => {
   clearKey();
-  projectCode.focus();
+  projectName.focus();
   status.textContent = "Project key dismissed.";
 });
 

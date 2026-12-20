@@ -23,10 +23,7 @@ public class UserResponse {
     String createdBy;
     String updatedBy;
     String description;
-    String jobTitle;
-    String location;
     String phoneNumber;
-    String website;
     String birthDate;
     String avatarUrl;
     String coverUrl;

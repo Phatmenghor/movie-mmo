@@ -15,9 +15,6 @@ export interface UpdateProfileRequest {
   coverUrl?: string;
   description?: string;
   phoneNumber?: string;
-  location?: string;
-  website?: string;
-  jobTitle?: string;
   birthDate?: string;
 }
 

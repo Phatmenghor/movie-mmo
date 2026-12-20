@@ -5,7 +5,8 @@ import { canAccessAdmin } from "@/lib/access";
 import { PageSkeleton } from "@/components/shared/common/page-skeleton";
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Edit, Eye, EyeOff, FlaskConical, Plus, Power, PowerOff, ShieldCheck, Trash } from "lucide-react";
+import { ActionButton } from "@/components/button/action-button";
 import {
   AppBadge,
   AppButton,
@@ -22,34 +23,13 @@ import { showToast } from "@/components/shared/common/show-toast";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/context/i18n-provider";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
-import { movieText } from "@/lib/localized-catalog";
 import type { Movie, ProviderCode } from "@/catalog";
+import type { Provider } from "@/redux/features/resource-details-models";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/utils/axios/api";
 import type { ApiResponse } from "@/lib/api-contract";
 import { axiosClientWithAuth } from "@/utils/axios";
 import { getErrorMessage } from "@/lib/errors";
 
-type Provider = {
-  id: number;
-  provider_code: ProviderCode;
-  display_name: string;
-  enabled: boolean;
-  priority: number;
-  manual_upload_enabled: boolean;
-  auto_upload_available: boolean;
-  connection_status: string;
-  last_verified_at: string | null;
-  health_status: string;
-  last_error_code: string | null;
-  last_checked_at: string | null;
-  account_configured: boolean;
-  allowed_origins?: string[];
-  capabilities: {
-    seek_resume: boolean;
-    player_events: string;
-    api_upload: boolean;
-  };
-};
 type Source = {
   id: number;
   provider: ProviderCode;
@@ -141,11 +121,11 @@ export function ProvidersPanel({ admin }: { admin: boolean }) {
       )}
       <DataTableWithPagination
         data={records}
+        onView={admin ? undefined : setEditing}
         getRowKey={(record) => record.id}
         currentPage={1}
         totalPages={1}
         onPageChange={() => undefined}
-        viewable={false}
         showPagination={false}
         emptyMessage={t("common.empty")}
         columns={[
@@ -201,25 +181,20 @@ export function ProvidersPanel({ admin }: { admin: boolean }) {
           {
             key: "actions",
             label: t("common.actions"),
-            render: (provider) => (
+            render: (provider) => admin && (
               <div className={rowActions}>
-                <AppButton
-                  size="sm"
-                  variant="outline"
+                <ActionButton
+                  icon={<Edit className="h-4 w-4" />}
+                  tooltip={t("common.edit")}
                   onClick={() => setEditing(provider)}
-                >
-                  {t(admin ? "common.edit" : "common.details")}
-                </AppButton>
-                {admin && (
-                  <AppButton
-                    size="sm"
-                    variant="ghost"
-                    loading={testing === provider.id}
-                    onClick={() => test(provider)}
-                  >
-                    {t("providers.test")}
-                  </AppButton>
-                )}
+                />
+                <ActionButton
+                  icon={<FlaskConical className="h-4 w-4" />}
+                  tooltip={t("providers.test")}
+                  disabled={testing === provider.id}
+                  aria-busy={testing === provider.id}
+                  onClick={() => test(provider)}
+                />
               </div>
             ),
           },
@@ -380,7 +355,7 @@ export function SourceManager({
   movie: Movie;
   close: () => void;
 }) {
-  const { t, locale, formatNumber } = useI18n();
+  const { t, formatNumber } = useI18n();
   const { currentUser } = useAuthState();
   const canManageSources = canAccessAdmin(currentUser);
   const [sources, setSources] = useState<Source[]>([]);
@@ -491,7 +466,7 @@ export function SourceManager({
   return (
     <section className="grid gap-4" aria-label={t("player.sources")}>
       <CardHeaderSection
-        title={t("player.sources") + " · " + movieText(movie, locale).title}
+        title={t("player.sources") + " · " + movie.title}
         customAddNewButton={
           <AppButton variant="outline" onClick={close}>
             {t("common.close")}
@@ -567,59 +542,41 @@ export function SourceManager({
           {
             key: "actions",
             label: t("common.actions"),
-            render: (source) => (
-              <div className={rowActions}>
-                {canManageSources && (
-                  <>
-                    <AppButton
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() =>
-                        patch(source, { enabled: !source.enabled })
-                      }
-                    >
-                      {t(source.enabled ? "common.disable" : "common.enable")}
-                    </AppButton>
-                    <AppButton
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => verify(source)}
-                    >
-                      {t("player.verify")}
-                    </AppButton>
-                  </>
-                )}
-                <AppButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    setPreview(
-                      preview === source.embed_url
-                        ? undefined
-                        : source.embed_url,
-                    )
-                  }
-                >
-                  {t(
-                    preview === source.embed_url
-                      ? "player.hidePreview"
-                      : "player.preview",
+            render: (source) => {
+              const isPreviewing = preview === source.embed_url;
+              return (
+                <div className={rowActions}>
+                  <ActionButton
+                    icon={isPreviewing ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    tooltip={t(isPreviewing ? "player.hidePreview" : "player.preview")}
+                    onClick={() => setPreview(isPreviewing ? undefined : source.embed_url)}
+                  />
+                  {canManageSources && (
+                    <>
+                      <ActionButton
+                        icon={source.enabled ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+                        tooltip={t(source.enabled ? "common.disable" : "common.enable")}
+                        disabled={busy}
+                        onClick={() => patch(source, { enabled: !source.enabled })}
+                      />
+                      <ActionButton
+                        icon={<ShieldCheck className="h-4 w-4" />}
+                        tooltip={t("player.verify")}
+                        disabled={busy}
+                        onClick={() => verify(source)}
+                      />
+                      <ActionButton
+                        icon={<Trash className="h-4 w-4" />}
+                        tooltip={t("common.remove")}
+                        variant="destructive"
+                        disabled={busy}
+                        onClick={() => setDeleting(source)}
+                      />
+                    </>
                   )}
-                </AppButton>
-                {canManageSources && (
-                  <AppButton
-                    size="sm"
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() => setDeleting(source)}
-                  >
-                    {t("common.remove")}
-                  </AppButton>
-                )}
-              </div>
-            ),
+                </div>
+              );
+            },
           },
         ]}
       />
@@ -726,7 +683,7 @@ export function SourceManager({
               {t("movies.fieldTitle")}
               <AppInput
                 name="title"
-                defaultValue={movieText(movie, locale).title}
+                defaultValue={movie.title}
                 maxLength={120}
                 required
               />

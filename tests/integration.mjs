@@ -479,16 +479,16 @@ async function main() {
       });
       assert.equal(metrics.metrics.encoding, "file");
       assert.ok(metrics.metrics.totalImages >= 5);
-      const project = "verify-" + suffix;
       const projects = media + "/api/v1/admin/media/projects";
       const operator = { "X-Storage-Admin-Key": credentials.storageAdminKey };
       await request(projects, 403, { admin: true });
       const created = await json(projects, 201, {
         method: "POST",
         headers: operator,
-        body: { code: project },
+        body: { name: "Verify " + suffix },
       });
-      assert.equal(created.code, project);
+      const project = created.code;
+      assert.equal(project, "verify-" + suffix);
       const matching = await json(
         projects + "?search=" + project + "&active=true",
         200,
@@ -498,9 +498,9 @@ async function main() {
         matching.map((item) => item.code),
         [project],
       );
-      assert.match(created.projectId, /^[0-9a-f-]{36}$/);
-      assert.match(created.keyId, /^[0-9a-f-]{36}$/);
-      let headers = { "X-Project-Key": created.key };
+      assert.match(created.id, /^[0-9a-f-]{36}$/);
+      assert.equal(Object.hasOwn(created, "keyId"), false);
+      let headers = { "X-Project-Key": created.projectKey };
       const api = media + mediaApi;
       const batch = new FormData();
       batch.set("category", "general");
@@ -547,19 +547,20 @@ async function main() {
         admin: true,
         body: {},
       });
-      const rotated = await json(projects + "/" + project + "/key", 200, {
-        method: "POST",
+      const rotated = await json(projects + "/" + created.id, 200, {
+        method: "PUT",
         headers: operator,
+        body: { name: created.name, regenerateKey: true },
       });
       assert.equal(rotated.code, project);
-      assert.equal(rotated.projectId, created.projectId);
-      assert.notEqual(rotated.keyId, created.keyId);
+      assert.equal(rotated.id, created.id);
+      assert.notEqual(rotated.projectKey, created.projectKey);
       await request(api + "/all", [401, 403], {
         method: "POST",
         headers,
         body: {},
       });
-      headers = { "X-Project-Key": rotated.key };
+      headers = { "X-Project-Key": rotated.projectKey };
       const deletedAsset = await json(api + "/" + uploaded[0].id, 202, {
         method: "DELETE",
         headers,
@@ -575,9 +576,10 @@ async function main() {
           (await fetch(front + uploaded[1].path)).status === 404,
         "Project images were not deleted",
       );
-      await request(projects + "/" + project + "/key", 200, {
-        method: "DELETE",
+      await request(projects + "/" + created.id, 200, {
+        method: "PUT",
         headers: operator,
+        body: { name: created.name, revokeKey: true },
       });
     },
   );

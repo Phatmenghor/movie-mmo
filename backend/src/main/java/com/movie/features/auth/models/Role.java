@@ -1,6 +1,6 @@
 package com.movie.features.auth.models;
 
-import com.movie.global.domain.BaseUUIDEntity;
+import com.movie.shared.domain.BaseUUIDEntity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

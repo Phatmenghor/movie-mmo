@@ -1,33 +1,43 @@
 import type { ApiResponse } from "@/lib/api-contract";
 
 export type ProviderCode = "DAILYMOTION" | "RUMBLE" | "PEERTUBE";
-export type Genre = {
+export type Classification = {
   id: number;
   name: string;
-  name_km?: string | null;
-  image?: string | null;
+  name_km: string | null;
+  public_id: string;
+  description: string | null;
+  sort_order: number;
+  status: "ACTIVE" | "INACTIVE";
+  created_at: string;
+  updated_at: string;
 };
+export type Category = Classification & { image_url: string | null };
+export type MovieType = Classification;
+export type Group = Classification;
+
+export const classificationFields = {
+  category: { endpoint: "categories", labels: "categories", id: "category_id", adminFilter: "categoryId" },
+  movieType: { endpoint: "movie-types", labels: "movieTypes", id: "movie_type_id", adminFilter: "movieTypeId" },
+  group: { endpoint: "groups", labels: "groups", id: "group_id", adminFilter: "groupId" },
+} as const;
+export type ClassificationKey = keyof typeof classificationFields;
+export const classificationKeys = Object.keys(classificationFields) as ClassificationKey[];
+export type ClassificationOptions = Record<ClassificationKey, Classification[]>;
 export type Movie = {
   id: number;
   title: string;
-  synopsis: string;
-  release_year: number;
   rating: number;
-  genre_id: number | null;
-  genre?: string;
-  featured: boolean;
-  trending: boolean;
-  published: boolean;
-  poster: string | null;
-  backdrop: string | null;
-  thumbnail: string | null;
-  title_km?: string | null;
-  synopsis_km?: string | null;
-  summary_en?: string | null;
-  summary_km?: string | null;
-  genre_km?: string | null;
-  needs_video_migration: boolean;
-  source_count: number;
+  public_id: string;
+  category_id: number | null;
+  category: string | null;
+  category_km: string | null;
+  movie_type_id: number | null;
+  movie_type: string | null;
+  movie_type_km: string | null;
+  group_id: number | null;
+  group: string | null;
+  group_km: string | null;
 };
 export type PlaybackSource = {
   id: number;
@@ -40,19 +50,6 @@ export type PlaybackSource = {
   health: "UNKNOWN" | "UP" | "DEGRADED" | "DOWN";
 };
 export type PlaybackConfig = { readinessTimeoutMs: number; maxRetries: number };
-export type Ad = {
-  id: number;
-  title: string;
-  title_km?: string | null;
-  slot_id: string;
-  placement: "header" | "sidebar" | "inline";
-  banner: string | null;
-  script_url: string | null;
-  target_url: string | null;
-  enabled: boolean;
-  impressions: number;
-  clicks: number;
-};
 export const mediaMiddleware = () =>
   process.env.MEDIA_MIDDLEWARE_URL || "http://127.0.0.1:8390";
 export const backend = () =>

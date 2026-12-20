@@ -15,15 +15,14 @@ import {
 import { useI18n } from "@/context/i18n-provider";
 import { useRouter } from "@/hooks/use-router";
 import type { ApiResponse } from "@/lib/api-contract";
-import { movieTitle } from "@/lib/localized-catalog";
 import { useDebounce } from "@/utils/debounce/debounce";
 
-type Suggestion = Pick<Movie, "id" | "title" | "title_km">;
+type Suggestion = Pick<Movie, "id" | "title">;
 type Lookup = { term: string; movies: Suggestion[]; failed?: boolean };
 
 export function MovieSearch({ variant }: { variant: "desktop" | "mobile" }) {
   const desktop = variant === "desktop";
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -252,7 +251,7 @@ export function MovieSearch({ variant }: { variant: "desktop" | "mobile" }) {
             >
               <Film className="text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0 truncate">
-                {movieTitle(movie, locale)}
+                {movie.title}
               </span>
             </AppButton>
           ))}

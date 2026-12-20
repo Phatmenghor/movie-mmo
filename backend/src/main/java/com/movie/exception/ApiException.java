@@ -1,6 +1,6 @@
 package com.movie.exception;
 
-import com.movie.global.constant.HttpErrorCode;
+import com.movie.shared.constant.HttpErrorCode;
 
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.server.ResponseStatusException;

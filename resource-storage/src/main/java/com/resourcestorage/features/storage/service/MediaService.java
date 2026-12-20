@@ -5,11 +5,11 @@ import com.resourcestorage.features.storage.dto.request.ImageReadRequest;
 import com.resourcestorage.features.storage.dto.request.UploadImage;
 import com.resourcestorage.features.storage.dto.request.UploadImages;
 import com.resourcestorage.features.storage.dto.response.AssetResponse;
-import com.resourcestorage.features.storage.dto.response.DeletionQueued;
+import com.resourcestorage.features.storage.dto.response.DeletedAssets;
 import com.resourcestorage.features.storage.dto.response.StorageResponse;
 import com.resourcestorage.features.storage.dto.response.StoredImageResponse;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
-import com.resourcestorage.global.dto.PaginationResponse;
+import com.resourcestorage.shared.dto.PaginationResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,9 +23,11 @@ public interface MediaService {
 
     AssetResponse delete(String project, UUID id);
 
-    DeletionQueued deleteProject(String project);
+    DeletedAssets deleteProject(String project);
 
     PaginationResponse<AssetResponse> mediaAssets(String project, AssetFilter filter);
+
+    AssetResponse getById(String project, UUID id);
 
     StorageResponse storage(String project);
 

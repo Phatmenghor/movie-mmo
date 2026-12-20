@@ -45,3 +45,25 @@ springdoc:
   swagger-ui:
     enabled: ${springdoc.api-docs.enabled}
     persist-authorization: false
+
+app:
+  video:
+    dailymotion:
+      client-id: "${DAILYMOTION_CLIENT_ID:}"
+      client-secret: "${DAILYMOTION_CLIENT_SECRET:}"
+      player-id: "${DAILYMOTION_PLAYER_ID:}"
+      profile-id: "${DAILYMOTION_PROFILE_ID:}"
+    peertube:
+      instance-url: "${PEERTUBE_INSTANCE_URL:}"
+      allowed-origins: "${PEERTUBE_ALLOWED_ORIGINS:}"
+      upload-token: "${PEERTUBE_UPLOAD_TOKEN:}"
+      upload-channel: ${PEERTUBE_UPLOAD_CHANNEL:0}
+    playback:
+      readiness-timeout-ms: ${PLAYBACK_READINESS_TIMEOUT_MS:15000}
+      max-retries: ${PLAYBACK_MAX_RETRIES:1}
+    upload:
+      max-bytes: ${VIDEO_UPLOAD_MAX_BYTES:-1}
+  media:
+    middleware-url: "${MEDIA_MIDDLEWARE_URL:http://localhost:8390}"
+  public-cache:
+    ttl-seconds: ${CACHE_TTL_SECONDS:90}
