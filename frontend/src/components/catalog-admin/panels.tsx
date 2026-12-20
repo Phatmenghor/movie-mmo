@@ -4,7 +4,7 @@ import { PageSkeleton } from "@/components/shared/common/page-skeleton";
 
 import { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { AppBadge, AppButton, AppInput, AppSelect, AppTextarea } from "@/components/custom";
+import { AppBadge, AppButton, AppCheckboxField, AppInput, AppSelect, AppTextarea } from "@/components/custom";
 import { CardHeaderSection } from "@/components/layout/card-header-section";
 import { DataTableWithPagination } from "@/components/shared/common/data-table";
 import { DeleteConfirmationModal } from "@/components/shared/modal/delete-confirmation-modal";
@@ -15,7 +15,8 @@ import { useI18n } from "@/context/i18n-provider";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { movieText } from "@/lib/localized-catalog";
 import type { Movie, ProviderCode } from "@/catalog";
-import { request } from "./client";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/utils/axios/api";
+import type { ApiResponse } from "@/lib/api-contract";
 import { axiosClientWithAuth } from "@/utils/axios";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -24,7 +25,7 @@ type Provider = {
   manual_upload_enabled: boolean; auto_upload_available: boolean; connection_status: string;
   last_verified_at: string | null; health_status: string; last_error_code: string | null; last_checked_at: string | null;
   account_configured: boolean; allowed_origins?: string[];
-  capabilities: Record<string, boolean | string>;
+  capabilities: { seek_resume: boolean; player_events: string; api_upload: boolean };
 };
 type Source = {
   id: number; provider: ProviderCode; display_name: string; source_url: string; embed_url: string;
@@ -45,12 +46,12 @@ export function ProvidersPanel({ admin }: { admin: boolean }) {
   const [loading, setLoading] = useState(true);
   const [testing, setTesting] = useState<number>();
   const load = useCallback(async (signal?: AbortSignal) => {
-    const list = await request<Provider[]>("/api/admin/providers", { signal });
+    const list = await apiGet<Provider[]>("/api/v1/admin/providers", signal);
     if (!signal?.aborted) setProviders(list);
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    Promise.resolve().then(() => load(controller.signal)).catch(problem => { if (!controller.signal.aborted) setError(problem.message); })
+    Promise.resolve().then(() => load(controller.signal)).catch(problem => { if (!controller.signal.aborted) setError(getErrorMessage(problem)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [load]);
@@ -58,12 +59,12 @@ export function ProvidersPanel({ admin }: { admin: boolean }) {
   async function test(provider: Provider) {
     setTesting(provider.id);
     try {
-      const result = await request<{ ok: boolean; code: string }>("/api/admin/providers/" + provider.id + "/test", { method: "POST" });
+      const result = await apiPost<{ ok: boolean; code: string }>("/api/v1/admin/providers/" + provider.id + "/test");
       const text = t(result.ok ? "providers.success" : "providers.failure", { name: provider.display_name, code: result.code });
       if (result.ok) showToast.success(text);
       else showToast.error(text);
       await load();
-    } catch (problem) { showToast.error((problem as Error).message); }
+    } catch (problem) { showToast.error(getErrorMessage(problem)); }
     finally { setTesting(undefined); }
   }
   if (loading) return <PageSkeleton />;
@@ -106,7 +107,7 @@ function ProviderEditor({ provider, canEdit, close, saved }: { provider: Provide
       const priority = Number(fields.get("priority"));
       if (!Number.isInteger(priority) || priority < 1 || priority > 1000) { setError(t("validation.correctFields")); return; }
       const settings = {
-        display_name: fields.get("name"), enabled: fields.has("enabled"), priority,
+        display_name: String(fields.get("name") ?? ""), enabled: fields.has("enabled"), priority,
         manual_upload_enabled: fields.has("manual"),
         allowed_origins: provider.provider_code === "PEERTUBE"
           ? String(fields.get("origins") ?? "").split("\n").map(line => line.trim()).filter(Boolean) : undefined,
@@ -114,17 +115,17 @@ function ProviderEditor({ provider, canEdit, close, saved }: { provider: Provide
       setBusy(true);
       setError("");
       try {
-        await request("/api/admin/providers/" + provider.id, { method: "PUT", body: JSON.stringify(settings) });
+        await apiPut<Provider, typeof settings>("/api/v1/admin/providers/" + provider.id, settings);
         showToast.success(t("notifications.saved"));
         await saved();
-      } catch (problem) { setError((problem as Error).message); }
+      } catch (problem) { setError(getErrorMessage(problem)); }
       finally { setBusy(false); }
     }}>
     <fieldset className="grid gap-4" disabled={!canEdit || busy} onChange={() => setDirty(true)}>
       <Label className={field}>{t("common.name")}<AppInput name="name" maxLength={80} defaultValue={provider.display_name} required /></Label>
       <Label className={field}>{t("providers.priority")}<AppInput name="priority" type="number" min={1} max={1000} defaultValue={provider.priority} /></Label>
-      <Label className="flex gap-2"><input name="enabled" type="checkbox" defaultChecked={provider.enabled} />{t("common.enabled")}</Label>
-      <Label className="flex gap-2"><input name="manual" type="checkbox" defaultChecked={provider.manual_upload_enabled} />{t("providers.manualUpload")}</Label>
+      <AppCheckboxField name="enabled" label={t("common.enabled")} defaultChecked={provider.enabled} disabled={!canEdit || busy} onChange={() => setDirty(true)} onLabel={t("common.enabled")} offLabel={t("common.disabled")} />
+      <AppCheckboxField name="manual" label={t("providers.manualUpload")} defaultChecked={provider.manual_upload_enabled} disabled={!canEdit || busy} onChange={() => setDirty(true)} onLabel={t("common.enabled")} offLabel={t("common.disabled")} />
       {provider.provider_code === "PEERTUBE" && <Label className={field}>{t("providers.instances")}<AppTextarea name="origins" rows={4} defaultValue={provider.allowed_origins?.join("\n")} /></Label>}
       <p className="text-sm text-muted-foreground">
         {t(provider.account_configured ? "providers.account" : "providers.noAccount")} · {t("providers.apiUpload")} {t(provider.auto_upload_available ? "providers.available" : "providers.unavailable")}
@@ -148,17 +149,17 @@ export function SourceManager({ movie, close }: { movie: Movie; close: () => voi
   const [deleting, setDeleting] = useState<Source>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const base = "/api/admin/movies/" + movie.id + "/sources";
+  const base = "/api/v1/admin/movies/" + movie.id + "/sources";
   const load = useCallback(async (signal?: AbortSignal) => {
-    const list = await request<Source[]>(base, { signal });
+    const list = await apiGet<Source[]>(base, signal);
     if (!signal?.aborted) setSources(list);
   }, [base]);
   useEffect(() => {
     const controller = new AbortController();
     const init = { signal: controller.signal };
     Promise.resolve().then(() => Promise.all([load(controller.signal), permissions?.includes("VIDEO_SOURCE_CREATE")
-      ? request<Provider[]>("/api/admin/providers", init).then(available => { if (!controller.signal.aborted) setProviders(available); }) : null]))
-      .catch(problem => { if (!controller.signal.aborted) setError(problem.message); });
+      ? apiGet<Provider[]>("/api/v1/admin/providers", init.signal).then(available => { if (!controller.signal.aborted) setProviders(available); }) : null]))
+      .catch(problem => { if (!controller.signal.aborted) setError(getErrorMessage(problem)); });
     return () => controller.abort();
   }, [load, permissions]);
 
@@ -166,25 +167,26 @@ export function SourceManager({ movie, close }: { movie: Movie; close: () => voi
     setBusy(true);
     setError("");
     try { await action(); await load(); }
-    catch (problem) { setError((problem as Error).message); }
+    catch (problem) { setError(getErrorMessage(problem)); }
     finally { setBusy(false); }
   }
   const validate = () => run(async () => {
-    const result = await request<Validation>("/api/admin/sources/validate", { method: "POST", body: JSON.stringify({ provider, url, check: true }) });
+    const result = await apiPost<Validation, { provider: ProviderCode; url: string; check: boolean }>("/api/v1/admin/sources/validate", { provider, url, check: true });
     setPreview(result.embed_url);
     if (result.verified === false) showToast.error(t("player.unavailable"));
   });
   const add = () => run(async () => {
-    await request(base, { method: "POST", body: JSON.stringify({ provider, url, display_name: name || undefined, priority: priority ? Number(priority) : undefined }) });
+    const input = { provider, url, display_name: name || undefined, priority: priority ? Number(priority) : undefined };
+    await apiPost<Source, typeof input>(base, input);
     setUrl(""); setName(""); setPriority(""); setPreview(undefined);
     showToast.success(t("player.sourceAdded"));
   });
-  const patch = (source: Source, body: Partial<Source>) => run(async () => {
-    await request(base + "/" + source.id, { method: "PUT", body: JSON.stringify(body) });
+  const patch = (source: Source, body: Partial<Pick<Source, "priority" | "enabled" | "display_name">>) => run(async () => {
+    await apiPut<Source, typeof body>(base + "/" + source.id, body);
     showToast.success(t("notifications.saved"));
   });
   const verify = (source: Source) => run(async () => {
-    const result = await request<{ verified?: boolean }>(base + "/" + source.id + "/verify", { method: "POST" });
+    const result = await apiPost<{ verified: boolean | null }>(base + "/" + source.id + "/verify");
     if (result.verified === false) showToast.error(t("player.unavailable"));
     else showToast.success(t("providers.verified"));
   });
@@ -219,7 +221,7 @@ export function SourceManager({ movie, close }: { movie: Movie; close: () => voi
       ]} />
     {deleting && <DeleteConfirmationModal isOpen onClose={() => setDeleting(undefined)} title={t("player.confirmRemove")} description={t("dialogs.deleteRecord")}
       itemName={deleting.display_name} isSubmitting={busy} onDelete={() => run(async () => {
-        await request(base + "/" + deleting.id, { method: "DELETE" });
+        await apiDelete(base + "/" + deleting.id);
         setDeleting(undefined);
         showToast.success(t("player.sourceRemoved"));
       })} />}
@@ -248,8 +250,8 @@ export function SourceManager({ movie, close }: { movie: Movie; close: () => voi
         setError("");
         setBusy(true);
         try {
-          const response = await axiosClientWithAuth.post<{ data: { url: string } }>(
-            base.replace("/api/", "/api/v1/") + "/upload", fields, { timeout: 9 * 60 * 1000 },
+          const response = await axiosClientWithAuth.post<ApiResponse<{ url: string }>>(
+            base + "/upload", fields, { timeout: 9 * 60 * 1000 },
           );
           setUrl(response.data.data.url);
           setUploading(false);
@@ -260,8 +262,8 @@ export function SourceManager({ movie, close }: { movie: Movie; close: () => voi
       <div className="grid gap-4">
         <Label className={field}>{t("movies.fieldTitle")}<AppInput name="title" defaultValue={movieText(movie, locale).title} maxLength={120} required /></Label>
         <Label className={field}>{t("player.video")}<AppInput name="file" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska" required /></Label>
-        <Label className="flex items-center gap-2"><input type="checkbox" name="publicAccess" />{t("providers.publicAccess")}</Label>
-        {provider === "DAILYMOTION" && <Label className="flex items-center gap-2"><input type="checkbox" name="forKids" />{t("providers.forKids")}</Label>}
+        <AppCheckboxField name="publicAccess" label={t("providers.publicAccess")} onLabel={t("common.enabled")} offLabel={t("common.disabled")} />
+        {provider === "DAILYMOTION" && <AppCheckboxField name="forKids" label={t("providers.forKids")} onLabel={t("common.enabled")} offLabel={t("common.disabled")} />}
       </div>
     </EntityFormModal>}
     {canCreate && <form className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void add(); }}>

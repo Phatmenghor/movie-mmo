@@ -6,14 +6,12 @@ import com.movie.features.admin.mapper.AuditLogMapper;
 import com.movie.features.admin.repository.AuditLogRepository;
 import com.movie.features.admin.service.AuditLogService;
 import com.movie.features.admin.specification.AuditLogSpecification;
-import com.movie.shared.dto.ApiResponse;
 import com.movie.shared.dto.PaginationResponse;
 import com.movie.shared.mapper.PaginationMapper;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+import com.movie.shared.pagination.PaginationUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -49,13 +47,10 @@ public class AuditLogServiceImpl implements AuditLogService {
     }
 
     @Override
-    public ApiResponse<PaginationResponse<AuditLogResponse>> search(AuditFilterRequest filter) {
-        String property = filter.getSortBy() == null ? "createdAt" : SORT_FIELDS.getOrDefault(filter.getSortBy(), "createdAt");
-        var direction = "ASC".equalsIgnoreCase(filter.getSortDirection()) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        var page = repository.findAll(AuditLogSpecification.filter(filter), PageRequest.of(
-                filter.getPageNo() == null ? 0 : filter.getPageNo() - 1,
-                filter.getPageSize() == null ? 15 : filter.getPageSize(), Sort.by(direction, property, "id")));
+    public PaginationResponse<AuditLogResponse> search(AuditFilterRequest filter) {
+        var page = repository.findAll(AuditLogSpecification.filter(filter),
+                PaginationUtils.createPageable(filter, SORT_FIELDS, "createdAt", "id"));
         List<AuditLogResponse> rows = page.getContent().stream().map(mapper::toResponse).toList();
-        return ApiResponse.success("Audit logs retrieved successfully", pagination.toPaginationResponse(page, rows));
+        return pagination.toPaginationResponse(page, rows);
     }
 }

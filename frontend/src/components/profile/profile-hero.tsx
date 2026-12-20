@@ -2,6 +2,8 @@
  * (account layout) and the admin profile page. */
 "use client";
 
+import { AppInput } from "@/components/custom/app-input";
+import { AppButton } from "@/components/custom/app-button";
 import { useOptionalI18n } from "@/context/i18n-provider";
 import { useRef } from "react";
 import { Camera, Loader2 } from "lucide-react";
@@ -44,8 +46,9 @@ export function ProfileHero({ rounded = "bottom", className }: { rounded?: "bott
           sizes="(min-width: 1024px) 1024px, 100vw"
           className={cn("h-full w-full", !currentUser.coverUrl && "hidden")}
         />
-        <button
+        <AppButton variant="plain"
           type="button"
+          aria-label={currentUser.coverUrl ? t("profile.editCover") : t("profile.addCover")}
           onClick={() => coverInput.current?.click()}
           disabled={busy === "coverUrl"}
           className="absolute bottom-3 right-3 z-10 flex items-center gap-2 rounded-xl bg-background px-3 py-2 text-sm font-semibold shadow-lg ring-1 ring-border hover:bg-muted"
@@ -54,24 +57,24 @@ export function ProfileHero({ rounded = "bottom", className }: { rounded?: "bott
           <span className="hidden sm:inline">
             {busy === "coverUrl" ? `${progress}%` : currentUser.coverUrl ? t("profile.editCover") : t("profile.addCover")}
           </span>
-        </button>
-        <input ref={coverInput} type="file" accept="image/*" hidden onChange={(e) => { change("coverUrl", e.target.files?.[0]); e.target.value = ""; }} />
+        </AppButton>
+        <AppInput ref={coverInput} type="file" accept="image/*" hidden onChange={(e) => { change("coverUrl", e.target.files?.[0]); e.target.value = ""; }} />
       </div>
 
       {/* avatar + name */}
       <header className="-mt-12 flex flex-col items-center gap-3 px-4 text-center sm:-mt-16 sm:flex-row sm:items-end sm:gap-5 sm:text-left">
         <div className="relative shrink-0">
           <ProfileAvatar name={name} src={currentUser.avatarUrl} size="medium" className="h-28 w-28 ring-4 ring-background sm:h-40 sm:w-40 [&_span]:text-4xl sm:[&_span]:text-6xl" />
-          <button
+          <AppButton variant="plain"
             type="button"
             aria-label={t("profile.editPhoto")}
             onClick={() => avatarInput.current?.click()}
             disabled={busy === "avatarUrl"}
-            className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-muted shadow-md ring-2 ring-background hover:bg-accent"
+            className="absolute bottom-1 right-1 flex w-10 items-center justify-center rounded-full bg-muted shadow-md ring-2 ring-background hover:bg-accent"
           >
             {busy === "avatarUrl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-          </button>
-          <input ref={avatarInput} type="file" accept="image/*" hidden onChange={(e) => { change("avatarUrl", e.target.files?.[0]); e.target.value = ""; }} />
+          </AppButton>
+          <AppInput ref={avatarInput} type="file" accept="image/*" hidden onChange={(e) => { change("avatarUrl", e.target.files?.[0]); e.target.value = ""; }} />
         </div>
         <div className="min-w-0 pb-2">
           <h1 className="truncate text-3xl font-bold tracking-tight">{name}</h1>

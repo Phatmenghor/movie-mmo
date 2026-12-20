@@ -1,5 +1,6 @@
 "use client";
 
+import { AppInput } from "@/components/custom/app-input";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -60,7 +61,7 @@ export function AppMultiSelect({
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }}>
       <PopoverTrigger asChild>
-        <button
+        <AppButton variant="plain"
           id={id}
           type="button"
           role="combobox"
@@ -79,7 +80,7 @@ export function AppMultiSelect({
           <span className="flex shrink-0 items-center">
             <ChevronDown className={cn("size-4 text-muted-foreground/70 transition-transform duration-200", open && "rotate-180")} aria-hidden />
           </span>
-        </button>
+        </AppButton>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] min-w-64 rounded-2xl p-2 shadow-xl">
         <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5 text-xs">
@@ -92,7 +93,7 @@ export function AppMultiSelect({
         {showSearch && (
           <div className="relative mb-1.5">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchPlaceholder} className="h-9 w-full rounded-xl bg-muted/60 pl-8 pr-3 text-xs outline-none placeholder:text-muted-foreground focus:bg-muted" />
+            <AppInput autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={searchPlaceholder} className="w-full rounded-xl bg-muted/60 pl-8 pr-3 text-xs outline-none placeholder:text-muted-foreground focus:bg-muted" />
           </div>
         )}
         <div role="listbox" aria-multiselectable="true" className="max-h-64 space-y-0.5 overflow-y-auto pr-0.5">
@@ -102,7 +103,7 @@ export function AppMultiSelect({
             visible.map((o) => {
               const active = on.has(o.value);
               return (
-                <button
+                <AppButton variant="plain"
                   key={o.value}
                   id={optionIdPrefix ? `${optionIdPrefix}${o.value}` : undefined}
                   type="button"
@@ -119,7 +120,7 @@ export function AppMultiSelect({
                     <span className={cn("block truncate", active ? "font-medium text-foreground" : "text-foreground/85")}>{o.label}</span>
                     {o.description && <span className="block truncate text-[11px] text-muted-foreground">{o.description}</span>}
                   </span>
-                </button>
+                </AppButton>
               );
             })
           )}

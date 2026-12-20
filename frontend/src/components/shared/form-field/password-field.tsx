@@ -1,5 +1,6 @@
 "use client";
 
+import { AppButton } from "@/components/custom/app-button";
 import { useOptionalI18n } from "@/context/i18n-provider";
 import React from "react";
 import { Controller, FieldValues } from "react-hook-form";
@@ -48,7 +49,7 @@ export function PasswordField<T extends FieldValues = FieldValues>({
           )}
         />
         {onTogglePassword && (
-          <button
+          <AppButton variant="plain"
             type="button"
             onClick={onTogglePassword}
             aria-label={showPassword ? t("authentication.hidePassword") : t("authentication.showPassword")}
@@ -59,7 +60,7 @@ export function PasswordField<T extends FieldValues = FieldValues>({
             ) : (
               <Eye className="h-4 w-4" />
             )}
-          </button>
+          </AppButton>
         )}
       </div>
       {error && <p className="text-sm text-destructive">{error.message ? t(error.message) : t("validation.correctFields")}</p>}

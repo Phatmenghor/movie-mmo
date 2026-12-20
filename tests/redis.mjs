@@ -8,11 +8,11 @@ const redis = (...args) => compose('exec','-T','redis','redis-cli','--raw',...ar
 const sql = statement => compose('exec','-T','postgres','psql','-U','movie','-At','-v','ON_ERROR_STOP=1','-c',statement);
 const version = () => sql('SELECT revision FROM public_cache_revision');
 const home = async () => {
-  const response = await fetch('http://localhost:' + process.env.BACKEND_PORT + '/api/movies/home');
+  const response = await fetch('http://localhost:' + process.env.BACKEND_PORT + '/api/v1/movies/home');
   assert.equal(response.status, 200);
-  return response.json();
+  return (await response.json()).data;
 };
-const key = () => 'shadowmovies:v1:' + version() + ':home';
+const key = () => 'shadowmovies:v2:' + version() + ':home';
 const data = await home();
 assert.deepEqual(JSON.parse(redis('GET',key())), data);
 assert.ok(Number(redis('TTL',key())) > 0);

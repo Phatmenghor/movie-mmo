@@ -1,3 +1,4 @@
+import { AppButton } from '@/components/custom';
 import { formatLocalizedNumber } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { localizedMetadata } from "@/i18n/metadata";
@@ -28,7 +29,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       {movie.poster && <img className="detail-poster" src={movie.poster} alt={text.title} />}
       <div><Link className="back" href="/movies">← {t("home.browse")}</Link><h1>{text.title}</h1>
         <p className="muted">{formatLocalizedNumber(movie.release_year, locale, { useGrouping: false })} · {text.genre || t('movies.entity')} · {formatLocalizedNumber(movie.rating, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 10</p>
-        <p>{text.synopsis}</p><Link className="btn primary" href={'/watch/' + movie.id}><Play size={17} /> {t("watch.now")}</Link>
+        <p>{text.synopsis}</p><AppButton asChild><Link href={'/watch/' + movie.id}><Play size={17} /> {t("watch.now")}</Link></AppButton>
       </div>
     </div>
     <AdSlot ad={ads.find(ad => ad.placement === 'inline')} />

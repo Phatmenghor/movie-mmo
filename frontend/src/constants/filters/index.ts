@@ -7,7 +7,7 @@ export interface FilterOption {
   label: string;
 }
 
-const ALL = "ALL";
+export const ALL = "ALL";
 const withAll = (label: string, options: FilterOption[]): FilterOption[] => [{ value: ALL, label }, ...options];
 const opts = (values: readonly string[]): FilterOption[] => values.map((v) => ({ value: v, label: v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ") }));
 

@@ -1,12 +1,13 @@
 package com.movie.features.media.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.movie.shared.dto.PaginationResponse;
 import java.io.IOException;
 import java.util.Map;
+import com.movie.features.media.dto.MediaDtos.*;
 
 public interface MediaService {
-    JsonNode mediaAssets() throws IOException;
-    Map<String, Object> storage() throws IOException;
+    PaginationResponse<AssetResponse> mediaAssets(AssetFilter filter) throws IOException;
+    StorageResponse storage() throws IOException;
     String asset(String value, String category);
     void lock();
     void queueReplaced(Map<String, Object> previous, Map<String, Object> current, String... fields);

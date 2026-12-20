@@ -63,6 +63,15 @@ async function compareScreens(site, theme) {
   const page = await context.newPage();
   const folder = "docs/evidence/" + site.name;
   await mkdir(folder, { recursive: true });
+  const changePageSize = async (size) => {
+    const selector = page.getByTestId("page-size-select");
+    if (site.name === "reference") {
+      await selector.selectOption(size);
+    } else {
+      await selector.click();
+      await page.getByRole("option", { name: size, exact: true }).click();
+    }
+  };
   const capture = async (screen, extraMasks = []) => {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({
@@ -94,12 +103,12 @@ async function compareScreens(site, theme) {
     await row.waitFor();
     const time = page.locator("td").filter({ hasText: /\d{1,2}\/\d{1,2}\/\d{2,4},/ });
     await capture("users", [time]);
-    await page.getByTestId("page-size-select").selectOption("5");
+    await changePageSize("5");
     await page.getByRole("button", { name: "Next", exact: true }).waitFor();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByText("Page 2 of 2", { exact: true }).waitFor();
     await capture("pagination", [time]);
-    await page.getByTestId("page-size-select").selectOption("15");
+    await changePageSize("15");
     await page.getByRole("button", { name: "Profile", exact: true }).click();
     await capture("profile", [page.getByRole("menu").locator("p")]);
     await page.keyboard.press("Escape");

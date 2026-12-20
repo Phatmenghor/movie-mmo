@@ -179,15 +179,15 @@ export const CardHeaderSection: React.FC<CardHeaderSectionProps> = ({
                       onChange={onSearchChange}
                     />
                     {!!searchValue && (
-                      <button
+                      <AppButton variant="plain"
                         type="button"
                         aria-label={t("common.clear")}
                         data-testid="search-clear"
                         onClick={clearSearch}
-                        className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 max-[768px]:!min-h-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
                       >
                         <X className="h-3.5 w-3.5" />
-                      </button>
+                      </AppButton>
                     )}
                   </div>
                 </form>

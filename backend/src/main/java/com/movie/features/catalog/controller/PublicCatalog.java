@@ -1,40 +1,50 @@
 package com.movie.features.catalog.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.movie.features.catalog.repository.CatalogRepository;
-import com.movie.features.catalog.service.PublicCache;
+import com.movie.features.catalog.dto.CatalogDtos.*;
+import com.movie.features.catalog.service.CatalogService;
+import com.movie.features.catalog.service.PublicCatalogService;
+import com.movie.shared.dto.ApiResponse;
+import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping({"/api", "/api/v1"})
+@RequestMapping("/api/v1")
 public class PublicCatalog {
-    private final CatalogRepository catalog;
-    private final PublicCache cache;
+    private final PublicCatalogService catalog;
+    private final CatalogService mutations;
 
-    public PublicCatalog(CatalogRepository catalog, PublicCache cache) {
+    public PublicCatalog(PublicCatalogService catalog, CatalogService mutations) {
         this.catalog = catalog;
-        this.cache = cache;
+        this.mutations = mutations;
     }
 
     @GetMapping("/movies")
-    Object movies(@RequestParam(defaultValue = "") String q,
-                  @RequestParam(required = false) Long genre,
-                  @RequestParam(defaultValue = "latest") String sort,
-                  @RequestParam(defaultValue = "0") int page) {
-        if (!q.isBlank() || genre != null || page != 0 || !sort.equals("latest"))
-            return catalog.movies(q, genre, sort, page);
-        return cache.read("latest", () -> catalog.movies("", null, "latest", 0));
+    public ApiResponse<List<MovieResponse>> movies(@Valid @ModelAttribute MovieQuery query) {
+        return ApiResponse.success("Movies retrieved successfully", catalog.movies(query));
     }
 
     @GetMapping("/movies/home")
-    JsonNode home() { return cache.read("home", catalog::home); }
+    public ApiResponse<HomeResponse> home() { return ApiResponse.success("Home retrieved successfully", catalog.home()); }
 
     @GetMapping("/movies/{id}")
-    JsonNode movie(@PathVariable long id) { return cache.read("movie:" + id, () -> catalog.movie(id)); }
+    public ApiResponse<MovieResponse> movie(@PathVariable long id) {
+        return ApiResponse.success("Movie retrieved successfully", catalog.movie(id));
+    }
 
     @GetMapping("/genres")
-    JsonNode genres() { return cache.read("genres", catalog::genres); }
+    public ApiResponse<List<GenreResponse>> genres() {
+        return ApiResponse.success("Genres retrieved successfully", catalog.genres());
+    }
 
     @GetMapping("/ads")
-    JsonNode ads() { return cache.read("ads", catalog::ads); }
+    public ApiResponse<List<AdResponse>> ads() {
+        return ApiResponse.success("Advertisements retrieved successfully", catalog.ads());
+    }
+
+    @PostMapping("/ads/{id}/{event:impression|click}")
+    public ApiResponse<Void> event(@PathVariable long id, @PathVariable String event) {
+        mutations.event(id, event);
+        return ApiResponse.success("Advertisement event recorded");
+    }
 }

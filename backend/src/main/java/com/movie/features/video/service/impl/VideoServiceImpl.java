@@ -240,24 +240,32 @@ public class VideoServiceImpl implements VideoService {
         return out;
     }
 
-    @Override
-    public List<Map<String, Object>> providers() {
-        return repository.providers().stream().map(this::present).toList();
+    private ProviderResponse providerResponse(Map<String, Object> row) {
+        return mapper.convertValue(present(row), ProviderResponse.class);
+    }
+
+    private SourceResponse sourceResponse(Map<String, Object> row) {
+        return mapper.convertValue(row, SourceResponse.class);
     }
 
     @Override
-    public List<Map<String, Object>> health() {
+    public List<ProviderResponse> providers() {
+        return repository.providers().stream().map(this::providerResponse).toList();
+    }
+
+    @Override
+    public List<ProviderHealthResponse> health() {
         return db.queryForList("""
                 SELECT p.id AS provider_id, p.provider_code, p.enabled, COALESCE(h.health_status,'UNKNOWN') AS health_status,
                 COALESCE(h.failure_count,0) AS failure_count, h.last_error_code, h.last_checked_at,
                 (SELECT count(*) FROM movie_video_sources s WHERE s.provider_id=p.id) AS sources,
                 (SELECT count(*) FROM movie_video_sources s WHERE s.provider_id=p.id AND s.status='BROKEN') AS broken_sources
-                FROM video_providers p LEFT JOIN video_provider_health h ON h.provider_id=p.id ORDER BY p.priority, p.id""");
+                FROM video_providers p LEFT JOIN video_provider_health h ON h.provider_id=p.id ORDER BY p.priority, p.id""").stream().map(row -> mapper.convertValue(row, ProviderHealthResponse.class)).toList();
     }
 
     @Transactional
     @Override
-    public Map<String, Object> updateProvider(long id, ProviderUpdate update) {
+    public ProviderResponse updateProvider(long id, ProviderUpdate update) {
         var current = repository.provider(id);
         String code = (String) current.get("provider_code");
         if (update.priority() != null && (update.priority() < 1 || update.priority() > 1000)) throw bad("Priority must be between 1 and 1000");
@@ -279,20 +287,16 @@ public class VideoServiceImpl implements VideoService {
                 UPDATE video_providers SET enabled=COALESCE(?,enabled), priority=COALESCE(?,priority), display_name=COALESCE(?,display_name),
                 manual_upload_enabled=COALESCE(?,manual_upload_enabled), configuration=COALESCE(?::jsonb,configuration), updated_at=now()
                 WHERE id=?""", update.enabled(), update.priority(), name, update.manual_upload_enabled(), config, id);
-        return present(repository.provider(id));
+        return providerResponse(repository.provider(id));
     }
 
     @Override
-    public Map<String, Object> testProvider(long id) {
+    public ProviderTestResponse testProvider(long id) {
         var row = repository.provider(id);
         Probe probe = probe((String) row.get("provider_code"));
         recordHealth(id, probe);
         db.update("UPDATE video_providers SET connection_status=?, last_verified_at=now() WHERE id=?", probe.up() ? "OK" : "FAILED", id);
-        var result = new LinkedHashMap<String, Object>();
-        result.put("ok", probe.up());
-        result.put("code", probe.code());
-        result.put("provider", present(repository.provider(id)));
-        return result;
+        return new ProviderTestResponse(probe.up(), probe.code(), providerResponse(repository.provider(id)));
     }
 
     private Probe probe(String code) {
@@ -384,7 +388,7 @@ public class VideoServiceImpl implements VideoService {
     // ---------- source validation and CRUD ----------
 
     @Override
-    public Map<String, Object> validate(Validate request) {
+    public ValidationResponse validate(Validate request) {
         Parsed parsed = parse(request.provider(), request.url(), approvedOrigins());
         var result = new LinkedHashMap<String, Object>();
         result.put("valid", true);
@@ -393,7 +397,7 @@ public class VideoServiceImpl implements VideoService {
         result.put("embed_url", embed(parsed.provider(), parsed.embedUrl(), parsed.externalId()));
         result.put("source_url", parsed.sourceUrl());
         if (Boolean.TRUE.equals(request.check())) result.putAll(remoteCheck(parsed));
-        return result;
+        return mapper.convertValue(result, ValidationResponse.class);
     }
 
     /** Best-effort remote check against the provider's public metadata endpoints. Never required to save. */
@@ -468,14 +472,14 @@ public class VideoServiceImpl implements VideoService {
     }
 
     @Override
-    public List<Map<String, Object>> adminSources(long id) {
+    public List<SourceResponse> adminSources(long id) {
         one("SELECT id FROM movies WHERE id=?", id);
-        return withEmbeds(repository.movieSources(id));
+        return withEmbeds(repository.movieSources(id)).stream().map(this::sourceResponse).toList();
     }
 
     @Transactional
     @Override
-    public Map<String, Object> addSource(long id, SourceInput input) {
+    public SourceResponse addSource(long id, SourceInput input) {
         one("SELECT id FROM movies WHERE id=?", id);
         Parsed parsed = parse(input.provider(), input.url(), approvedOrigins());
         var provider = one("SELECT id, priority, display_name FROM video_providers WHERE provider_code=?", parsed.provider());
@@ -490,23 +494,23 @@ public class VideoServiceImpl implements VideoService {
                 INSERT INTO movie_video_sources(movie_id,provider_id,external_video_id,source_url,embed_url,display_name,priority,enabled)
                 VALUES (?,?,?,?,?,?,?,?) RETURNING id""", Long.class, id, provider.get("id"), parsed.externalId(), parsed.sourceUrl(),
                 parsed.embedUrl(), name, priority, input.enabled() == null || input.enabled());
-        return repository.source(created);
+        return sourceResponse(repository.source(created));
     }
 
     @Transactional
     @Override
-    public Map<String, Object> updateSource(long id, long sourceId, SourceInput input) {
+    public SourceResponse updateSource(long id, long sourceId, SourceUpdate input) {
         one("SELECT id FROM movie_video_sources WHERE id=? AND movie_id=?", sourceId, id);
         if (input.priority() != null && (input.priority() < 1 || input.priority() > 1000)) throw bad("Priority must be between 1 and 1000");
         String name = input.display_name() == null ? null : input.display_name().strip();
         if (name != null && (name.isEmpty() || name.length() > 80)) throw bad("Display name must be 1 to 80 characters");
         db.update("UPDATE movie_video_sources SET display_name=COALESCE(?,display_name), priority=COALESCE(?,priority), enabled=COALESCE(?,enabled), updated_at=now() WHERE id=?",
                 name, input.priority(), input.enabled(), sourceId);
-        return repository.source(sourceId);
+        return sourceResponse(repository.source(sourceId));
     }
 
     @Override
-    public Map<String, Object> verifySource(long id, long sourceId) {
+    public SourceVerificationResponse verifySource(long id, long sourceId) {
         var source = repository.source(id, sourceId);
         Parsed parsed = parse((String) source.get("provider"), (String) source.get("source_url"), approvedOrigins());
         var check = remoteCheck(parsed);
@@ -515,7 +519,7 @@ public class VideoServiceImpl implements VideoService {
                 String.valueOf(verified), String.valueOf(verified), check.get("duration_seconds"), sourceId);
         var result = new LinkedHashMap<String, Object>(check);
         result.put("source", repository.source(sourceId));
-        return result;
+        return mapper.convertValue(result, SourceVerificationResponse.class);
     }
 
     @Override
@@ -528,18 +532,18 @@ public class VideoServiceImpl implements VideoService {
     // ---------- public ----------
 
     @Override
-    public JsonNode publicSources(long id) {
-        return cache.read("providers:" + id, () -> availableSources(id));
+    public PlaybackResponse publicSources(long id) {
+        return cache.read("providers:" + id, new com.fasterxml.jackson.core.type.TypeReference<>() {}, () -> availableSources(id));
     }
 
-    private Map<String, Object> availableSources(long id) {
-        var sources = withEmbeds(repository.publishedSources(id));
-        return Map.of("config", Map.of("readinessTimeoutMs", readinessTimeoutMs, "maxRetries", maxRetries), "sources", sources);
+    private PlaybackResponse availableSources(long id) {
+        var sources = withEmbeds(repository.publishedSources(id)).stream().map(row -> mapper.convertValue(row, PlaybackSource.class)).toList();
+        return new PlaybackResponse(new PlaybackConfig(readinessTimeoutMs, maxRetries), sources);
     }
 
     @Override
-    public void playbackEvent(PlaybackEvent event, HttpServletRequest request) {
-        if (eventRate.merge(request.getRemoteAddr(), 1, Integer::sum) > 120) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Slow down");
+    public void playbackEvent(PlaybackEvent event, String clientAddress) {
+        if (eventRate.merge(clientAddress, 1, Integer::sum) > 120) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Slow down");
         if (event.movie_id() == null || event.event_type() == null || !EVENTS.contains(event.event_type())
                 || (event.error_code() != null && !event.error_code().matches("[a-z_]{1,40}"))) throw bad("Invalid playback event");
         int stored = db.update("""

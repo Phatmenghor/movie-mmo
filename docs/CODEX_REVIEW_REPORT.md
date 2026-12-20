@@ -10,7 +10,7 @@ ShadowMovies runs at [http://localhost:3300](http://localhost:3300). The working
 | Login and admin | Standalone login, tabbed dashboard and compact custom table | Adapted reference auth layout, AuthCard, dashboard layout, responsive sidebar, navbar, profile menu, themes, toast providers, CardHeaderSection, user and role pages, data table, forms and dialogs. |
 | Authentication | Two-hour bearer token and client-only logout | Reference JWT claims and Axios/Redux coordination, adapted to five-minute bearer tokens, HttpOnly SameSite Strict refresh cookies, same-origin credential checks and PostgreSQL-backed rotation and revocation. HTTPS deployments use Secure cookies. |
 | Spring | Controller classes contained SQL and business logic | Feature packages for authentication, administration, catalog, video and media. Auth and audit use DTOs, mappers, models, service interfaces and implementations, repositories and specifications. Catalog, provider and media services retain JDBC for existing SQL and transactional storage behavior. |
-| API | Unwrapped responses | Versioned routes use the reference ApiResponse envelope, with PaginationResponse and PaginationMapper for user, role and audit queries. Unversioned routes preserve legacy success payloads. Catalog management still retrieves lists and pages them in the frontend. |
+| API | Unwrapped responses | Spring JSON endpoints use the reference `ApiResponse` envelope under `/api/v1`. Managed lists for movies, genres, ads, media assets, users, roles and audit logs use the shared `PaginationResponse` and `PaginationMapper`. |
 | Data | Numeric account and catalog identities | V5 adds roles, permissions, sessions and audit logs. V6 adds nullable Khmer catalog metadata. V7 adds the account UUID and soft-deletion/audit fields. V8 adds catalog and provider UUIDs, genre image references and Khmer ad titles. V9 adds audit-log UUIDs and auditing fields. Existing movie URLs and catalogue foreign keys continue to use numeric IDs. |
 
 Representative direct source reuse includes `frontend/src/styles/globals.css`, `frontend/tailwind.config.ts`, `frontend/src/components/ui`, `components/layout/{dashboard-layout,dashboard-sidebar,admin-navbar,card-header-section}.tsx`, `components/shared/common/data-table.tsx`, `components/shared/form-field`, `components/shared/modal`, and the auth, users and audit Redux features under `frontend/src`. Backend reference sources include `BaseUUIDEntity`, `StringTrimEntityListener`, `BaseSpecification`, `BaseFilterRequest`, `PaginationMapper`, `ApiResponse`, `PaginationResponse` and the adapted `JWTGenerator`.
@@ -27,7 +27,7 @@ The dictionary check passed for **593 equivalent keys**, including UTF-8 decodin
 
 ## Browser comparison
 
-Chromium captured 24 screenshots per app across light and dark themes. Desktop captures used 1440×900, mobile used 390×844, with device scale factor 1, font loading awaited and dynamic account text masked. Six sampled regions per theme matched pixel-for-pixel in the comparison run: breadcrumb, search field, create button, header edge, collapsed sidebar edge and dialog upper border. This was a region comparison, not a whole-screen equivalence measurement.
+Chromium captured 24 screenshots per app across light and dark themes. Desktop captures used 1440×900, mobile used 390×844, with device scale factor 1, font loading awaited and dynamic account text masked. Six sampled regions per theme matched pixel-for-pixel in the comparison run: breadcrumb, search field, create button, header edge, collapsed sidebar edge and dialog upper border. The measurements cover only the sampled regions.
 
 | Screen | tool_all | ShadowMovies |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Intentional differences include the logo, localized language switcher, movie nav
 
 | Check | Result |
 | --- | --- |
-| Maven | 7 tests passed. |
+| Maven | 8 tests passed in the API standardization follow-up. |
 | Frontend | Dependency installation, TypeScript, production Docker build and 1 Vitest test passed. ESLint exited with zero errors and retained warnings, including reference hook diagnostics. |
 | Docker integration | 8 of 8 stages passed with migrations through V9, permission enforcement, media persistence, provider configuration, source ordering, advertisements and Chromium coverage. |
 | Auth API | Five groups passed covering bad credentials, disabled users, access and refresh expiry, rotation, reuse detection, logout, password change and revocation. Chromium saw five simultaneous expired-token responses handled by one refresh. |
@@ -63,3 +63,22 @@ Intentional differences include the logo, localized language switcher, movie nav
 Live Dailymotion and PeerTube API uploads require authorized provider account configuration, which is absent from this deployment. Rumble uses manual upload. Browser playback tests used mocked provider frames, so they establish ShadowMovies switching and recovery behavior. Live stream playback, provider-side access controls, quotas and player locale behavior remain unverified. [Dailymotion upload API](https://developers.dailymotion.com/docs/upload-videos) · [PeerTube video operations](https://docs.joinpeertube.org/api-rest-reference/api/video.html) · [Rumble upload help](https://rumble.support/help/how-to-upload-a-video)
 
 ShadowMovies shares the reference design system and applicable UI code. Complete screen equivalence and a uniform JPA conversion for every movie feature remain outside the verified result.
+
+
+## Versioned API and typed management lists
+
+- Each Spring route declares a single path. The Next.js proxy forwards only the versioned API. The media service checks uploads through `GET /api/v1/admin/media/upload-session`. The account profile is available at `GET /api/v1/users/profile`. The former legacy aliases were removed, and image uploads and binary delivery keep their separate endpoints.
+- Catalog, provider, source, profile and media boundaries now use validated request DTOs and typed payloads. Success responses, including successful deletes, return `ApiResponse<T>`. Validation and permission failures retain stable error codes. UUID account APIs and the existing numeric movie URLs are preserved.
+- Movies, genres, advertisements and media consume a reusable frontend hook that uses the same one-based API paging contract as user, role and audit management. Search and ordering run on the server. The movie list supports genre and publication filters, and the ads list supports enabled status. Sort fields are allowlisted and ordering uses an ID or path tie-breaker.
+- The adapted Spring AOP implementation records controller outcomes and service timing without serializing request arguments, bodies, headers or exception details. Administrative CRUD audit entries use explicit annotations. Authentication, user status and role-assignment audit events stay in their services so the operation outcome and actor are available inside the transaction.
+- Missing movie detail pages preserve HTTP 404. Catalog loading skeletons are scoped to the home and listing pages so they cannot commit a success status before a movie existence check.
+- This update required no new Flyway migration. The typed public cache uses a new Redis key prefix (`shadowmovies:v2:`), and PostgreSQL remains authoritative. Catalog and video still use feature-specific JDBC queries, and the fixed provider inventory and per-movie source list remain compact contextual lists.
+
+
+### Follow-up verification
+
+- The standard Docker build passed after adding an npm download cache to recover from a registry connection reset. The deployed stack started through `deploy/scripts/start.sh`, and its frontend, backend, media-storage, PostgreSQL and Redis services all reported healthy.
+- The final isolated run passed all 8 live-stack stages, all 5 auth groups, and Redis hits, TTL, revision invalidation, offline fallback and restart recovery. The cache repopulated 14.9 seconds after Redis became healthy. Chromium observed five simultaneous expired requests sharing one refresh. It also verified movie status filtering and reported no unhandled page errors or ShadowMovies responses with HTTP 5xx.
+- The frontend type check, 1 Vitest test, 593-key English/Khmer dictionary check, 8 Maven tests and 9 media tests passed. ESLint reported 0 errors and 44 warnings.
+- The light and dark reference and target captures above were refreshed. Each theme matched across the six sampled regions. The page-size selector uses the shared styled select in ShadowMovies, while the reference capture has a native select. The account table columns and action widths differ with tool_all-specific account data and ShadowMovies sort controls.
+- The reference and isolated verification containers were removed after testing. Only the main ShadowMovies Compose project remains running. The reference source tree was clean after verification.

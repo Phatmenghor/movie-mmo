@@ -1,5 +1,6 @@
 "use client";
 
+import { AppButton } from "@/components/custom/app-button";
 import { useEffect, useState } from "react";
 import { RotateCcw, WifiOff } from "lucide-react";
 import { useOptionalI18n } from "@/context/i18n-provider";
@@ -32,14 +33,14 @@ export function OfflineBanner() {
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{t("errors.offlineBanner")}</span>
       </span>
-      <button
+      <AppButton variant="plain"
         type="button"
         onClick={() => window.location.reload()}
         className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-current/25 px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-80"
       >
         <RotateCcw className="h-3 w-3" aria-hidden="true" />
         <span>{t("common.retry")}</span>
-      </button>
+      </AppButton>
     </div>
   );
 }

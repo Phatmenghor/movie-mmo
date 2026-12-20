@@ -10,7 +10,10 @@ import { DataTableWithPagination } from "@/components/shared/common/data-table";
 import { showToast } from "@/components/shared/common/show-toast";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { useI18n } from "@/context/i18n-provider";
-import { request } from "./client";
+import { apiGet, apiPost, apiPut } from "@/utils/axios/api";
+import { useServerList } from "@/hooks/use-server-list";
+import { getErrorMessage } from "@/lib/errors";
+import type { ListFilter, PaginationResponse } from "@/lib/api-contract";
 import { ProvidersPanel } from "./panels";
 
 const cards = [
@@ -30,7 +33,13 @@ export function Dashboard() {
   useEffect(() => {
     const controller = new AbortController();
     const available = cards.filter(card => permissions?.includes(card.permission));
-    Promise.allSettled(available.map(async card => [card.api, (await request<unknown[]>("/api/admin/" + card.api, { signal: controller.signal })).length] as const))
+    Promise.allSettled(available.map(async card => {
+      const endpoint = "/api/v1/admin/" + card.api;
+      const count = card.api === "providers" ? (await apiGet<readonly { id: number }[]>(endpoint, controller.signal)).length
+        : card.api === "media" ? (await apiGet<Storage>("/api/v1/admin/storage", controller.signal)).metrics.totalImages
+        : (await apiPost<PaginationResponse<{ id: number }>, ListFilter>(endpoint + "/all", { pageNo: 1, pageSize: 1 }, controller.signal)).totalElements;
+      return [card.api, count] as const;
+    }))
       .then(results => {
         if (controller.signal.aborted) return;
         setCounts(Object.fromEntries(results.flatMap(result => result.status === "fulfilled" ? [result.value] : [])));
@@ -56,40 +65,37 @@ type Storage = { metrics: { totalImages: number; availableBytes: number }; pendi
 
 export function MediaPage() {
   const { t, formatDate, formatNumber } = useI18n();
-  const [images, setImages] = useState<Media[]>([]);
+  const list = useServerList<Media>({ endpoint: "/api/v1/admin/media/all", idKey: "path" });
   const [storage, setStorage] = useState<Storage>();
   const [error, setError] = useState("");
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    const init = { signal: controller.signal };
-    Promise.all([request<Media[]>("/api/admin/media", init), request<Storage>("/api/admin/storage", init)])
-      .then(([items, disk]) => { setImages(items); setStorage(disk); })
-      .catch(problem => { if (!controller.signal.aborted) setError(problem.message); });
+    apiGet<Storage>("/api/v1/admin/storage", controller.signal)
+      .then(setStorage)
+      .catch(problem => { if (!controller.signal.aborted) setError(getErrorMessage(problem)); });
     return () => controller.abort();
   }, []);
   if (!storage && !error) return <PageSkeleton />;
 
   const size = (bytes: number) => formatNumber(bytes / (1024 * 1024), { maximumFractionDigits: 2 }) + " MiB";
-  const filtered = images.filter(image => image.path.toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="grid gap-4 px-2">
-    <CardHeaderSection title={t("media.title")} searchValue={search} searchPlaceholder={t("common.search")}
-      onSearchChange={event => { setSearch(event.target.value); setPage(1); }} />
-    {error && <p className="text-destructive" role="alert">{error}</p>}
+    <CardHeaderSection title={t("media.title")} searchValue={list.search} searchPlaceholder={t("common.search")}
+      onSearchChange={event => list.setSearch(event.target.value)} {...list.headerProps} />
+    {(error || list.error) && <p className="text-destructive" role="alert">{error || list.error}</p>}
     {storage && <div className="grid gap-4 sm:grid-cols-3">
       <StatCard icon={HardDrive} label={t("media.images")} value={formatNumber(storage.metrics.totalImages)} />
       <StatCard icon={HardDrive} label={t("media.available")} value={size(storage.metrics.availableBytes)} />
       <StatCard icon={HardDrive} label={t("media.pending")} value={formatNumber(storage.pendingCleanup)} />
     </div>}
-    <DataTableWithPagination data={filtered.slice((page - 1) * 15, page * 15)} getRowKey={image => image.path} viewable={false}
-      emptyMessage={t("common.empty")} totalElements={filtered.length}
+    <DataTableWithPagination data={list.items} loading={list.loading} getRowKey={image => image.path} viewable={false}
+      emptyMessage={t("common.empty")} totalElements={list.totalElements}
       columns={[
-        { key: "path", label: t("media.image"), render: image => <a className="text-primary hover:underline" href={image.path} target="_blank" rel="noreferrer">{image.path.split("/").pop()}</a> },
+        { key: "path", sortable: true, label: t("media.image"), render: image => <a className="text-primary hover:underline" href={image.path} target="_blank" rel="noreferrer">{image.path.split("/").pop()}</a> },
         { key: "category", label: t("media.category"), render: image => t("media.categories." + image.path.split("/")[3]) },
-        { key: "size", label: t("media.size"), render: image => size(image.bytes) },
-        { key: "modified", label: t("common.updated"), render: image => formatDate(image.modified) },
-      ]} currentPage={page} onPageChange={setPage} totalPages={Math.ceil(filtered.length / 15)} />
+        { key: "size", sortable: true, label: t("media.size"), render: image => size(image.bytes) },
+        { key: "modified", sortable: true, label: t("common.updated"), render: image => formatDate(image.modified) },
+      ]} currentPage={list.page} onPageChange={list.setPage} totalPages={list.totalPages}
+      pageSize={list.pageSize} onPageSizeChange={list.setPageSize} {...list.sortProps} />
   </div>;
 }
 
@@ -100,18 +106,18 @@ export function SettingsPage() {
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    request<{ enabled: boolean }>("/api/admin/ads/settings", { signal: controller.signal })
+    apiGet<{ enabled: boolean }>("/api/v1/admin/ads/settings", controller.signal)
       .then(settings => setEnabled(settings.enabled))
-      .catch(problem => { if (!controller.signal.aborted) setError(problem.message); });
+      .catch(problem => { if (!controller.signal.aborted) setError(getErrorMessage(problem)); });
     return () => controller.abort();
   }, []);
   const toggle = async () => {
     setBusy(true);
     try {
-      const settings = await request<{ enabled: boolean }>("/api/admin/ads/settings", { method: "PUT", body: JSON.stringify({ enabled: !enabled }) });
+      const settings = await apiPut<{ enabled: boolean }, { enabled: boolean }>("/api/v1/admin/ads/settings", { enabled: !enabled });
       setEnabled(settings.enabled);
       showToast.success(t("notifications.saved"));
-    } catch (problem) { showToast.error((problem as Error).message); }
+    } catch (problem) { showToast.error(getErrorMessage(problem)); }
     finally { setBusy(false); }
   };
 

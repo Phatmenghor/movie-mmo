@@ -23,11 +23,15 @@ deploy/scripts/status.sh
 
 PostgreSQL data is in the `movie-pg` volume. Media is persisted under `media-storage/storage/images` and `media-storage/storage/metadata`. The frontend forwards API requests, uploads and media streams on its own origin. Set `PUBLIC_SITE_URL` to the exact browser origin so same-origin authentication checks and secure HTTPS cookies work. For an internet deployment, terminate HTTPS at the ingress, restrict direct backend and storage access at the network boundary and back up the database and media directory together.
 
+## Git workflow
+
+Use `./scripts/pull-code.sh` to fast-forward a clean working tree from its configured upstream. Use `./scripts/push-code.sh "Describe your changes"` to stage repository-wide additions, edits, and deletions, commit them, and push to the current branch's upstream. Git respects `.gitignore` for new files and uses your local credentials.
+
 ## Architecture
 
 The Next.js App Router lives in frontend/src/app. Shared controls live in src/components/ui. Public catalog reads use features/catalog/controller, repository and service in the Java backend. Flyway V3 versions public cache keys via transactional PostgreSQL triggers. V4 indexes referenced images by UUID, URL, MIME type, decoded length and ETag. The service keeps image bytes on disk. Legacy references are indexed in scheduled batches.
 
-Redis stores public JSON under shadowmovies:v1 with a database revision and a 90-second default TTL. Set CACHE_TTL_SECONDS to zero to disable caching. Writes change the revision atomically. Old keys expire even if Redis was unavailable during a write. Searches and admin requests go directly to PostgreSQL. Docker monitors Redis separately so a cache outage leaves the backend healthy.
+Redis stores public JSON under shadowmovies:v2 with a database revision and a 90-second default TTL. Set CACHE_TTL_SECONDS to zero to disable caching. Writes change the revision atomically. Old keys expire even if Redis was unavailable during a write. Searches and admin requests go directly to PostgreSQL. Docker monitors Redis separately so a cache outage leaves the backend healthy.
 
 Five Compose services include Redis 7 (internal), `frontend` (Next.js, 3300), `backend` (Spring Boot, 8381), `media-storage` (Node.js, 8390) and `postgres` (internal). Movie video is hosted **only** on three external providers: **Dailymotion, Rumble and PeerTube**. ShadowMovies stores the provider's video ID and a backend-built embed URL, never video bytes. YouTube, local MP4/WebM, direct HLS and local video upload were removed from the active application.
 
@@ -85,7 +89,7 @@ No provider accounts are configured by this project. Embedding public videos doe
 
 ## Authentication and languages
 
-The browser uses short-lived bearer access tokens and a rotating HttpOnly refresh cookie. PostgreSQL stores hashed refresh tokens and session state. Password resets revoke sessions, and changing your password signs out your other sessions. User and role lists use the reference pagination contract. The versioned account API uses stable user UUIDs, while existing numeric movie links remain valid.
+The browser uses short-lived bearer access tokens and a rotating HttpOnly refresh cookie. PostgreSQL stores hashed refresh tokens and session state. Password resets revoke sessions, and changing your password signs out your other sessions. User, role, audit, catalog and media management lists use the reference pagination contract. JSON APIs are served under `/api/v1`. The standalone image service authorizes uploads through `/api/v1/admin/media/upload-session`. The versioned account API uses stable user UUIDs, while existing numeric movie links remain valid.
 
 Use the globe menu for **English** or **ខ្មែរ**. The browser cookie drives SSR and metadata, and the same locale persists through sign-in and navigation. Movie titles, descriptions and summaries, genre names, and advertisement titles can be edited in both languages. Empty Khmer fields fall back to the English content. Catalog URLs remain stable. Adding `?lang=en` or `?lang=km` selects an alternate language for direct links.
 

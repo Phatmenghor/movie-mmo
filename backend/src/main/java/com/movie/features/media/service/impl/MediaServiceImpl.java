@@ -3,12 +3,21 @@ package com.movie.features.media.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.movie.features.media.service.MediaService;
+import com.movie.shared.dto.PaginationResponse;
+import com.movie.shared.mapper.PaginationMapper;
+import com.movie.shared.pagination.PaginationUtils;
+import java.util.Comparator;
+import java.util.Locale;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Sort;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import java.util.List;
+import com.movie.features.media.dto.MediaDtos.*;
 import java.util.Objects;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -21,37 +30,53 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class MediaServiceImpl implements MediaService {
     private static final String MEDIA_ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+    private static final Map<String, String> SORT_FIELDS = Map.of("path", "path", "size", "bytes", "modified", "modified");
     private final JdbcTemplate db;
+    private final PaginationMapper pagination;
     private final String storage;
     private final String mediaKey;
     private final ObjectMapper mapper;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
 
-    public MediaServiceImpl(JdbcTemplate db, ObjectMapper mapper,
+    public MediaServiceImpl(JdbcTemplate db, ObjectMapper mapper, PaginationMapper pagination,
             @Value("${MEDIA_INTERNAL_URL:http://localhost:8090}") String storage,
             @Value("${MEDIA_KEY}") String mediaKey) {
         this.db = db;
         this.storage = storage;
         this.mediaKey = mediaKey;
         this.mapper = mapper;
+        this.pagination = pagination;
     }
 
     @Override
-    public JsonNode mediaAssets() throws java.io.IOException {
+    public PaginationResponse<AssetResponse> mediaAssets(AssetFilter filter) throws java.io.IOException {
         var response = media("GET", "/internal/images");
         if (response.statusCode() != 200) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Storage unavailable");
-        return mapper.readTree(response.body());
+        List<AssetResponse> all = mapper.readValue(response.body(), new com.fasterxml.jackson.core.type.TypeReference<>() {});
+        var page = PaginationUtils.createPageable(filter, SORT_FIELDS, "modified", "path");
+        var order = page.getSort().iterator().next();
+        Comparator<AssetResponse> comparator = switch (order.getProperty()) {
+            case "bytes" -> Comparator.comparingLong(AssetResponse::bytes);
+            case "modified" -> Comparator.comparing(AssetResponse::modified);
+            default -> Comparator.comparing(AssetResponse::path);
+        };
+        comparator = comparator.thenComparing(AssetResponse::path);
+        if (order.getDirection() == Sort.Direction.DESC) comparator = comparator.reversed();
+        String term = Objects.toString(filter.getSearch(), "").strip().toLowerCase(Locale.ROOT);
+        var matching = all.stream().filter(asset -> asset.path().contains(term)).sorted(comparator).toList();
+        int offset = (int) Math.min(page.getOffset(), matching.size());
+        var rows = matching.subList(offset, Math.min(offset + page.getPageSize(), matching.size()));
+        return pagination.toPaginationResponse(new PageImpl<>(rows, page, matching.size()));
     }
 
     @Override
-    public Map<String, Object> storage() throws java.io.IOException {
+    public StorageResponse storage() throws java.io.IOException {
         var response = media("GET", "/internal/metrics");
         if (response.statusCode() != 200) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Storage metrics unavailable");
         }
-        JsonNode metrics = mapper.readTree(response.body());
-        return Map.of("metrics", metrics,
-                "pendingCleanup", db.queryForObject("SELECT count(*) FROM media_cleanup", Long.class));
+        var metrics = mapper.readValue(response.body(), StorageMetrics.class);
+        return new StorageResponse(metrics, db.queryForObject("SELECT count(*) FROM media_cleanup", Long.class));
     }
 
     @Scheduled(fixedDelay = 10000)

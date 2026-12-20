@@ -73,8 +73,10 @@ try {
   } });
   assert.equal(search.body.data.content[0].id, userId);
   const custom = await login(testEmail, starter, 200, "km");
-  await call("/api/v1/admin/movies", 200, { session: custom });
-  await call("/api/v1/admin/movies", 403, { method: "POST", session: custom, data: {} });
+  await call("/api/v1/admin/movies/all", 200, { method: "POST", session: custom, data: {} });
+  await call("/api/v1/admin/movies", 403, { method: "POST", session: custom, data: {
+    title: "Unauthorized fixture", synopsis: "A valid request exercises permission enforcement.", release_year: 2026, rating: 5,
+  } });
   await call("/api/v1/admin/roles/all", 403, { method: "POST", session: custom, data: {} });
   await call("/api/v1/users/profile", 200, { session: custom });
   await adminCall("users/" + userId, 200, { method: "PUT", data: { status: "INACTIVE" } });

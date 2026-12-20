@@ -1,6 +1,7 @@
 /* Admin navbar profile: a plain, normal menu (who you are + log out). */
 "use client";
 
+import { AppButton } from "@/components/custom/app-button";
 import { useI18n } from "@/context/i18n-provider";
 import { useState } from "react";
 import { useRouter } from "@/hooks/use-router";
@@ -28,9 +29,9 @@ export function AdminProfile() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" aria-label={t("profile.title")} className="rounded-full p-0.5 hover:bg-muted">
+          <AppButton variant="plain" type="button" aria-label={t("profile.title")} className="rounded-full p-0.5 hover:bg-muted">
             <ProfileAvatar name={name} src={currentUser?.avatarUrl} />
-          </button>
+          </AppButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={8} className="w-60 rounded-2xl p-1.5">
           <div className="px-2.5 py-2">

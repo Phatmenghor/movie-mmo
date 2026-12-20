@@ -10,12 +10,13 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/admin/audit-logs")
+@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('AUDIT_LOG_VIEW')")
 public class AuditLogController {
     private final AuditLogService service;
     public AuditLogController(AuditLogService service) { this.service = service; }
 
     @PostMapping("/all")
     public ApiResponse<PaginationResponse<AuditLogResponse>> search(@Valid @RequestBody AuditFilterRequest filter) {
-        return service.search(filter);
+        return ApiResponse.success("Audit logs retrieved successfully", service.search(filter));
     }
 }

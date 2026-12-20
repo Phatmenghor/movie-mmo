@@ -7,16 +7,21 @@ import { Plus } from "lucide-react";
 import { z } from "zod";
 import { CardHeaderSection } from "@/components/layout/card-header-section";
 import { DataTableWithPagination, type TableColumn } from "@/components/shared/common/data-table";
+import { CustomSelect } from "@/components/shared/common/custom-select";
+import { ALL } from "@/constants/filters";
 import { DeleteConfirmationModal } from "@/components/shared/modal/delete-confirmation-modal";
 import { EntityFormModal } from "@/components/shared/modal/entity-form-modal";
-import { AppBadge, AppButton, AppInput, AppProgress, AppTextarea } from "@/components/custom";
+import { AppBadge, AppButton, AppCheckboxField, AppInput, AppProgress, AppSelect, AppTextarea } from "@/components/custom";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { showToast } from "@/components/shared/common/show-toast";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { useI18n } from "@/context/i18n-provider";
 import type { Ad, Genre, Movie } from "@/catalog";
-import { request, upload, type ImageCategory } from "./client";
+import { upload, type ImageCategory } from "./client";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/utils/axios/api";
+import { useServerList } from "@/hooks/use-server-list";
+import { getErrorMessage } from "@/lib/errors";
 import { SourceManager } from "./panels";
 
 type Kind = "movies" | "genres" | "ads";
@@ -25,6 +30,11 @@ type Asset = "poster" | "backdrop" | "thumbnail" | "banner" | "image";
 const pages = { movies: ["MOVIE", "movies.title", "movies.entity"], genres: ["GENRE", "genres.title", "genres.entity"], ads: ["ADVERTISEMENT", "advertisements.title", "advertisements.entity"] };
 const categories: Record<Asset, ImageCategory> = { poster: "posters", backdrop: "banners", thumbnail: "thumbnails", banner: "advertisements", image: "genres" };
 const title = (row: Row) => "name" in row ? row.name : row.title;
+const catalogFilters = {
+  movies: { status: ALL, genreId: ALL },
+  genres: {},
+  ads: { status: ALL },
+};
 const fieldClass = "grid gap-2 text-sm font-medium";
 
 export function CatalogPage({ kind }: { kind: Kind }) {
@@ -32,37 +42,25 @@ export function CatalogPage({ kind }: { kind: Kind }) {
   const { currentUser } = useAuthState();
   const [domain, heading, entity] = pages[kind];
   const allowed = (action: string) => currentUser?.permissions?.includes(domain + "_" + action);
-  const [rows, setRows] = useState<Row[]>([]);
+  const endpoint = "/api/v1/admin/" + kind;
+  const list = useServerList<Row>({ endpoint: endpoint + "/all", locale, filters: catalogFilters[kind] });
   const [genres, setGenres] = useState<Genre[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [revision, reload] = useState(0);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
-  const [sort, setSort] = useState<"asc" | "desc">("asc");
   const [editing, setEditing] = useState<Row | "new">();
   const [deleting, setDeleting] = useState<Row>();
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [sourcing, setSourcing] = useState<Movie>();
 
   useEffect(() => {
+    if (kind !== "movies") return;
     const controller = new AbortController();
-    const init = { signal: controller.signal };
-    Promise.all([request<Row[]>("/api/admin/" + kind, init), kind === "movies" ? request<Genre[]>("/api/genres", init) : []])
-      .then(([items, available]) => { setRows(items); setGenres(available); setError(""); })
-      .catch(problem => { if (!controller.signal.aborted) setError(problem.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    apiGet<Genre[]>("/api/v1/genres", controller.signal).then(setGenres)
+      .catch(problem => { if (!controller.signal.aborted) showToast.error(getErrorMessage(problem)); });
     return () => controller.abort();
-  }, [kind, revision]);
+  }, [kind]);
 
   const localizedTitle = (item: Row) => locale === "km"
-    ? ("name" in item ? item.name_km : "title_km" in item ? item.title_km : null) || title(item)
+    ? ("name" in item ? item.name_km : item.title_km) || title(item)
     : title(item);
-  const filtered = rows.filter(row => [title(row), localizedTitle(row)].some(value => value.toLowerCase().includes(search.trim().toLowerCase())))
-    .sort((a, b) => localizedTitle(a).localeCompare(localizedTitle(b), locale) * (sort === "asc" ? 1 : -1));
-  const totalPages = Math.ceil(filtered.length / pageSize);
-  const currentPage = Math.min(page, Math.max(1, totalPages));
   const columns: TableColumn<Row>[] = [
     { key: "title", label: t(kind === "genres" ? "common.name" : "movies.fieldTitle"), sortable: true, render: localizedTitle },
     { key: "status", label: t("common.status"), render: row => "published" in row
@@ -82,30 +80,41 @@ export function CatalogPage({ kind }: { kind: Kind }) {
     if (!deleting) return;
     setDeleteBusy(true);
     try {
-      await request("/api/admin/" + kind + "/" + deleting.id, { method: "DELETE" });
+      await apiDelete(endpoint + "/" + deleting.id);
       setDeleting(undefined);
       showToast.success(t("notifications.deleted"));
-      reload(value => value + 1);
-    } catch (problem) { showToast.error((problem as Error).message); }
+      void list.reload();
+    } catch (problem) { showToast.error(getErrorMessage(problem)); }
     finally { setDeleteBusy(false); }
   };
 
-  if (loading) return <PageSkeleton />;
+  if (list.loading && !list.data && !list.search) return <PageSkeleton />;
 
+  const statusOptions = kind === "movies"
+    ? [{ value: "PUBLISHED", label: t("common.published") }, { value: "DRAFT", label: t("common.draft") }]
+    : [{ value: "ENABLED", label: t("common.enabled") }, { value: "DISABLED", label: t("common.disabled") }];
   return <div className="flex flex-col gap-4 px-2">
-    <CardHeaderSection title={t(heading)} searchPlaceholder={t("common.search")} searchValue={search}
-      onSearchChange={event => { setSearch(event.target.value); setPage(1); }}
+    <CardHeaderSection title={t(heading)} searchPlaceholder={t("common.search")} searchValue={list.search}
+      onSearchChange={event => list.setSearch(event.target.value)} {...list.headerProps}
+      customSelect={<>
+        {kind !== "genres" && <CustomSelect label="" placeholder={t("common.status")} value={list.filters.status}
+          onValueChange={value => list.setFilter("status", value)}
+          options={[{ value: ALL, label: t("common.all") }, ...statusOptions]} />}
+        {kind === "movies" && <CustomSelect label="" placeholder={t("genres.entity")} value={list.filters.genreId}
+          onValueChange={value => list.setFilter("genreId", value)}
+          options={[{ value: ALL, label: t("genres.all") }, ...genres.map(genre => ({ value: String(genre.id), label: localizedTitle(genre) }))]} />}
+      </>}
       buttonText={allowed("CREATE") ? t("common.new") : undefined} buttonIcon={<Plus />} openModal={allowed("CREATE") ? () => setEditing("new") : undefined} />
-    {error && <p role="alert" className="text-destructive">{error}</p>}
-    <DataTableWithPagination columns={columns} data={filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)}
+    {list.error && <p role="alert" className="text-destructive">{list.error}</p>}
+    <DataTableWithPagination columns={columns} data={list.items} loading={list.loading}
       viewable={false} tableTitle={t(heading)} emptyMessage={t("common.empty")}
-      totalElements={filtered.length} totalPages={totalPages} currentPage={currentPage} pageSize={pageSize}
-      onPageSizeChange={size => { setPageSize(size); setPage(1); }} onPageChange={setPage}
-      getRowKey={row => row.id} sortKey="title" sortOrder={sort} onSortChange={() => setSort(old => old === "asc" ? "desc" : "asc")} />
+      totalElements={list.totalElements} totalPages={list.totalPages} currentPage={list.page} pageSize={list.pageSize}
+      onPageSizeChange={list.setPageSize} onPageChange={list.setPage}
+      getRowKey={row => row.id} {...list.sortProps} />
     {editing && <CatalogEditor row={editing === "new" ? undefined : editing} kind={kind} genres={genres} entity={t(entity)} onClose={() => setEditing(undefined)}
-      onSaved={() => { setEditing(undefined); reload(value => value + 1); }} />}
+      onSaved={() => { setEditing(undefined); void list.reload(); }} />}
     {sourcing && <SourceManager movie={sourcing}
-      close={() => { setSourcing(undefined); reload(value => value + 1); }} />}
+      close={() => { setSourcing(undefined); void list.reload(); }} />}
     {deleting && <DeleteConfirmationModal isOpen onClose={() => setDeleting(undefined)} onDelete={remove} isSubmitting={deleteBusy}
       title={t("dialogs.delete")} description={t("dialogs.deleteRecord")} itemName={localizedTitle(deleting)} />}
   </div>;
@@ -131,9 +140,9 @@ function CatalogEditor({ row, kind, genres, entity, onClose, onSaved }: {
   const uploading = Object.keys(progress).length > 0;
 
   const label = (key: string, input: React.ReactNode) => <Label className={fieldClass}>{t(key)}{input}</Label>;
-  const checkbox = (key: string, name: string, checked?: boolean) => <Label className="flex items-center gap-2">
-    <input type="checkbox" name={name} defaultChecked={checked} />{t(key)}
-  </Label>;
+  const checkbox = (key: string, name: string, checked?: boolean) => <AppCheckboxField
+    name={name} label={t(key)} defaultChecked={checked} disabled={saving} onChange={() => setDirty(true)}
+    onLabel={t("common.enabled")} offLabel={t("common.disabled")} />;
   const file = (asset: Asset, key: string) => <div className="grid gap-2">
     {canUpload && label(key, <AppInput type="file" accept="image/jpeg,image/png,image/webp" onChange={async event => {
       const chosen = event.target.files?.[0];
@@ -145,7 +154,7 @@ function CatalogEditor({ row, kind, genres, entity, onClose, onSaved }: {
         const path = await upload(chosen, categories[asset], value => setProgress(old => ({ ...old, [asset]: value })));
         setAssets(old => ({ ...old, [asset]: path }));
         setDirty(true);
-      } catch (problem) { setError((problem as Error).message); }
+      } catch (problem) { setError(getErrorMessage(problem)); }
       finally { setProgress(old => { const next = { ...old }; delete next[asset]; return next; }); }
     }} />)}
     {progress[asset] !== undefined && <AppProgress value={progress[asset]} aria-label={t("media.uploading")} />}
@@ -161,25 +170,36 @@ function CatalogEditor({ row, kind, genres, entity, onClose, onSaved }: {
     event?.preventDefault();
     if (saving || uploading || !event) return;
     const form = new FormData(event.currentTarget);
-    const payload: Record<string, unknown> = Object.fromEntries(Array.from(form).filter(([, value]) => typeof value === "string"));
+    const string = (key: string) => String(form.get(key) ?? "");
     const required = (key: string, limit: number) => z.string().trim().min(1, t(key)).max(limit);
-    let result;
-    if (kind === "movies") {
-      Object.assign(payload, assets, {
-        genre_id: payload.genre_id ? Number(payload.genre_id) : null, release_year: Number(payload.release_year), rating: Number(payload.rating),
-        featured: form.has("featured"), trending: form.has("trending"), published: form.has("published"),
-      });
-      result = z.object({
-        title: required("validation.titleRequired", 200), synopsis: required("validation.synopsisRequired", 12000),
-        release_year: z.number().int().min(1888).max(2200), rating: z.number().min(0).max(10),
-      }).safeParse(payload);
-    } else if (kind === "genres") {
-      Object.assign(payload, { image: assets.image ?? "" });
-      result = z.object({ name: required("validation.nameRequired", 80) }).safeParse(payload);
-    } else {
-      Object.assign(payload, { banner: assets.banner ?? null, enabled: form.has("enabled") });
-      result = z.object({ title: required("validation.titleRequired", 150), slot_id: required("validation.slotRequired", 100) }).safeParse(payload);
-    }
+    const movieSchema = z.object({
+      title: required("validation.titleRequired", 200), synopsis: required("validation.synopsisRequired", 12000),
+      title_km: z.string().max(200), synopsis_km: z.string().max(12000), summary_en: z.string().max(1000), summary_km: z.string().max(1000),
+      release_year: z.number().int().min(1888).max(2200), rating: z.number().min(0).max(10), genre_id: z.number().int().positive().nullable(),
+      featured: z.boolean(), trending: z.boolean(), published: z.boolean(),
+      poster: z.string().nullable(), backdrop: z.string().nullable(), thumbnail: z.string().nullable(),
+    });
+    const genreSchema = z.object({
+      name: required("validation.nameRequired", 80), name_km: z.string().max(80), image: z.string(),
+    });
+    const adSchema = z.object({
+      title: required("validation.titleRequired", 150), title_km: z.string().max(150), slot_id: required("validation.slotRequired", 100),
+      placement: z.enum(["header", "sidebar", "inline"]), target_url: z.string(), script_url: z.string(),
+      banner: z.string().nullable(), enabled: z.boolean(),
+    });
+    const result = kind === "movies" ? movieSchema.safeParse({
+      title: string("title"), synopsis: string("synopsis"), title_km: string("title_km"), synopsis_km: string("synopsis_km"),
+      summary_en: string("summary_en"), summary_km: string("summary_km"), release_year: Number(string("release_year")),
+      rating: Number(string("rating")), genre_id: string("genre_id") === "none" ? null : Number(string("genre_id")),
+      featured: form.has("featured"), trending: form.has("trending"), published: form.has("published"),
+      poster: assets.poster ?? null, backdrop: assets.backdrop ?? null, thumbnail: assets.thumbnail ?? null,
+    }) : kind === "genres" ? genreSchema.safeParse({
+      name: string("name"), name_km: string("name_km"), image: assets.image ?? "",
+    }) : adSchema.safeParse({
+      title: string("title"), title_km: string("title_km"), slot_id: string("slot_id"),
+      placement: string("placement"), target_url: string("target_url"), script_url: string("script_url"),
+      banner: assets.banner ?? null, enabled: form.has("enabled"),
+    });
     if (!result.success) {
       setLanguage("en");
       setError(t("validation.correctFields") + " " + (result.error.issues[0]?.code === "too_small" && result.error.issues[0].minimum === 1 ? result.error.issues[0].message : ""));
@@ -188,10 +208,12 @@ function CatalogEditor({ row, kind, genres, entity, onClose, onSaved }: {
     setSaving(true);
     setError("");
     try {
-      await request("/api/admin/" + kind + (row ? "/" + row.id : ""), { method: row ? "PUT" : "POST", body: JSON.stringify(payload) });
+      const endpoint = "/api/v1/admin/" + kind;
+      if (row) await apiPut<Row, typeof result.data>(endpoint + "/" + row.id, result.data);
+      else await apiPost<Row, typeof result.data>(endpoint, result.data);
       showToast.success(t("notifications.saved"));
       onSaved();
-    } catch (problem) { setError((problem as Error).message); }
+    } catch (problem) { setError(getErrorMessage(problem)); }
     finally { setSaving(false); }
   }
 
@@ -215,9 +237,14 @@ function CatalogEditor({ row, kind, genres, entity, onClose, onSaved }: {
         <div className="grid gap-4 sm:grid-cols-3">
           {label("movies.releaseYear", <AppInput type="number" name="release_year" min={1888} max={2200} defaultValue={movie?.release_year ?? new Date().getFullYear()} />)}
           {label("movies.rating", <AppInput type="number" name="rating" min={0} max={10} step={0.1} defaultValue={movie?.rating ?? 0} />)}
-          {label("genres.entity", <select name="genre_id" defaultValue={movie?.genre_id ?? ""} className="h-10 rounded-md border border-input bg-background px-3">
-            <option value="">{t("genres.uncategorized")}</option>{genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
-          </select>)}
+          <div className={fieldClass}>
+            <Label htmlFor="movie-genre">{t("genres.entity")}</Label>
+            <AppSelect id="movie-genre" name="genre_id" className="w-full max-w-none" defaultValue={String(movie?.genre_id ?? "none")}
+              onValueChange={() => setDirty(true)} options={[
+                { value: "none", label: t("genres.uncategorized") },
+                ...genres.map(genre => ({ value: String(genre.id), label: genre.name })),
+              ]} />
+          </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">{file("poster", "media.poster")}{file("backdrop", "media.banner")}{file("thumbnail", "media.thumbnail")}</div>
         {!movie && <p className="text-sm text-muted-foreground">{t("movies.draftHint")}</p>}
@@ -235,9 +262,12 @@ function CatalogEditor({ row, kind, genres, entity, onClose, onSaved }: {
         <div hidden={language !== "en"}>{label("movies.titleEn", <AppInput name="title" maxLength={150} required defaultValue={ad?.title} />)}</div>
         <div hidden={language !== "km"} lang="km">{label("movies.titleKm", <AppInput name="title_km" maxLength={150} defaultValue={ad?.title_km ?? ""} />)}</div>
         {label("advertisements.slot", <AppInput name="slot_id" maxLength={100} required defaultValue={ad?.slot_id} />)}
-        {label("advertisements.placement", <select name="placement" defaultValue={ad?.placement ?? "header"} className="h-10 rounded-md border border-input bg-background px-3">
-          {["header", "sidebar", "inline"].map(value => <option key={value} value={value}>{t("advertisements." + value)}</option>)}
-        </select>)}
+        <div className={fieldClass}>
+          <Label htmlFor="advertisement-placement">{t("advertisements.placement")}</Label>
+          <AppSelect id="advertisement-placement" name="placement" className="w-full max-w-none" defaultValue={ad?.placement ?? "header"}
+            onValueChange={() => setDirty(true)}
+            options={["header", "sidebar", "inline"].map(value => ({ value, label: t("advertisements." + value) }))} />
+        </div>
         {label("advertisements.destination", <AppInput type="url" name="target_url" defaultValue={ad?.target_url ?? ""} />)}
         {label("advertisements.script", <AppInput type="url" name="script_url" defaultValue={ad?.script_url ?? ""} />)}
         {file("banner", "media.banner")}{checkbox("common.enabled", "enabled", ad?.enabled)}

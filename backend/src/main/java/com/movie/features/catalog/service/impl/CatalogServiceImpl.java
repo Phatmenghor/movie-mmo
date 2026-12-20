@@ -2,6 +2,10 @@ package com.movie.features.catalog.service.impl;
 
 import com.movie.features.catalog.dto.CatalogDtos.*;
 import com.movie.features.catalog.service.CatalogService;
+import com.movie.features.catalog.repository.CatalogRepository;
+import com.movie.features.catalog.mapper.CatalogMapper;
+import com.movie.shared.dto.PaginationResponse;
+import com.movie.shared.mapper.PaginationMapper;
 import com.movie.features.media.service.MediaService;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -19,15 +23,16 @@ import org.springframework.web.server.ResponseStatusException;
 public class CatalogServiceImpl implements CatalogService {
     private final JdbcTemplate db;
     private final MediaService media;
+    private final CatalogRepository repository;
+    private final CatalogMapper mapper;
+    private final PaginationMapper pagination;
 
-    public CatalogServiceImpl(JdbcTemplate db, MediaService media) {
+    public CatalogServiceImpl(JdbcTemplate db, MediaService media, CatalogRepository repository, CatalogMapper mapper, PaginationMapper pagination) {
         this.db = db;
         this.media = media;
-    }
-
-    @Override
-    public Map<String, Object> session(Authentication actor) {
-        return Map.of("id", actor.getName(), "role", actor.getAuthorities().iterator().next().getAuthority().substring(5));
+        this.repository = repository;
+        this.mapper = mapper;
+        this.pagination = pagination;
     }
 
     @Override
@@ -40,20 +45,22 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
-    public List<Map<String, Object>> adminMovies() {
-        return db.queryForList(com.movie.features.catalog.repository.CatalogRepository.MOVIES + " ORDER BY m.id DESC");
+    public PaginationResponse<MovieResponse> searchMovies(MovieFilter filter) {
+        return pagination.toPaginationResponse(repository.searchMovies(filter));
     }
 
     @Transactional
     @Override
-    public Map<String, Object> createMovie(Movie movie) {
-        return saveMovie(null, movie);
+    public MovieResponse createMovie(Movie movie) {
+        var created = saveMovie(null, movie);
+        return repository.adminMovie(((Number) created.get("id")).longValue());
     }
 
     @Transactional
     @Override
-    public Map<String, Object> updateMovie(long id, Movie movie) {
-        return saveMovie(id, movie);
+    public MovieResponse updateMovie(long id, Movie movie) {
+        saveMovie(id, movie);
+        return repository.adminMovie(id);
     }
 
     private Map<String, Object> saveMovie(Long id, Movie movie) {
@@ -98,8 +105,8 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
-    public List<Map<String, Object>> adminGenres() {
-        return db.queryForList("SELECT * FROM genres ORDER BY name");
+    public PaginationResponse<GenreResponse> searchGenres(CatalogFilter filter) {
+        return pagination.toPaginationResponse(repository.searchGenres(filter));
     }
 
     private static String translated(String value, int max) {
@@ -112,15 +119,15 @@ public class CatalogServiceImpl implements CatalogService {
 
     @Transactional
     @Override
-    public Map<String, Object> createGenre(Genre genre) {
+    public GenreResponse createGenre(Genre genre) {
         media.lock();
-        return db.queryForMap("INSERT INTO genres(name,name_km,image) VALUES (?,?,?) RETURNING *",
-                required(genre.name(), 80), translated(genre.name_km(), 80), media.asset(genre.image(), "genres"));
+        return mapper.genre(db.queryForMap("INSERT INTO genres(name,name_km,image) VALUES (?,?,?) RETURNING *",
+                required(genre.name(), 80), translated(genre.name_km(), 80), media.asset(genre.image(), "genres")));
     }
 
     @Transactional
     @Override
-    public Map<String, Object> updateGenre(long id, Genre genre) {
+    public GenreResponse updateGenre(long id, Genre genre) {
         media.lock();
         var old = one("SELECT * FROM genres WHERE id=?", id);
         var saved = one("""
@@ -129,7 +136,7 @@ public class CatalogServiceImpl implements CatalogService {
                 """, required(genre.name(), 80), genre.name_km() == null, translated(genre.name_km(), 80),
                 genre.image() == null, media.asset(genre.image(), "genres"), id);
         media.queueReplaced(old, saved, "image");
-        return saved;
+        return mapper.genre(saved);
     }
 
     @Transactional
@@ -140,32 +147,32 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
-    public List<Map<String, Object>> adminAds() {
-        return db.queryForList("SELECT * FROM ads ORDER BY id");
+    public PaginationResponse<AdResponse> searchAds(AdFilter filter) {
+        return pagination.toPaginationResponse(repository.searchAds(filter));
     }
 
     @Override
-    public Map<String, Boolean> settings() {
-        return Map.of("enabled", Boolean.parseBoolean(db.queryForObject("SELECT value FROM settings WHERE key='ads.enabled'", String.class)));
+    public AdsSettingsResponse settings() {
+        return new AdsSettingsResponse(Boolean.parseBoolean(db.queryForObject("SELECT value FROM settings WHERE key='ads.enabled'", String.class)));
     }
 
     @Override
-    public Map<String, Boolean> updateSettings(Map<String, Boolean> settings) {
-        boolean enabled = Boolean.TRUE.equals(settings.get("enabled"));
+    public AdsSettingsResponse updateSettings(AdsSettingsRequest settings) {
+        boolean enabled = Boolean.TRUE.equals(settings.enabled());
         db.update("UPDATE settings SET value=? WHERE key='ads.enabled'", Boolean.toString(enabled));
-        return Map.of("enabled", enabled);
+        return new AdsSettingsResponse(enabled);
     }
 
     @Transactional
     @Override
-    public Map<String, Object> createAd(Ad ad) {
-        return saveAd(null, ad);
+    public AdResponse createAd(Ad ad) {
+        return mapper.ad(saveAd(null, ad));
     }
 
     @Transactional
     @Override
-    public Map<String, Object> updateAd(long id, Ad ad) {
-        return saveAd(id, ad);
+    public AdResponse updateAd(long id, Ad ad) {
+        return mapper.ad(saveAd(id, ad));
     }
 
     private Map<String, Object> saveAd(Long id, Ad ad) {

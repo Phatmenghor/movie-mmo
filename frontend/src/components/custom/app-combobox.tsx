@@ -2,6 +2,8 @@
  * pass `onSearchChange` and the list is whatever the API returned for the typed text (nothing is filtered in the browser). */
 "use client";
 
+import { AppInput } from "@/components/custom/app-input";
+import { AppButton } from "@/components/custom/app-button";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -115,7 +117,7 @@ export function AppCombobox({
   return (
     <Popover open={isOpen} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
+        <AppButton variant="plain"
           id={id}
           type="button"
           role="combobox"
@@ -133,7 +135,7 @@ export function AppCombobox({
                   ariaInvalid && "border-destructive focus:ring-destructive/30",
                 )
               : cn(
-                  "flex h-11 w-full items-center gap-2.5 rounded-full bg-card px-4 text-left text-sm ring-1 ring-border/70 transition",
+                  "flex w-full items-center gap-2.5 rounded-full bg-card px-4 text-left text-sm ring-1 ring-border/70 transition",
                   "hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50",
                   isOpen && "ring-2 ring-primary",
                 ),
@@ -177,7 +179,7 @@ export function AppCombobox({
               aria-hidden="true"
             />
           )}
-        </button>
+        </AppButton>
       </PopoverTrigger>
 
       <PopoverContent
@@ -196,7 +198,7 @@ export function AppCombobox({
             )}
             aria-hidden="true"
           />
-          <input
+          <AppInput
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -205,7 +207,7 @@ export function AppCombobox({
             className={cn(
               "w-full outline-none placeholder:text-muted-foreground",
               isField
-                ? "h-9 rounded-xl bg-muted/60 pl-8 pr-8 text-xs focus:bg-muted"
+                ? "rounded-xl bg-muted/60 pl-8 pr-8 text-xs focus:bg-muted"
                 : "h-10 rounded-full bg-muted/70 pl-9 pr-9 text-sm focus:bg-muted",
             )}
           />
@@ -216,7 +218,7 @@ export function AppCombobox({
 
         <div role="listbox" className={cn("max-h-64 space-y-0.5 overflow-y-auto", isField ? "mt-1.5 pr-0.5" : "mt-2")}>
           {clearLabel && !query && (
-            <button
+            <AppButton variant="plain"
               type="button"
               onClick={() => pick("")}
               className={cn(
@@ -227,7 +229,7 @@ export function AppCombobox({
             >
               <span className="flex-1 truncate">{clearLabel}</span>
               {!value && <Check className="h-4 w-4 shrink-0" />}
-            </button>
+            </AppButton>
           )}
           {visible.length === 0 && !loading ? (
             <p className={cn("py-6 text-center text-muted-foreground", isField ? "text-xs" : "text-sm")}>{emptyText}</p>
@@ -235,7 +237,7 @@ export function AppCombobox({
             visible.map((o) => {
               const active = o.value.toLowerCase() === normValue;
               return (
-                <button
+                <AppButton variant="plain"
                   key={o.value}
                   type="button"
                   role="option"
@@ -259,7 +261,7 @@ export function AppCombobox({
                     {o.hint && <span className="font-mono text-xs tabular-nums text-muted-foreground">{o.hint}</span>}
                     {active && <Check className={cn("shrink-0 text-primary", isField ? "h-3.5 w-3.5" : "h-4 w-4")} aria-hidden="true" />}
                   </div>
-                </button>
+                </AppButton>
               );
             })
           )}

@@ -1,11 +1,7 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useId } from "react";
+import { AppSelect } from "@/components/custom/app-select";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 export interface SelectOption {
   value: string | undefined;
@@ -36,39 +32,19 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   label = "Select option",
   required = false,
 }) => {
-  const sizeClasses = {
-    sm: "h-10 text-sm",
-    md: "h-10 text-sm",
-    lg: "h-10 text-base",
-  };
-
+  const id = useId();
   return (
     <div className="w-full min-w-0 space-y-1">
       {label && (
-        <Label className="text-xs font-medium text-muted-foreground">
+        <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
           {label}
           {required && <span className="text-destructive ml-1">*</span>}
         </Label>
       )}
-      <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-        <SelectTrigger
-          className={`w-full min-w-0 ${sizeClasses[size]} ${className}`}
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value == undefined ? "All" : option.value}
-              disabled={option.disabled}
-              className={sizeClasses[size]}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <AppSelect id={id} value={value} onValueChange={onValueChange} disabled={disabled}
+        placeholder={placeholder} size={size === "sm" ? "sm" : "md"}
+        className={cn("w-full min-w-0 max-w-none", className)}
+        options={options.map(option => ({ ...option, value: option.value ?? "All" }))} />
     </div>
   );
 };

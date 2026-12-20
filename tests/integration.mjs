@@ -42,7 +42,12 @@ async function request(url, code, { method = 'GET', headers = {}, body, admin = 
   return response;
 }
 
-async function json(url, code, options) { return (await request(url, code, options)).json(); }
+async function json(url, code, options) {
+  const result = await (await request(url, code, options)).json();
+  if (!new URL(url).pathname.startsWith('/api/v1/')) return result;
+  assert.ok(Object.hasOwn(result, 'data'), 'versioned API must return an envelope');
+  return result.data;
+}
 async function stage(name, run) {
   await run();
   stages.push(name);
@@ -70,6 +75,7 @@ async function main() {
     assert.doesNotMatch(compose('logs', '--no-color'), /APPLICATION FAILED TO START|UnhandledPromiseRejection|FATAL:|Error starting ApplicationContext|Connection refused/i);
     await request(media + '/health', 200);
     await request(backend + '/actuator/health', 200);
+    await request(backend + '/api/movies/home', [401, 403, 404]);
   });
 
   await stage('2. PostgreSQL migrations, legacy archive and seed data', async () => {
@@ -95,20 +101,20 @@ async function main() {
     accessExpiresAt = Date.now() + response.expiresIn * 1000;
     for (const name of ['movies', 'ads', 'users', 'genres']) {
       for (const method of ['POST', 'PUT', 'DELETE']) {
-        await request(backend + '/api/admin/' + name + (method === 'POST' ? '' : '/1'), [401, 403], { method });
+        await request(backend + '/api/v1/admin/' + name + (method === 'POST' ? '' : '/1'), [401, 403], { method });
       }
     }
     await request(media + '/uploads', 401, { method: 'POST' });
     const email = 'editor-' + suffix + '@movie.local';
     const password = 'integration-' + suffix;
-    const user = await json(backend + '/api/admin/users', 201, { method: 'POST', admin: true, body: { email, password, role: 'EDITOR', enabled: true } });
-    cleanup.push(() => request(backend + '/api/admin/users/' + user.id, [204, 404], { method: 'DELETE', admin: true }));
-    const editor = await json(backend + '/api/auth/login', 200, { method: 'POST', body: { email, password } });
-    const headers = { Authorization: 'Bearer ' + editor.token };
-    await request(backend + '/api/admin/movies', 200, { headers });
-    await request(backend + '/api/admin/users', 403, { headers });
-    await request(backend + '/api/admin/users/' + user.id, 200, { method: 'PUT', admin: true, body: { email, role: 'EDITOR', enabled: false } });
-    await request(backend + '/api/admin/movies', 401, { headers });
+    const user = await json(backend + '/api/v1/admin/users', 201, { method: 'POST', admin: true, body: { email, password, role: 'EDITOR', displayName: 'Integration editor' } });
+    cleanup.push(() => request(backend + '/api/v1/admin/users/' + user.id, [200, 404], { method: 'DELETE', admin: true }));
+    const editor = await json(backend + '/api/v1/auth/login', 200, { method: 'POST', headers: { 'X-Requested-With': 'ShadowMovies' }, body: { email, password } });
+    const headers = { Authorization: 'Bearer ' + editor.accessToken };
+    await request(backend + '/api/v1/admin/movies/all', 200, { method: 'POST', headers, body: {} });
+    await request(backend + '/api/v1/admin/users/all', 403, { method: 'POST', headers, body: {} });
+    await request(backend + '/api/v1/admin/users/' + user.id, 200, { method: 'PUT', admin: true, body: { status: 'INACTIVE' } });
+    await request(backend + '/api/v1/admin/movies/all', 401, { method: 'POST', headers, body: {} });
   });
 
   const upload = async (name, category, via = media, headers = {}) => {
@@ -154,7 +160,7 @@ async function main() {
     await request(media + '/media/videos/00000000-0000-4000-8000-000000000000.mp4', 404);
     await request(front + '/media/images/posters/..%2f..%2fmetadata', [400, 404]);
     await request(media + '/internal/metrics', 403);
-    const metrics = await json(front + '/api/admin/storage', 200, { admin: true });
+    const metrics = await json(front + '/api/v1/admin/storage', 200, { admin: true });
     assert.equal(metrics.metrics.encoding, 'base64');
     assert.ok(metrics.metrics.totalImages >= 5);
   });
@@ -163,34 +169,45 @@ async function main() {
   let providers;
   const originalOrigins = [];
   await stage('5. Providers, sources, validation, SSRF guards, ordering and publication', async () => {
-    providers = await json(backend + '/api/admin/providers', 200, { admin: true });
+    providers = await json(backend + '/api/v1/admin/providers', 200, { admin: true });
     assert.deepEqual(providers.map(p => p.provider_code), ['DAILYMOTION', 'RUMBLE', 'PEERTUBE']);
     assert.ok(JSON.stringify(providers).indexOf('secret') === -1, 'no secrets in provider responses');
     const byCode = Object.fromEntries(providers.map(p => [p.provider_code, p]));
     originalOrigins.push(...(byCode.PEERTUBE.allowed_origins || []));
-    cleanup.push(() => request(backend + '/api/admin/providers/' + byCode.PEERTUBE.id, 200, { method: 'PUT', admin: true, body: { allowed_origins: originalOrigins } }));
+    cleanup.push(() => request(backend + '/api/v1/admin/providers/' + byCode.PEERTUBE.id, 200, { method: 'PUT', admin: true, body: { allowed_origins: originalOrigins } }));
     const origin = 'https://peertube.verify-' + suffix + '.example.org';
     for (const bad of ['http://peertube.example.org', 'https://127.0.0.1', 'https://localhost', 'https://10.0.0.1', 'https://intranet.local', 'https://u:p@peertube.example.org']) {
-      await request(backend + '/api/admin/providers/' + byCode.PEERTUBE.id, 400, { method: 'PUT', admin: true, body: { allowed_origins: [bad] } });
+      await request(backend + '/api/v1/admin/providers/' + byCode.PEERTUBE.id, 400, { method: 'PUT', admin: true, body: { allowed_origins: [bad] } });
     }
-    await request(backend + '/api/admin/providers/' + byCode.DAILYMOTION.id, 400, { method: 'PUT', admin: true, body: { allowed_origins: [origin] } });
-    await request(backend + '/api/admin/providers/' + byCode.PEERTUBE.id, 200, { method: 'PUT', admin: true, body: { allowed_origins: [...originalOrigins, origin] } });
-    await request(backend + '/api/admin/providers/' + byCode.RUMBLE.id, 400, { method: 'PUT', admin: true, body: { priority: 0 } });
+    await request(backend + '/api/v1/admin/providers/' + byCode.DAILYMOTION.id, 400, { method: 'PUT', admin: true, body: { allowed_origins: [origin] } });
+    await request(backend + '/api/v1/admin/providers/' + byCode.PEERTUBE.id, 200, { method: 'PUT', admin: true, body: { allowed_origins: [...originalOrigins, origin] } });
+    await request(backend + '/api/v1/admin/providers/' + byCode.RUMBLE.id, 400, { method: 'PUT', admin: true, body: { priority: 0 } });
 
     const payload = { title: 'Verify movie ' + suffix, title_km: 'ភាពយន្តសាកល្បង ' + suffix, synopsis_km: 'មាតិកាភាពយន្តសម្រាប់ផ្ទៀងផ្ទាត់។', synopsis: 'A temporary integration test movie.', release_year: 2026, rating: 9.1,
       genre_id: null, featured: true, trending: true, published: false, poster, backdrop: banner, thumbnail };
-    await request(backend + '/api/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, published: true } });
-    await request(backend + '/api/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, poster: '/media/images/banners/' + poster.split('/').pop() } });
-    await request(backend + '/api/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, poster: '/media/images/posters/00000000-0000-4000-8000-000000000000' } });
-    await request(backend + '/api/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, poster: '/etc/passwd' } });
-    movie = await json(backend + '/api/admin/movies', 201, { method: 'POST', admin: true, body: payload });
-    cleanup.push(() => request(backend + '/api/admin/movies/' + movie.id, [204, 404], { method: 'DELETE', admin: true }));
+    await request(backend + '/api/v1/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, published: true } });
+    await request(backend + '/api/v1/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, poster: '/media/images/banners/' + poster.split('/').pop() } });
+    await request(backend + '/api/v1/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, poster: '/media/images/posters/00000000-0000-4000-8000-000000000000' } });
+    await request(backend + '/api/v1/admin/movies', 400, { method: 'POST', admin: true, body: { ...payload, poster: '/etc/passwd' } });
+    movie = await json(backend + '/api/v1/admin/movies', 201, { method: 'POST', admin: true, body: payload });
+    cleanup.push(() => request(backend + '/api/v1/admin/movies/' + movie.id, [200, 404], { method: 'DELETE', admin: true }));
     assert.equal(movie.thumbnail, thumbnail);
     assert.equal(sql("SELECT count(*) FROM media_assets WHERE decoded_bytes > 0 AND path IN (SELECT unnest(ARRAY[poster,backdrop,thumbnail]) FROM movies WHERE id=" + movie.id + ")"), '3');
-    await request(backend + '/api/movies/' + movie.id, 404);
-    await request(backend + '/api/admin/movies/' + movie.id, 400, { method: 'PUT', admin: true, body: { ...payload, published: true } });
+    const movieList = backend + '/api/v1/admin/movies/all';
+    const first = await json(movieList, 200, { method: 'POST', admin: true, body: { search: payload.title, status: 'DRAFT', pageNo: 1, pageSize: 1, sortBy: 'title', sortDirection: 'ASC' } });
+    assert.equal(first.pageNo, 1);
+    assert.equal(first.pageSize, 1);
+    assert.deepEqual(first.content.map(item => item.id), [movie.id]);
+    const filtered = await json(movieList, 200, { method: 'POST', admin: true, body: { search: payload.title, status: 'PUBLISHED' } });
+    assert.equal(filtered.totalElements, 0);
+    const invalidPaging = await json(movieList, 400, { method: 'POST', admin: true, body: { pageNo: 0 } });
+    assert.equal(invalidPaging.errorCode, 'VALIDATION_FAILED');
+    const audit = await json(backend + '/api/v1/admin/audit-logs/all', 200, { method: 'POST', admin: true, body: { pageSize: 100 } });
+    assert.ok(audit.content.some(entry => entry.action === 'CREATE' && entry.entityType === 'MOVIE'));
+    await request(backend + '/api/v1/movies/' + movie.id, 404);
+    await request(backend + '/api/v1/admin/movies/' + movie.id, 400, { method: 'PUT', admin: true, body: { ...payload, published: true } });
 
-    const base = backend + '/api/admin/movies/' + movie.id + '/sources';
+    const base = backend + '/api/v1/admin/movies/' + movie.id + '/sources';
     const dm = await json(base, 201, { method: 'POST', admin: true, body: { provider: 'DAILYMOTION', url: 'https://www.dailymotion.com/video/x8abcde_title' } });
     assert.equal(dm.embed_url, 'https://www.dailymotion.com/embed/video/x8abcde');
     assert.equal(dm.priority, 1);
@@ -207,58 +224,58 @@ async function main() {
       { provider: 'PEERTUBE', url: 'https://169.254.169.254/w/' + uuid }, { provider: 'DAILYMOTION', url: 'x9zzzzz', priority: 0 }]) {
       await request(base, 400, { method: 'POST', admin: true, body: { ...body, url: body.url } });
     }
-    const checked = await json(backend + '/api/admin/sources/validate', 200, { method: 'POST', admin: true, body: { provider: 'RUMBLE', url: 'v5abc12' } });
+    const checked = await json(backend + '/api/v1/admin/sources/validate', 200, { method: 'POST', admin: true, body: { provider: 'RUMBLE', url: 'v5abc12' } });
     assert.equal(checked.embed_url, 'https://rumble.com/embed/v5abc12/');
-    await request(backend + '/api/admin/sources/validate', 400, { method: 'POST', admin: true, body: { provider: 'VIMEO', url: 'x' } });
+    await request(backend + '/api/v1/admin/sources/validate', 400, { method: 'POST', admin: true, body: { provider: 'VIMEO', url: 'x' } });
 
     const resetHealth = () => sql("UPDATE video_provider_health SET health_status='UNKNOWN', failure_count=0");
     resetHealth();
     cleanup.push(async () => resetHealth());
-    await request(backend + '/api/admin/movies/' + movie.id, 200, { method: 'PUT', admin: true, body: { ...payload, published: true } });
-    let publicSources = await json(front + '/api/movies/' + movie.id + '/sources', 200);
+    await request(backend + '/api/v1/admin/movies/' + movie.id, 200, { method: 'PUT', admin: true, body: { ...payload, published: true } });
+    let publicSources = await json(front + '/api/v1/movies/' + movie.id + '/sources', 200);
     assert.deepEqual(publicSources.sources.map(s => s.provider), ['DAILYMOTION', 'RUMBLE', 'PEERTUBE']);
     assert.ok(publicSources.config.readinessTimeoutMs >= 2000);
     await request(base + '/' + peer.id, 200, { method: 'PUT', admin: true, body: { priority: 1 } });
     await request(base + '/' + dm.id, 200, { method: 'PUT', admin: true, body: { enabled: false } });
     resetHealth();
-    publicSources = await json(front + '/api/movies/' + movie.id + '/sources', 200);
+    publicSources = await json(front + '/api/v1/movies/' + movie.id + '/sources', 200);
     assert.deepEqual(publicSources.sources.map(s => s.provider), ['PEERTUBE', 'RUMBLE']);
     assert.equal(publicSources.sources[0].display_name, 'Backup');
     await request(base + '/' + dm.id, 200, { method: 'PUT', admin: true, body: { enabled: true, priority: 1 } });
     sql("UPDATE video_provider_health SET health_status='DOWN', failure_count=3 WHERE provider_id=" + byCode.DAILYMOTION.id);
-    assert.equal((await json(front + '/api/movies/' + movie.id + '/sources', 200)).sources.at(-1).provider, 'DAILYMOTION', 'a provider that is DOWN is tried last');
+    assert.equal((await json(front + '/api/v1/movies/' + movie.id + '/sources', 200)).sources.at(-1).provider, 'DAILYMOTION', 'a provider that is DOWN is tried last');
     resetHealth();
     await request(base + '/' + peer.id, 200, { method: 'PUT', admin: true, body: { priority: 3 } });
-    await request(backend + '/api/admin/providers/' + byCode.RUMBLE.id, 200, { method: 'PUT', admin: true, body: { enabled: false } });
-    assert.deepEqual((await json(front + '/api/movies/' + movie.id + '/sources', 200)).sources.map(s => s.provider), ['DAILYMOTION', 'PEERTUBE']);
-    await request(backend + '/api/admin/providers/' + byCode.RUMBLE.id, 200, { method: 'PUT', admin: true, body: { enabled: true } });
+    await request(backend + '/api/v1/admin/providers/' + byCode.RUMBLE.id, 200, { method: 'PUT', admin: true, body: { enabled: false } });
+    assert.deepEqual((await json(front + '/api/v1/movies/' + movie.id + '/sources', 200)).sources.map(s => s.provider), ['DAILYMOTION', 'PEERTUBE']);
+    await request(backend + '/api/v1/admin/providers/' + byCode.RUMBLE.id, 200, { method: 'PUT', admin: true, body: { enabled: true } });
     // playback events
-    const event = body => request(front + '/api/playback/events', body.expect, { method: 'POST', body: body.value });
-    await event({ expect: 204, value: { movie_id: movie.id, source_id: dm.id, event_type: 'ready' } });
-    await event({ expect: 204, value: { movie_id: movie.id, source_id: dm.id, event_type: 'error', error_code: 'init_timeout' } });
+    const event = body => request(front + '/api/v1/playback/events', body.expect, { method: 'POST', body: body.value });
+    await event({ expect: 200, value: { movie_id: movie.id, source_id: dm.id, event_type: 'ready' } });
+    await event({ expect: 200, value: { movie_id: movie.id, source_id: dm.id, event_type: 'error', error_code: 'init_timeout' } });
     await event({ expect: 400, value: { movie_id: movie.id, event_type: 'nonsense' } });
     await event({ expect: 400, value: { movie_id: movie.id, event_type: 'error', error_code: 'invalid code with spaces' } });
     await event({ expect: 404, value: { movie_id: 999999999, event_type: 'ready' } });
     assert.equal(sql('SELECT count(*) FROM video_playback_events WHERE movie_id=' + movie.id), '2');
     assert.notEqual(sql('SELECT last_success_at FROM movie_video_sources WHERE id=' + dm.id), '');
     // role enforcement on providers and health
-    const tested = await json(backend + '/api/admin/providers/' + byCode.DAILYMOTION.id + '/test', 200, { method: 'POST', admin: true });
+    const tested = await json(backend + '/api/v1/admin/providers/' + byCode.DAILYMOTION.id + '/test', 200, { method: 'POST', admin: true });
     assert.equal(typeof tested.ok, 'boolean');
-    const health = await json(backend + '/api/admin/providers/health', 200, { admin: true });
+    const health = await json(backend + '/api/v1/admin/providers/health', 200, { admin: true });
     assert.equal(health.length, 3);
     // public list API never carries image bytes
-    const listing = await request(front + '/api/movies/home', 200);
+    const listing = await request(front + '/api/v1/movies/home', 200);
     const text = await listing.text();
     assert.ok(text.length < 20000 && !/base64,|data:image/i.test(text), 'movie APIs must contain URLs only');
-    const detail = await json(front + '/api/movies/' + movie.id, 200);
+    const detail = await json(front + '/api/v1/movies/' + movie.id, 200);
     assert.equal(detail.poster, poster);
     assert.equal(detail.source_count, 3);
     assert.ok(!('youtube' in detail) && !('local_video' in detail));
-    assert.deepEqual((await json(backend + '/api/movies?' + new URLSearchParams({ q: payload.title, sort: 'rating' }), 200)).map(({ id }) => id), [movie.id]);
+    assert.deepEqual((await json(backend + '/api/v1/movies?' + new URLSearchParams({ q: payload.title, sort: 'rating' }), 200)).map(({ id }) => id), [movie.id]);
   });
 
   await stage('6. Public ad controls, three placements, impressions and clicks', async () => {
-    const settingsUrl = backend + '/api/admin/ads/settings';
+    const settingsUrl = backend + '/api/v1/admin/ads/settings';
     const original = await json(settingsUrl, 200, { admin: true });
     cleanup.push(() => request(settingsUrl, 200, { method: 'PUT', admin: true, body: original }));
     await request(settingsUrl, 200, { method: 'PUT', admin: true, body: { enabled: true } });
@@ -266,23 +283,23 @@ async function main() {
     for (const placement of ['header', 'sidebar', 'inline']) {
       const body = { title: 'Verify ' + placement, slot_id: 'verify-' + suffix + '-' + placement,
         placement, target_url: 'https://example.com/', banner: placement === 'inline' ? shared : adImage, enabled: true };
-      const ad = await json(backend + '/api/admin/ads', 201, { method: 'POST', admin: true, body });
-      cleanup.push(() => request(backend + '/api/admin/ads/' + ad.id, [204, 404], { method: 'DELETE', admin: true }));
-      await request(backend + '/api/admin/ads/' + ad.id, 200, { method: 'PUT', admin: true, body: { ...body, title: body.title + ' edited' } });
-      for (const event of ['impression', 'click']) await request(front + '/api/ads/' + ad.id + '/' + event, 204, { method: 'POST' });
+      const ad = await json(backend + '/api/v1/admin/ads', 201, { method: 'POST', admin: true, body });
+      cleanup.push(() => request(backend + '/api/v1/admin/ads/' + ad.id, [200, 404], { method: 'DELETE', admin: true }));
+      await request(backend + '/api/v1/admin/ads/' + ad.id, 200, { method: 'PUT', admin: true, body: { ...body, title: body.title + ' edited' } });
+      for (const event of ['impression', 'click']) await request(front + '/api/v1/ads/' + ad.id + '/' + event, 200, { method: 'POST' });
       ads.push(ad);
     }
-    await request(backend + '/api/admin/ads', 400, { method: 'POST', admin: true, body: { title: 'x', slot_id: 'x', placement: 'header', banner: poster, enabled: false } });
-    const publicAds = await json(front + '/api/ads', 200);
+    await request(backend + '/api/v1/admin/ads', 400, { method: 'POST', admin: true, body: { title: 'x', slot_id: 'x', placement: 'header', banner: poster, enabled: false } });
+    const publicAds = await json(front + '/api/v1/ads', 200);
     for (const ad of ads) assert.ok(publicAds.some(item => item.id === ad.id && item.placement === ad.placement));
-    const adminAds = await json(backend + '/api/admin/ads', 200, { admin: true });
+    const { content: adminAds } = await json(backend + '/api/v1/admin/ads/all', 200, { method: 'POST', admin: true, body: {} });
     for (const ad of ads) {
       const tracked = adminAds.find(item => item.id === ad.id);
       assert.equal(tracked.impressions, 1);
       assert.equal(tracked.clicks, 1);
     }
     await request(settingsUrl, 200, { method: 'PUT', admin: true, body: { enabled: false } });
-    assert.deepEqual(await json(front + '/api/ads', 200), []);
+    assert.deepEqual(await json(front + '/api/v1/ads', 200), []);
     await request(settingsUrl, 200, { method: 'PUT', admin: true, body: { enabled: true } });
   });
 
@@ -309,14 +326,14 @@ async function main() {
       const { verifyBrowser } = await import('./browser.mjs');
       await verifyBrowser({ front, movie, fixture, email: process.env.APP_ADMIN_EMAIL, password: process.env.APP_ADMIN_PASSWORD });
     }
-    await request(backend + '/api/admin/movies/' + movie.id, 204, { method: 'DELETE', admin: true });
+    await request(backend + '/api/v1/admin/movies/' + movie.id, 200, { method: 'DELETE', admin: true });
     assert.equal((await fetch(media + shared)).status, 200, 'Image shared with an ad must survive movie deletion');
     await waitUntil(async () => ['posters', 'banners', 'thumbnails'].every((_, i) => true) && (await fetch(media + poster, { method: 'HEAD' })).status === 404
       && (await fetch(media + banner, { method: 'HEAD' })).status === 404 && (await fetch(media + thumbnail, { method: 'HEAD' })).status === 404, 'Deleted images remained available');
     assert.equal(sql('SELECT count(*) FROM movie_video_sources WHERE movie_id=' + movie.id), '0', 'sources cascade with the movie');
-    const active = await json(front + '/api/ads', 200);
+    const active = await json(front + '/api/v1/ads', 200);
     for (const ad of active.filter(ad => ad.slot_id.startsWith('verify-' + suffix + '-'))) {
-      await request(backend + '/api/admin/ads/' + ad.id, 204, { method: 'DELETE', admin: true });
+      await request(backend + '/api/v1/admin/ads/' + ad.id, 200, { method: 'DELETE', admin: true });
     }
     await waitUntil(async () => (await fetch(media + shared, { method: 'HEAD' })).status === 404 && (await fetch(media + adImage, { method: 'HEAD' })).status === 404, 'Unreferenced ad images remained');
   });

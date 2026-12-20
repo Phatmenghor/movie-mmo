@@ -2,6 +2,8 @@ import { getT } from "@/i18n/server";
 import { localizedMetadata } from "@/i18n/metadata";
 import { genreText } from "@/lib/localized-catalog";
 import Link from 'next/link';
+import { AppButton } from '@/components/custom/app-button';
+import { BrowseFilters } from '@/components/browse-filters';
 import { get, type Ad, type Genre, type Movie } from '@/catalog';
 import { MovieGrid } from '@/components/movie-ui';
 import { AdSlot } from '@/components/ad-slot';
@@ -17,19 +19,20 @@ export default async function Browse({ searchParams }: { searchParams: Promise<R
   const page = typeof search.page === 'string' && /^\d{1,5}$/.test(search.page) ? Number(search.page) : 0;
   params.set('page', String(page));
   const [movies, genres, ads] = await Promise.all([get<Movie[]>('/movies?' + params), get<Genre[]>('/genres'), get<Ad[]>('/ads')]);
+  const hasNext = movies.length === 24 && page < 99999;
   const sidebar = ads.find(ad => ad.placement === 'sidebar');
   const pageLink = (value: number) => '/movies?' + new URLSearchParams({ ...Object.fromEntries(params), page: String(value) });
   return <>
     <AdSlot ad={ads.find(ad => ad.placement === 'header')} />
     <h1>{t("home.browse")}</h1>
-    <form data-route-progress id="search" className="filters" action="/movies">
-      <label>{t("common.search")}<input type="search" name="q" maxLength={200} placeholder={t("search.byTitle")} defaultValue={params.get('q') || ''} /></label>
-      <label>{t("genres.entity")}<select name="genre" defaultValue={params.get('genre') || ''}><option value="">{t("genres.all")}</option>{genres.map(genre => <option key={genre.id} value={genre.id}>{genreText(genre, locale)}</option>)}</select></label>
-      <label>{t("search.sort")}<select name="sort" defaultValue={params.get('sort') || 'latest'}><option value="latest">{t("search.latest")}</option><option value="rating">{t("home.top")}</option><option value="trending">{t("movies.trending")}</option></select></label>
-      <button className="btn primary">{t("search.apply")}</button>
-    </form>
+    {params.get('q') && <p className="browse-query">{t("search.resultsFor", { query: params.get('q') ?? '' })}</p>}
+    <BrowseFilters query={params.get('q') ?? ''} genre={params.get('genre') ?? 'all'} sort={params.get('sort') ?? 'latest'}
+      genres={genres.map(genre => ({ value: String(genre.id), label: genreText(genre, locale) }))} />
     <div className={sidebar ? 'with-sidebar' : ''}><MovieGrid movies={movies} /><AdSlot ad={sidebar} /></div>
-    <nav className="actions pagination" aria-label={t("pagination.pages")}>{page > 0 && <Link className="btn" href={pageLink(page - 1)}>{t("pagination.previous")}</Link>}{movies.length === 24 && page < 99999 && <Link className="btn" href={pageLink(page + 1)}>{t("pagination.next")}</Link>}</nav>
+    {(page > 0 || hasNext) && <nav className="actions pagination" aria-label={t("pagination.pages")}>
+      {page > 0 && <AppButton asChild variant="outline"><Link href={pageLink(page - 1)}>{t("pagination.previous")}</Link></AppButton>}
+      {hasNext && <AppButton asChild variant="outline"><Link href={pageLink(page + 1)}>{t("pagination.next")}</Link></AppButton>}
+    </nav>}
     <AdSlot ad={ads.find(ad => ad.placement === 'inline')} />
   </>;
 }

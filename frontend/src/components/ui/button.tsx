@@ -1,3 +1,4 @@
+import { CONTROL_HEIGHT } from "@/components/ui/control-size";
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -6,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-45 data-[loading=true]:opacity-90 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  [CONTROL_HEIGHT, "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent text-sm font-semibold tracking-[-0.01em] transition-all duration-150 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-45 data-[loading=true]:opacity-90 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"],
   {
     variants: {
       variant: {
@@ -20,14 +21,15 @@ const buttonVariants = cva(
           "bg-secondary/85 text-foreground hover:bg-secondary",
         soft:
           "bg-primary/12 text-primary hover:bg-primary/20 dark:bg-primary/20 dark:hover:bg-primary/30",
+        plain: "border-0 rounded-none p-0 font-[inherit]",
         ghost: "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 text-sm",
-        sm: "h-8 px-3 text-xs rounded-lg [&_svg]:size-3.5",
-        lg: "h-10 px-5 text-sm",
-        icon: "h-9 w-9",
+        default: "px-4 text-sm",
+        sm: "px-3 text-xs rounded-lg [&_svg]:size-3.5",
+        lg: "px-5 text-sm",
+        icon: "w-10",
       },
     },
     defaultVariants: {
@@ -50,7 +52,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (asChild) {
       return (
         <Slot
-          className={cn(buttonVariants({ variant, size, className }))}
+          className={cn(buttonVariants({ variant, size }), variant === "plain" && "px-0", className)}
           ref={ref}
           {...props}
         >
@@ -61,7 +63,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <button
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size }), variant === "plain" && "px-0", className)}
         ref={ref}
         disabled={Boolean(disabled || loading)}
         aria-busy={loading || undefined}

@@ -1,9 +1,9 @@
 /* Dynamic data table with optional toolbar header, sortable columns, scroll controls, and pagination. */
 "use client";
 
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { AppButton } from "@/components/custom";
+import { AppButton, AppSelect } from "@/components/custom";
 import { cn } from "@/lib/utils";
 import { Eye } from "lucide-react";
 import { ActionButton } from "@/components/button/action-button";
@@ -114,6 +114,7 @@ export function DataTableWithPagination<T = any>({
   // every page change brings the reader back to the top of the page
   const goToPage = (p: number) => { onPageChange(p); scrollPageToTop(); };
   const { t } = useOptionalI18n();
+  const pageSizeId = useId();
   const total = totalElements ?? tableData.length;
   const showPageSize = !!onPageSizeChange && total >= PAGE_SIZE_MIN_TOTAL;
   const sizeChoices = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
@@ -171,9 +172,9 @@ export function DataTableWithPagination<T = any>({
   };
 
   const sizeClasses = {
-    sm: { button: "h-8 px-3 text-xs", icon: "h-3 w-3", pageButton: "h-8 min-w-8 text-xs" },
-    md: { button: "h-9 px-4 text-sm", icon: "h-4 w-4", pageButton: "h-9 min-w-9 text-sm" },
-    lg: { button: "h-10 px-5 text-base", icon: "h-5 w-5", pageButton: "h-10 min-w-10 text-base" },
+    sm: { button: "px-3 text-xs", icon: "h-3 w-3", pageButton: "min-w-10 text-xs" },
+    md: { button: "px-4 text-sm", icon: "h-4 w-4", pageButton: "min-w-10 text-sm" },
+    lg: { button: "px-5 text-base", icon: "h-5 w-5", pageButton: "min-w-10 text-base" },
   };
   const classes = sizeClasses[paginationSize];
 
@@ -221,7 +222,7 @@ export function DataTableWithPagination<T = any>({
         }}
       >
         {sortable ? (
-          <button
+          <AppButton variant="plain"
             type="button"
             onClick={() => onSortChange(sortField)}
             className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground transition-colors hover:text-foreground"
@@ -236,7 +237,7 @@ export function DataTableWithPagination<T = any>({
             ) : (
               <ArrowUpDown className="h-3 w-3 opacity-50" />
             )}
-          </button>
+          </AppButton>
         ) : (
           column.label
         )}
@@ -300,7 +301,7 @@ export function DataTableWithPagination<T = any>({
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="h-7 w-7 rounded-lg"
+                    className="rounded-lg"
                     disabled={!canScrollLeft}
                     onClick={() => scrollByAmount(-240)}
                     aria-label="Scroll table left"
@@ -311,7 +312,7 @@ export function DataTableWithPagination<T = any>({
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="h-7 w-7 rounded-lg"
+                    className="rounded-lg"
                     disabled={!canScrollRight}
                     onClick={() => scrollByAmount(240)}
                     aria-label="Scroll table right"
@@ -399,20 +400,18 @@ export function DataTableWithPagination<T = any>({
         <div className="flex min-w-0 flex-col items-center justify-between gap-3 px-1 sm:flex-row">
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:justify-start">
             {showPageSize && (
-              <label className="flex items-center gap-2">
-                <span>{t("table.rowsPerPage")}</span>
-                <select
+              <div className="flex items-center gap-2">
+                <label htmlFor={pageSizeId}>{t("table.rowsPerPage")}</label>
+                <AppSelect
+                  id={pageSizeId}
                   data-testid="page-size-select"
-                  aria-label={t("table.rowsPerPage")}
-                  value={pageSize}
-                  onChange={(e) => onPageSizeChange?.(Number(e.target.value))}
-                  className="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring"
-                >
-                  {sizeChoices.map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
+                  size="sm"
+                  className="min-w-14"
+                  value={String(pageSize)}
+                  options={sizeChoices.map((size) => ({ value: String(size), label: String(size) }))}
+                  onValueChange={(value) => onPageSizeChange?.(Number(value))}
+                />
+              </div>
             )}
             {total > 0 && (
               <span data-testid="showing-range">{t("table.showing", { from: firstRow, to: lastRow, total })}</span>

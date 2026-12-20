@@ -1,11 +1,14 @@
 package com.movie.features.video.controller;
 
+import com.movie.features.video.dto.VideoDtos.UploadRequest;
 import com.movie.features.video.dto.VideoDtos.UploadedVideo;
 import com.movie.features.video.service.ProviderUploadService;
+import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/admin/movies/{id}/sources/upload")
@@ -15,9 +18,9 @@ public class VideoUploadController {
 
     @PostMapping(consumes = "multipart/form-data")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<UploadedVideo> upload(@PathVariable long id, @RequestParam String provider, @RequestParam String title,
-            @RequestParam(defaultValue = "false") boolean publicAccess, @RequestParam(defaultValue = "false") boolean forKids,
-            @RequestPart MultipartFile file) {
-        return ApiResponse.success("Video submitted to the provider", uploads.upload(id, provider, title, publicAccess, forKids, file));
+    @PreAuthorize("hasAuthority('VIDEO_SOURCE_CREATE')")
+    @Audited(action = "UPLOAD", entityType = "VIDEO_SOURCE")
+    public ApiResponse<UploadedVideo> upload(@PathVariable long id, @Valid @ModelAttribute UploadRequest request) {
+        return ApiResponse.success("Video submitted to the provider", uploads.upload(id, request));
     }
 }

@@ -2,83 +2,94 @@ package com.movie.features.video.controller;
 
 import com.movie.features.video.dto.VideoDtos.*;
 import com.movie.features.video.service.VideoService;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.movie.shared.aop.Audited;
+import com.movie.shared.dto.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-/** Dailymotion, Rumble and PeerTube: provider configuration, per-movie sources, health and playback events. */
 @RestController
-@RequestMapping({"/api", "/api/v1"})
+@RequestMapping("/api/v1")
 public class VideoController {
     private final VideoService service;
 
-    public VideoController(VideoService service) {
-        this.service = service;
-    }
+    public VideoController(VideoService service) { this.service = service; }
 
     @GetMapping("/admin/providers")
-    public List<Map<String, Object>> providers() {
-        return service.providers();
-    }
+    @PreAuthorize("hasAuthority('VIDEO_PROVIDER_VIEW')")
+    public ApiResponse<List<ProviderResponse>> providers() { return ApiResponse.success("Providers retrieved successfully", service.providers()); }
 
     @GetMapping("/admin/providers/health")
-    public List<Map<String, Object>> health() {
-        return service.health();
-    }
+    @PreAuthorize("hasAuthority('VIDEO_PROVIDER_VIEW')")
+    public ApiResponse<List<ProviderHealthResponse>> health() { return ApiResponse.success("Provider health retrieved successfully", service.health()); }
 
     @PutMapping("/admin/providers/{id}")
-    public Map<String, Object> updateProvider(@PathVariable long id, @RequestBody ProviderUpdate update) {
-        return service.updateProvider(id, update);
+    @PreAuthorize("hasAuthority('VIDEO_PROVIDER_UPDATE')")
+    @Audited(action = "UPDATE", entityType = "VIDEO_PROVIDER", idArgument = 0)
+    public ApiResponse<ProviderResponse> updateProvider(@PathVariable long id, @Valid @RequestBody ProviderUpdate update) {
+        return ApiResponse.success("Provider updated successfully", service.updateProvider(id, update));
     }
 
     @PostMapping("/admin/providers/{id}/test")
-    public Map<String, Object> testProvider(@PathVariable long id) {
-        return service.testProvider(id);
+    @PreAuthorize("hasAuthority('VIDEO_PROVIDER_UPDATE')")
+    @Audited(action = "VERIFY", entityType = "VIDEO_PROVIDER", idArgument = 0)
+    public ApiResponse<ProviderTestResponse> testProvider(@PathVariable long id) {
+        return ApiResponse.success("Provider test completed", service.testProvider(id));
     }
 
     @PostMapping("/admin/sources/validate")
-    public Map<String, Object> validate(@RequestBody Validate request) {
-        return service.validate(request);
+    @PreAuthorize("hasAuthority('VIDEO_SOURCE_CREATE')")
+    public ApiResponse<ValidationResponse> validate(@Valid @RequestBody Validate request) {
+        return ApiResponse.success("Source validated successfully", service.validate(request));
     }
 
     @GetMapping("/admin/movies/{id}/sources")
-    public List<Map<String, Object>> adminSources(@PathVariable long id) {
-        return service.adminSources(id);
+    @PreAuthorize("hasAuthority('VIDEO_SOURCE_VIEW')")
+    public ApiResponse<List<SourceResponse>> adminSources(@PathVariable long id) {
+        return ApiResponse.success("Sources retrieved successfully", service.adminSources(id));
     }
 
     @PostMapping("/admin/movies/{id}/sources")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> addSource(@PathVariable long id, @RequestBody SourceInput input) {
-        return service.addSource(id, input);
+    @PreAuthorize("hasAuthority('VIDEO_SOURCE_CREATE')")
+    @Audited(action = "CREATE", entityType = "VIDEO_SOURCE")
+    public ApiResponse<SourceResponse> addSource(@PathVariable long id, @Valid @RequestBody SourceInput input) {
+        return ApiResponse.success("Source created successfully", service.addSource(id, input));
     }
 
     @PutMapping("/admin/movies/{id}/sources/{sourceId}")
-    public Map<String, Object> updateSource(@PathVariable long id, @PathVariable long sourceId, @RequestBody SourceInput input) {
-        return service.updateSource(id, sourceId, input);
+    @PreAuthorize("hasAuthority('VIDEO_SOURCE_UPDATE')")
+    @Audited(action = "UPDATE", entityType = "VIDEO_SOURCE", idArgument = 1)
+    public ApiResponse<SourceResponse> updateSource(@PathVariable long id, @PathVariable long sourceId, @Valid @RequestBody SourceUpdate input) {
+        return ApiResponse.success("Source updated successfully", service.updateSource(id, sourceId, input));
     }
 
     @PostMapping("/admin/movies/{id}/sources/{sourceId}/verify")
-    public Map<String, Object> verifySource(@PathVariable long id, @PathVariable long sourceId) {
-        return service.verifySource(id, sourceId);
+    @PreAuthorize("hasAuthority('VIDEO_SOURCE_UPDATE')")
+    @Audited(action = "VERIFY", entityType = "VIDEO_SOURCE", idArgument = 1)
+    public ApiResponse<SourceVerificationResponse> verifySource(@PathVariable long id, @PathVariable long sourceId) {
+        return ApiResponse.success("Source verification completed", service.verifySource(id, sourceId));
     }
 
     @DeleteMapping("/admin/movies/{id}/sources/{sourceId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteSource(@PathVariable long id, @PathVariable long sourceId) {
+    @PreAuthorize("hasAuthority('VIDEO_SOURCE_DELETE')")
+    @Audited(action = "DELETE", entityType = "VIDEO_SOURCE", idArgument = 1)
+    public ApiResponse<Void> deleteSource(@PathVariable long id, @PathVariable long sourceId) {
         service.deleteSource(id, sourceId);
+        return ApiResponse.success("Source deleted successfully");
     }
 
     @GetMapping("/movies/{id}/sources")
-    public JsonNode publicSources(@PathVariable long id) {
-        return service.publicSources(id);
+    public ApiResponse<PlaybackResponse> publicSources(@PathVariable long id) {
+        return ApiResponse.success("Playback sources retrieved successfully", service.publicSources(id));
     }
 
     @PostMapping("/playback/events")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void playbackEvent(@RequestBody PlaybackEvent event, HttpServletRequest request) {
-        service.playbackEvent(event, request);
+    public ApiResponse<Void> playbackEvent(@Valid @RequestBody PlaybackEvent event, HttpServletRequest request) {
+        service.playbackEvent(event, request.getRemoteAddr());
+        return ApiResponse.success("Playback event recorded");
     }
 }

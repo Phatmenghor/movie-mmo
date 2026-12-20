@@ -8,7 +8,7 @@ import sharp from 'sharp';
 
 const root = path.resolve(process.env.IMAGE_STORAGE_ROOT || process.env.STORAGE_ROOT || 'storage');
 const origin = process.env.PUBLIC_SITE_URL || 'http://localhost:3300';
-const authUrl = process.env.AUTH_URL || 'http://localhost:8081/api/admin/session';
+const authUrl = process.env.AUTH_URL || 'http://localhost:8081/api/v1/admin/media/upload-session';
 const key = Buffer.from(process.env.MEDIA_KEY || '');
 if (key.length < 32) throw new Error('Set MEDIA_KEY to at least 32 bytes');
 if ((process.env.IMAGE_STORAGE_ENCODING || 'base64') !== 'base64') throw new Error('Only IMAGE_STORAGE_ENCODING=base64 is supported');
@@ -76,7 +76,7 @@ async function authorize(req) {
     throw new RequestError(503, 'Authentication service unavailable');
   }
   if (!result.ok) throw new RequestError(result.status === 401 || result.status === 403 ? result.status : 503, 'Upload authorization failed');
-  return (await result.json()).id;
+  await result.body?.cancel();
 }
 
 function internal(req) {

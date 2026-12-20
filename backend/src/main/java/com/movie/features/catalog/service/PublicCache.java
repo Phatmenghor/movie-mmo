@@ -1,6 +1,6 @@
 package com.movie.features.catalog.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.function.Supplier;
@@ -25,22 +25,22 @@ public class PublicCache {
         this.ttl = Duration.ofSeconds(seconds);
     }
 
-    public JsonNode read(String name, Supplier<?> loader) {
+    public <T> T read(String name, TypeReference<T> type, Supplier<T> loader) {
         if (ttl.isNegative() || ttl.isZero() || System.currentTimeMillis() < retryAfter)
-            return mapper.valueToTree(loader.get());
+            return loader.get();
         String revision = db.queryForObject("SELECT revision::text FROM public_cache_revision", String.class);
-        String key = "shadowmovies:v1:" + revision + ":" + name;
+        String key = "shadowmovies:v2:" + revision + ":" + name;
         try {
             String value = redis.opsForValue().get(key);
-            if (value != null) return mapper.readTree(value);
+            if (value != null) return mapper.readValue(value, type);
         } catch (Exception unavailable) {
             retryAfter = System.currentTimeMillis() + 3000;
-            return mapper.valueToTree(loader.get());
+            return loader.get();
         }
-        JsonNode result = mapper.valueToTree(loader.get());
+        T result = loader.get();
         try {
-            redis.opsForValue().set(key, result.toString(), ttl);
-        } catch (RuntimeException unavailable) {
+            redis.opsForValue().set(key, mapper.writeValueAsString(result), ttl);
+        } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException unavailable) {
             retryAfter = System.currentTimeMillis() + 3000;
         }
         return result;

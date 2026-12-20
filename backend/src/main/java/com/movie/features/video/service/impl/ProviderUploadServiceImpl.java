@@ -3,6 +3,7 @@ package com.movie.features.video.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.movie.features.video.dto.VideoDtos.UploadedVideo;
+import com.movie.features.video.dto.VideoDtos.UploadRequest;
 import com.movie.features.video.repository.VideoRepository;
 import com.movie.features.video.service.ProviderUploadService;
 import java.io.IOException;
@@ -72,7 +73,10 @@ public class ProviderUploadServiceImpl implements ProviderUploadService {
     }
 
     @Override
-    public UploadedVideo upload(long movieId, String provider, String title, boolean publicAccess, boolean forKids, MultipartFile file) {
+    public UploadedVideo upload(long movieId, UploadRequest request) {
+        String provider = request.provider();
+        String title = request.title();
+        MultipartFile file = request.file();
         if (!configured(provider) || !repository.uploadEnabled(provider)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Upload is unavailable for this provider");
         }
@@ -84,8 +88,8 @@ public class ProviderUploadServiceImpl implements ProviderUploadService {
         }
         if (!slots.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Try again in a minute");
         try {
-            return provider.equals("DAILYMOTION") ? dailymotion(title, publicAccess, forKids, file)
-                    : peertube(title, publicAccess, file);
+            return provider.equals("DAILYMOTION") ? dailymotion(title, request.publicAccess(), request.forKids(), file)
+                    : peertube(title, request.publicAccess(), file);
         } catch (IOException | UncheckedIOException exception) {
             throw remoteFailure();
         } catch (InterruptedException exception) {

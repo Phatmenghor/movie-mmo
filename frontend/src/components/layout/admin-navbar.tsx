@@ -28,7 +28,7 @@ export function AdminNavbar({ onMenuClick }: AdminNavbarProps) {
           variant="ghost"
           size="icon"
           onClick={onMenuClick}
-          className="h-8 w-8 shrink-0 rounded-lg hover:bg-primary/10 hover:text-primary md:hidden"
+          className="shrink-0 rounded-lg hover:bg-primary/10 hover:text-primary md:hidden"
           aria-label={t("navigation.toggleMenu")}
         >
           <Menu className="h-4 w-4" />
@@ -47,13 +47,13 @@ export function AdminNavbar({ onMenuClick }: AdminNavbarProps) {
               <div key={`${t(crumb.label)}-${index}`} className="flex min-w-0 items-center gap-1.5">
                 {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />}
                 {crumb.href && !isLast ? (
-                  <button
+                  <AppButton variant="plain"
                     type="button"
                     onClick={() => router.push(crumb.href!)}
                     className="truncate text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {t(crumb.label)}
-                  </button>
+                  </AppButton>
                 ) : (
                   <span className="truncate font-semibold text-foreground">{t(crumb.label)}</span>
                 )}

@@ -2,6 +2,7 @@
  * Value is a plain "YYYY-MM-DD" string (no timezone shifts). Day, month and year views, Today and Clear actions. */
 "use client";
 
+import { AppButton } from "@/components/custom/app-button";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -76,12 +77,12 @@ export function AppDatePicker({ value, onChange, placeholder = "Select date", mi
     setOpen(false);
   };
 
-  const navBtn = "flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground";
+  const navBtn = "flex w-10 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
+        <AppButton variant="plain"
           type="button"
           id={id}
           disabled={disabled}
@@ -97,16 +98,16 @@ export function AppDatePicker({ value, onChange, placeholder = "Select date", mi
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <CalendarDays className="h-4 w-4" aria-hidden="true" />
           </span>
-        </button>
+        </AppButton>
       </PopoverTrigger>
 
       <PopoverContent align="start" className="w-[19.5rem] rounded-3xl p-3 shadow-xl">
         {/* header */}
         <div className="mb-2 flex items-center justify-between">
-          <button type="button" aria-label="Previous" className={navBtn} onClick={() => (view === "days" ? shiftMonth(-1) : view === "years" ? setYearPage((p) => p - 12) : setCursor((c) => ({ ...c, y: c.y - 1 })))}>
+          <AppButton variant="plain" type="button" aria-label="Previous" className={navBtn} onClick={() => (view === "days" ? shiftMonth(-1) : view === "years" ? setYearPage((p) => p - 12) : setCursor((c) => ({ ...c, y: c.y - 1 })))}>
             <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
+          </AppButton>
+          <AppButton variant="plain"
             type="button"
             className="rounded-full px-3 py-1 text-sm font-semibold hover:bg-muted"
             onClick={() => setView(view === "days" ? "months" : view === "months" ? "years" : "days")}
@@ -114,10 +115,10 @@ export function AppDatePicker({ value, onChange, placeholder = "Select date", mi
             {view === "days" && `${MONTHS[cursor.m]} ${cursor.y}`}
             {view === "months" && cursor.y}
             {view === "years" && `${yearPage} – ${yearPage + 11}`}
-          </button>
-          <button type="button" aria-label="Next" className={navBtn} onClick={() => (view === "days" ? shiftMonth(1) : view === "years" ? setYearPage((p) => p + 12) : setCursor((c) => ({ ...c, y: c.y + 1 })))}>
+          </AppButton>
+          <AppButton variant="plain" type="button" aria-label="Next" className={navBtn} onClick={() => (view === "days" ? shiftMonth(1) : view === "years" ? setYearPage((p) => p + 12) : setCursor((c) => ({ ...c, y: c.y + 1 })))}>
             <ChevronRight className="h-4 w-4" />
-          </button>
+          </AppButton>
         </div>
 
         {view === "days" && (
@@ -134,21 +135,21 @@ export function AppDatePicker({ value, onChange, placeholder = "Select date", mi
                 const isSel = value === key;
                 const off = isDisabledDay(key);
                 return (
-                  <button
+                  <AppButton variant="plain"
                     key={i}
                     type="button"
                     disabled={off}
                     onClick={() => pick(key)}
                     aria-pressed={isSel}
                     className={cn(
-                      "mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition",
+                      "mx-auto flex w-full items-center justify-center rounded-full text-sm transition",
                       isSel ? "bg-primary font-semibold text-primary-foreground shadow" : "hover:bg-muted",
                       !isSel && key === todayKey && "font-semibold text-primary ring-1 ring-primary/40",
                       off && "cursor-not-allowed opacity-30 hover:bg-transparent"
                     )}
                   >
                     {d}
-                  </button>
+                  </AppButton>
                 );
               })}
             </div>
@@ -158,14 +159,14 @@ export function AppDatePicker({ value, onChange, placeholder = "Select date", mi
         {view === "months" && (
           <div className="grid grid-cols-3 gap-2 py-1">
             {MONTHS.map((m, i) => (
-              <button
+              <AppButton variant="plain"
                 key={m}
                 type="button"
                 onClick={() => { setCursor((c) => ({ ...c, m: i })); setView("days"); }}
                 className={cn("rounded-xl py-2.5 text-sm transition hover:bg-muted", cursor.m === i && "bg-primary/10 font-semibold text-primary")}
               >
                 {m.slice(0, 3)}
-              </button>
+              </AppButton>
             ))}
           </div>
         )}
@@ -173,27 +174,27 @@ export function AppDatePicker({ value, onChange, placeholder = "Select date", mi
         {view === "years" && (
           <div className="grid grid-cols-3 gap-2 py-1">
             {Array.from({ length: 12 }, (_, i) => yearPage + i).map((y) => (
-              <button
+              <AppButton variant="plain"
                 key={y}
                 type="button"
                 onClick={() => { setCursor((c) => ({ ...c, y })); setView("months"); }}
                 className={cn("rounded-xl py-2.5 text-sm transition hover:bg-muted", cursor.y === y && "bg-primary/10 font-semibold text-primary")}
               >
                 {y}
-              </button>
+              </AppButton>
             ))}
           </div>
         )}
 
         {/* footer */}
         <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
-          <button type="button" className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10" onClick={() => !isDisabledDay(todayKey) && pick(todayKey)}>
+          <AppButton variant="plain" type="button" className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10" onClick={() => !isDisabledDay(todayKey) && pick(todayKey)}>
             Today
-          </button>
+          </AppButton>
           {clearable && value ? (
-            <button type="button" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted" onClick={() => { onChange(""); setOpen(false); }}>
+            <AppButton variant="plain" type="button" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted" onClick={() => { onChange(""); setOpen(false); }}>
               <X className="h-3.5 w-3.5" /> Clear
-            </button>
+            </AppButton>
           ) : null}
         </div>
       </PopoverContent>

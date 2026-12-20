@@ -5,7 +5,6 @@ import com.movie.shared.dto.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class Errors {
+    public record ErrorDetails(String errorCode) {}
+
     public static String message(HttpServletRequest request, String code) {
         boolean km = request.getLocale().getLanguage().equals("km");
         return switch (code) {
@@ -36,8 +37,8 @@ public class Errors {
         };
     }
 
-    public static ApiResponse<Map<String, String>> body(HttpServletRequest request, String code) {
-        return ApiResponse.failure(message(request, code), Map.of("errorCode", code));
+    public static ApiResponse<ErrorDetails> body(HttpServletRequest request, String code) {
+        return ApiResponse.failure(message(request, code), new ErrorDetails(code));
     }
 
     public static void write(ObjectMapper mapper, HttpServletRequest request, HttpServletResponse response, int status, String code) throws IOException {
@@ -48,7 +49,7 @@ public class Errors {
     }
 
     @ExceptionHandler(ResponseStatusException.class)
-    ResponseEntity<?> requestError(HttpServletRequest request, ResponseStatusException exception) {
+    ResponseEntity<ApiResponse<ErrorDetails>> requestError(HttpServletRequest request, ResponseStatusException exception) {
         String path = request.getServletPath();
         String code = switch (exception.getStatusCode().value()) {
             case 400 -> path.contains("/sources") ? "INVALID_VIDEO_SOURCE" : "VALIDATION_FAILED";
@@ -62,23 +63,35 @@ public class Errors {
         String explanation = request.getLocale().getLanguage().equals("km") || exception.getReason() == null
                 || exception.getStatusCode().is5xxServerError() ? message(request, code) : exception.getReason();
         return ResponseEntity.status(exception.getStatusCode())
-                .body(ApiResponse.failure(explanation, Map.of("errorCode", code)));
+                .body(ApiResponse.failure(explanation, new ErrorDetails(code)));
     }
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
-    ResponseEntity<?> uploadTooLarge(HttpServletRequest request) {
+    ResponseEntity<ApiResponse<ErrorDetails>> uploadTooLarge(HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(body(request, "UPLOAD_TOO_LARGE"));
     }
 
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    ResponseEntity<ApiResponse<ErrorDetails>> notFound(HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body(request, "NOT_FOUND"));
+    }
+
+    @ExceptionHandler({org.springframework.web.HttpRequestMethodNotSupportedException.class,
+            org.springframework.web.HttpMediaTypeNotSupportedException.class})
+    ResponseEntity<ApiResponse<ErrorDetails>> unsupportedRequest(HttpServletRequest request, Exception error) {
+        return ResponseEntity.status(((org.springframework.web.ErrorResponse) error).getStatusCode()).body(body(request, "REQUEST_FAILED"));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
-    ResponseEntity<?> conflict(HttpServletRequest request) {
+    ResponseEntity<ApiResponse<ErrorDetails>> conflict(HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body(request, "CONFLICT"));
     }
 
     @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
             org.springframework.web.bind.MethodArgumentNotValidException.class,
-            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
-    ResponseEntity<?> unreadable(HttpServletRequest request) {
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    ResponseEntity<ApiResponse<ErrorDetails>> unreadable(HttpServletRequest request) {
         return ResponseEntity.badRequest().body(body(request, "VALIDATION_FAILED"));
     }
 }

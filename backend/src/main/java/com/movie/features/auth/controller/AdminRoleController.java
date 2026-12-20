@@ -1,55 +1,52 @@
 package com.movie.features.auth.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.movie.Security;
-import com.movie.features.auth.dto.UserDtos.*;
 import com.movie.features.auth.dto.RoleDtos.*;
 import com.movie.features.auth.service.AdministrationService;
+import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
 import com.movie.shared.dto.PaginationResponse;
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/api/v1/admin/roles")
+@PreAuthorize("hasAuthority('ROLE_MANAGE')")
 public class AdminRoleController {
     private final AdministrationService service;
 
-    public AdminRoleController(AdministrationService service) {
-        this.service = service;
+    public AdminRoleController(AdministrationService service) { this.service = service; }
+
+    @GetMapping
+    public ApiResponse<List<RoleResponse>> list() { return ApiResponse.success("Roles retrieved successfully", service.roles()); }
+
+    @PostMapping("/all")
+    public ApiResponse<PaginationResponse<RoleResponse>> search(@Valid @RequestBody RoleFilterRequest filter) {
+        return ApiResponse.success("Roles retrieved successfully", service.searchRoles(filter));
     }
 
-    @GetMapping("/api/v1/admin/roles")
-    public ApiResponse<List<RoleResponse>> roles() {
-        return service.roles();
-    }
-
-    @GetMapping("/api/v1/admin/permissions")
-    public ApiResponse<List<String>> permissions() {
-        return service.permissions();
-    }
-
-    @PostMapping("/api/v1/admin/roles")
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<RoleResponse> createRole(@Valid @RequestBody RoleRequest request, @AuthenticationPrincipal Security.Principal actor) {
-        return service.createRole(request, actor);
+    @Audited(action = "CREATE", entityType = "ROLE")
+    public ApiResponse<RoleResponse> create(@Valid @RequestBody RoleRequest body, @AuthenticationPrincipal Security.Principal actor) {
+        return ApiResponse.success("Role created successfully", service.createRole(body, actor));
     }
 
-    @PutMapping("/api/v1/admin/roles/{id}")
-    public ApiResponse<RoleResponse> updateRole(@PathVariable UUID id, @Valid @RequestBody RoleRequest request, @AuthenticationPrincipal Security.Principal actor) {
-        return service.updateRole(id, request, actor);
+    @PutMapping("/{id}")
+    @Audited(action = "UPDATE", entityType = "ROLE", idArgument = 0)
+    public ApiResponse<RoleResponse> update(@PathVariable UUID id, @Valid @RequestBody RoleRequest body, @AuthenticationPrincipal Security.Principal actor) {
+        return ApiResponse.success("Role updated successfully", service.updateRole(id, body, actor));
     }
 
-    @DeleteMapping("/api/v1/admin/roles/{id}")
-    public ApiResponse<Void> deleteRole(@PathVariable UUID id, @AuthenticationPrincipal Security.Principal actor) {
-        return service.deleteRole(id, actor);
-    }
-    @PostMapping("/api/v1/admin/roles/all")
-    public ApiResponse<PaginationResponse<RoleResponse>> searchRoles(@Valid @RequestBody RoleFilterRequest filter) {
-        return service.searchRoles(filter);
+    @DeleteMapping("/{id}")
+    @Audited(action = "DELETE", entityType = "ROLE", idArgument = 0)
+    public ApiResponse<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal Security.Principal actor) {
+        service.deleteRole(id, actor);
+        return ApiResponse.success("Role deleted successfully");
     }
 }

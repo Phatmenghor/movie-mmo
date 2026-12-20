@@ -17,9 +17,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -65,20 +65,21 @@ public class Security {
     @Bean
     SecurityFilterChain chain(HttpSecurity http, JdbcTemplate db, JWTGenerator jwt, AccountRepository users,
                               ObjectMapper mapper) throws Exception {
+        String[] publicReads = {"/api/v1/movies", "/api/v1/movies/*", "/api/v1/movies/*/sources",
+                "/api/v1/genres", "/api/v1/ads"};
         return http.csrf(csrf -> csrf.disable()) // Bearer API; cookie endpoints enforce same-origin requests and a custom header.
                 .sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(config -> config
                         .authenticationEntryPoint((req, res, ex) -> Errors.write(mapper, req, res, 401, "SESSION_EXPIRED"))
                         .accessDeniedHandler((req, res, ex) -> Errors.write(mapper, req, res, 403, "ACCESS_DENIED")))
                 .authorizeHttpRequests(config -> config
-                        .requestMatchers("/error", "/actuator/health", "/api/auth/login", "/api/v1/auth/**").permitAll()
-                        .requestMatchers("/api/v1/users/**", "/api/admin/session", "/api/v1/admin/session").authenticated()
-                        .requestMatchers("/api/admin/**", "/api/v1/admin/**").access((actor, context) -> {
-                            String permission = permission(context.getRequest());
-                            return new AuthorizationDecision(permission != null && actor.get().getAuthorities()
-                                    .stream().anyMatch(authority -> permission.equals(authority.getAuthority())));
-                        })
-                        .requestMatchers("/api/**").permitAll()
+                        .requestMatchers("/error", "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout", "/api/v1/playback/events", "/api/v1/ads/*/impression",
+                                "/api/v1/ads/*/click").permitAll()
+                        .requestMatchers(HttpMethod.GET, publicReads).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, publicReads).permitAll()
+                        .requestMatchers("/api/v1/admin/**", "/api/v1/users/**").authenticated()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .addFilterBefore(new OncePerRequestFilter() {
@@ -110,35 +111,5 @@ public class Security {
                         chain.doFilter(req, res);
                     }
                 }, UsernamePasswordAuthenticationFilter.class).build();
-    }
-
-    static String permission(HttpServletRequest request) {
-        var path = request.getServletPath().replaceFirst("^/api(?:/v1)?/admin/", "");
-        var parts = path.split("/");
-        var method = request.getMethod();
-        var action = switch (method) {
-            case "GET", "HEAD" -> "VIEW";
-            case "POST" -> "CREATE";
-            case "PUT", "PATCH" -> "UPDATE";
-            case "DELETE" -> "DELETE";
-            default -> "";
-        };
-        return switch (parts[0]) {
-            case "users" -> "USER_MANAGE";
-            case "roles" -> "ROLE_MANAGE";
-            case "permissions" -> "PERMISSION_MANAGE";
-            case "audit-logs" -> "AUDIT_LOG_VIEW";
-            case "settings" -> "SETTINGS_MANAGE";
-            case "media" -> path.equals("media/upload-session") ? "MEDIA_CREATE" : "MEDIA_" + action;
-            case "storage" -> "MEDIA_VIEW";
-            case "ads" -> path.equals("ads/settings") ? "SETTINGS_MANAGE" : "ADVERTISEMENT_" + action;
-            case "genres" -> "GENRE_" + action;
-            case "providers" -> "VIDEO_PROVIDER_" + (method.equals("POST") ? "UPDATE" : action);
-            case "sources" -> "VIDEO_SOURCE_CREATE";
-            case "movies" -> parts.length > 2 && parts[2].equals("sources")
-                    ? "VIDEO_SOURCE_" + (parts.length > 4 && parts[4].equals("verify") && method.equals("POST") ? "UPDATE" : action)
-                    : "MOVIE_" + action;
-            default -> null;
-        };
     }
 }

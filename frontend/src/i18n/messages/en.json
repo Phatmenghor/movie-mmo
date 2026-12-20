@@ -298,6 +298,7 @@
   "navigation": {
     "home": "Home",
     "browse": "Browse",
+    "movies": "Movies",
     "dashboard": "Dashboard",
     "usersRoles": "Users & Roles",
     "catalog": "Catalog",
@@ -347,6 +348,9 @@
     "uncategorized": "Uncategorized"
   },
   "search": {
+    "suggestions": "Movie suggestions",
+    "searchFor": "Search for “{{query}}”",
+    "resultsFor": "Results for “{{query}}”",
     "byTitle": "Search by title",
     "sort": "Sort by",
     "latest": "Latest",

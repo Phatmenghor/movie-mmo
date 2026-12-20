@@ -1,5 +1,6 @@
 package com.movie.features.auth.service.impl;
 import com.movie.Security;
+import com.movie.features.auth.dto.AuthDtos.LoginResponse;
 import com.movie.features.admin.service.AuditLogService;
 import com.movie.features.auth.repository.AccountRepository;
 import com.movie.features.auth.mapper.UserMapper;
@@ -131,8 +132,8 @@ public class AuthServiceImpl implements AuthService {
         String token = randomToken();
         db.update("INSERT INTO refresh_tokens(token_hash,session_id) VALUES (?,?)", hash(token), session);
         var access = jwt.generateAccessToken(user.get("id").toString(), (String) user.get("email"), (String) user.get("role"), session.toString());
-        return new Session(Map.of("accessToken", access, "tokenType", "Bearer", "expiresIn", jwt.getAccessTokenTtlSeconds(),
-                "user", mapper.toResponse(user)), token, Math.max(1L, java.time.Duration.between(Instant.now(), expiry).toSeconds()));
+        return new Session(new LoginResponse(access, "Bearer", jwt.getAccessTokenTtlSeconds(), mapper.toResponse(user)),
+                token, Math.max(1L, java.time.Duration.between(Instant.now(), expiry).toSeconds()));
     }
 
     public String randomToken() {

@@ -1,4 +1,5 @@
 'use client';
+import { AppButton } from '@/components/custom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/context/i18n-provider';
 import type { PlaybackConfig, PlaybackSource } from '@/catalog';
@@ -157,7 +158,7 @@ export function Player({ movieId, title, sources, config, migration }: Props) {
       {status === 'unavailable' || !current
         ? <div className="player player-state" role="alert">
           <p>{t(migration ? "player.migrating" : "player.unavailable")}</p>
-          {sources.length > 0 && <button type="button" className="btn primary" onClick={retryAll}>{t("errors.retry")}</button>}
+          {sources.length > 0 && <AppButton type="button" onClick={retryAll}>{t("errors.retry")}</AppButton>}
         </div>
         : <div className="player-wrap">
           <iframe key={current.id + '-' + attempt + '-' + reload} ref={frame} className="player" title={t("player.providerTitle", { title, name: current.display_name })}
@@ -166,9 +167,9 @@ export function Player({ movieId, title, sources, config, migration }: Props) {
         </div>}
     </div>
     {sources.length > 0 && <div className="actions servers" aria-label={t("player.source")}>
-      {sources.map((source, index) => <button key={source.id} type="button" aria-pressed={status !== 'unavailable' && source.id === activeId}
-        className={'btn ' + (status !== 'unavailable' && source.id === activeId ? 'primary' : '')} onClick={() => choose(source)}>
-        {t("player.server", { number: formatNumber(index + 1), name: source.display_name })}</button>)}
+      {sources.map((source, index) => <AppButton key={source.id} type="button" aria-pressed={status !== 'unavailable' && source.id === activeId}
+        variant={status !== 'unavailable' && source.id === activeId ? 'default' : 'outline'} onClick={() => choose(source)}>
+        {t("player.server", { number: formatNumber(index + 1), name: source.display_name })}</AppButton>)}
     </div>}
     {notice && <p role="status" className="muted">{t(notice.key, notice.values)}</p>}
   </>;

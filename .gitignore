@@ -1,5 +1,8 @@
 .env
+.env.*
+!.env.example
 **/target/
+!docs/evidence/target/
 **/node_modules/
 **/.next/
 **/*.tsbuildinfo

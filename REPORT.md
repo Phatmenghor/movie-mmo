@@ -24,18 +24,18 @@ Browser -> frontend (:3300)
 - /uploads/* -> media-storage:8090
 - /media/*   -> media-storage:8090 (byte-range streaming)
 backend -> postgres (db/user "movie"); backend -> media-storage (shared MEDIA_KEY)
-media-storage -> backend /api/admin/session (token check)
+media-storage -> backend /api/v1/admin/media/upload-session (upload authorization)
 
 ## Backend
 
 Files: MovieApplication.java, Catalog.java, Security.java, migration V1__catalog.sql.
 Tables: users, genres, movies, ads, settings, media_cleanup.
 
-Public endpoints: GET /api/movies, /api/movies/home, /api/movies/{id}, /api/genres, /api/ads;
-POST /api/ads/{id}/impression, /api/ads/{id}/click, /api/auth/login.
+Public endpoints: GET /api/v1/movies, /api/v1/movies/home, /api/v1/movies/{id}, /api/v1/genres, /api/v1/ads;
+POST /api/v1/ads/{id}/impression, /api/v1/ads/{id}/click, /api/v1/auth/login.
 
-Admin endpoints (JWT): /api/admin/session, /api/admin/storage, CRUD on /api/admin/movies, /genres, /ads, /users;
-GET/PUT /api/admin/ads/settings (public ad switch).
+Admin endpoints use bearer authentication under `/api/v1/admin`. Management list requests use POST to each resource’s `/all` route.
+GET and PUT `/api/v1/admin/ads/settings` control public ads.
 
 Roles: admin (manages users) and editor (catalog, media, ads).
 Admin seed from APP_ADMIN_EMAIL / APP_ADMIN_PASSWORD if the email doesn't exist.

@@ -7,7 +7,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 // runs before paint in the browser, so a cached page replaces the loading state without a flash
 const useBeforePaint = typeof window !== "undefined" ? useLayoutEffect : useEffect;
-import { axiosClientWithAuth } from "@/utils/axios";
+import { apiPost } from "@/utils/axios/api";
+import { getErrorMessage } from "@/lib/errors";
+import type { PaginationResponse } from "@/lib/api-contract";
 import { SEARCH_DEBOUNCE_MS, useDebounce } from "@/utils/debounce/debounce";
 import { filterParam } from "@/constants/filters";
 import { useEncryptedRouteState } from "@/hooks/use-encrypted-route-state";
@@ -16,18 +18,13 @@ import { useStore } from "react-redux";
 import { useAppDispatch, useAppSelector, type RootState } from "@/redux/store";
 import { isFresh, listCacheActions } from "@/redux/store/list-cache-slice";
 
-export interface PagedData<T> {
-  content: T[];
-  pageNo: number;
-  pageSize: number;
-  totalElements: number;
-  totalPages: number;
-}
+export type PagedData<T> = PaginationResponse<T>;
 
 interface Options<F extends Record<string, string>> {
   /** POST endpoint taking { search, pageNo, pageSize, ...filters } and returning a paged response. */
   endpoint: string;
   pageSize?: number;
+  locale?: "en" | "km";
   /** Initial filter values; "ALL" means "no filter". */
   filters?: F;
   /** Field used to identify a row in ?q= (default "id"). */
@@ -36,7 +33,7 @@ interface Options<F extends Record<string, string>> {
 
 type Base = { search: string; pageNo: number; pageSize: number };
 
-export function useServerList<T, F extends Record<string, string> = Record<string, string>>({ endpoint, pageSize: defaultPageSize = 15, filters: initialFilters, idKey = "id" }: Options<F>) {
+export function useServerList<T, F extends Record<string, string> = Record<string, string>>({ endpoint, pageSize: defaultPageSize = 15, filters: initialFilters, idKey = "id", locale }: Options<F>) {
   const defaults = useMemo(() => ({ search: "", pageNo: 1, pageSize: defaultPageSize, ...(initialFilters ?? {}), ...ROUTE_UI_DEFAULTS }) as Base & F & RouteUiState, []); // eslint-disable-line react-hooks/exhaustive-deps
   const committed = useRef<string>("");
   const uiRef = useRef<ReturnType<typeof useListUiState> | null>(null);
@@ -68,6 +65,7 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
   const [pageSize, setPageSizeState] = useState(start.base.pageSize);
   const [data, setData] = useState<PagedData<T> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
   const typed = useDebounce(search, SEARCH_DEBOUNCE_MS);
   const debounced = search === committed.current ? search : typed;
   const trimmed = debounced.trim();
@@ -89,24 +87,25 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
 
   const sortStateKey = JSON.stringify(uiState.sort ?? null);
   const params = useMemo(() => {
-    const p: Record<string, unknown> = { search: trimmed, pageNo: page, pageSize };
+    const p: Record<string, string | number | undefined> = { search: trimmed, pageNo: page, pageSize, locale };
     for (const [k, v] of Object.entries(filters)) p[k] = filterParam(v);
     if (uiState.sort) Object.assign(p, uiState.sort);
     return p;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trimmed, page, pageSize, filters, sortStateKey]);
+  }, [trimmed, page, pageSize, filters, sortStateKey, locale]);
 
   const load = useCallback(async () => {
     const id = ++requestId.current;
     setLoading(true);
     try {
-      const res = await axiosClientWithAuth.post<{ data: PagedData<T> }>(endpoint, params);
+      const result = await apiPost<PagedData<T>, typeof params>(endpoint, params);
       if (id === requestId.current) {
-        setData(res.data.data);
-        dispatch(listCacheActions.storePage({ key: JSON.stringify([endpoint, params]), data: res.data.data }));
+        setData(result);
+        setError(undefined);
+        dispatch(listCacheActions.storePage({ key: JSON.stringify([endpoint, params]), data: result }));
       }
-    } catch {
-      if (id === requestId.current) setData(null);
+    } catch (problem) {
+      if (id === requestId.current) { setData(null); setError(getErrorMessage(problem)); }
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -164,6 +163,7 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
     items,
     data,
     loading,
+    error,
     page,
     setPage,
     pageSize,

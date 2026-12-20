@@ -1,6 +1,7 @@
 /* Building blocks shared by AdminProfile and PublicProfile (Facebook-style account menu). */
 "use client";
 
+import { AppButton } from "@/components/custom/app-button";
 import { useOptionalI18n } from "@/context/i18n-provider";
 import type { ReactNode } from "react";
 import { ChevronRight, LogOut, Monitor, Moon, Sun } from "lucide-react";
@@ -95,7 +96,7 @@ export function ThemeSegment() {
   return (
     <div className="mx-1 my-1 flex rounded-xl bg-muted p-1" onKeyDown={(e) => e.stopPropagation()}>
       {THEMES.map(({ value, icon: Icon, label }) => (
-        <button
+        <AppButton variant="plain"
           key={value}
           type="button"
           onClick={(e) => {
@@ -109,7 +110,7 @@ export function ThemeSegment() {
         >
           <Icon className="h-3.5 w-3.5" />
           {label}
-        </button>
+        </AppButton>
       ))}
     </div>
   );

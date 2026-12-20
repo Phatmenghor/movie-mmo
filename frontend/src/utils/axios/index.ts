@@ -1,3 +1,4 @@
+import type { ApiResponse } from "@/lib/api-contract";
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { clearToken, getToken, storeToken } from "../local-storage/token";
 import type { UserAuthResponseModel } from "@/redux/features/auth/store/models/response/auth-response";
@@ -27,7 +28,7 @@ export function refreshAuthSession(): Promise<UserAuthResponseModel | null> {
   if (activeRefreshPromise) return activeRefreshPromise;
   const refresh = async () => {
     try {
-      const response = await axiosClient.post<{ data: UserAuthResponseModel }>("/api/v1/auth/refresh", null, {
+      const response = await axiosClient.post<ApiResponse<UserAuthResponseModel>>("/api/v1/auth/refresh", null, {
         headers: { "X-Requested-With": "ShadowMovies" },
       });
       const session = response.data.data;

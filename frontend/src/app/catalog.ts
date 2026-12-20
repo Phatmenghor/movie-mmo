@@ -1,3 +1,5 @@
+import type { ApiResponse } from "@/lib/api-contract";
+
 export type ProviderCode = 'DAILYMOTION' | 'RUMBLE' | 'PEERTUBE';
 export type Genre = { id: number; name: string; name_km?: string | null; image?: string | null };
 export type Movie = {
@@ -23,5 +25,5 @@ export const media = () => process.env.MEDIA_INTERNAL_URL || 'http://127.0.0.1:8
 export async function get<T>(path: string): Promise<T> {
   const res = await fetch(backend() + '/api/v1' + path, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error('Catalog request failed (' + res.status + ')');
-  return ((await res.json()) as { data: T }).data;
+  return ((await res.json()) as ApiResponse<T>).data;
 }

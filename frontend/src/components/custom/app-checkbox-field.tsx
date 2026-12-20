@@ -1,5 +1,7 @@
 "use client";
 
+import { CONTROL_HEIGHT } from "@/components/ui/control-size";
+import { useId, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -7,8 +9,10 @@ import { cn } from "@/lib/utils";
 export interface AppCheckboxFieldProps {
   id?: string;
   label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
+  name?: string;
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
   disabled?: boolean;
   required?: boolean;
   hint?: string;
@@ -20,8 +24,10 @@ export interface AppCheckboxFieldProps {
 /** Titled checkbox field matching the top-label + h-10 box geometry of inputs and selects. */
 export function AppCheckboxField({
   id,
+  name,
   label,
-  checked,
+  checked: controlled,
+  defaultChecked = false,
   onChange,
   disabled = false,
   required = false,
@@ -30,27 +36,37 @@ export function AppCheckboxField({
   offLabel = "Disabled",
   className,
 }: AppCheckboxFieldProps) {
+  const fieldId = useId();
+  const [internal, setInternal] = useState(defaultChecked);
+  const checked = controlled ?? internal;
+  const update = (value: boolean) => {
+    if (controlled === undefined) setInternal(value);
+    onChange?.(value);
+  };
   return (
     <div className={cn("space-y-2", className)}>
-      <Label htmlFor={id} className="block text-xs font-medium text-foreground/80">
+      <Label htmlFor={id ?? fieldId} className="block text-xs font-medium text-foreground/80">
         {label}
         {required && <span className="text-destructive"> *</span>}
       </Label>
       <div
         onClick={() => {
-          if (!disabled) onChange(!checked);
+          if (!disabled) update(!checked);
         }}
         className={cn(
-          "flex h-10 w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle-hex)] bg-[var(--bg-surface)] px-3.5 text-sm transition-colors",
+          CONTROL_HEIGHT,
+          "flex w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle-hex)] bg-[var(--bg-surface)] px-3.5 text-sm transition-colors",
           disabled
             ? "cursor-not-allowed opacity-50"
             : "cursor-pointer hover:border-border hover:bg-[var(--bg-surface-hover)]",
         )}
       >
         <Checkbox
-          id={id}
+          id={id ?? fieldId}
+          name={name}
+          required={required}
           checked={checked}
-          onCheckedChange={(c) => onChange(c === true)}
+          onCheckedChange={(c) => update(c === true)}
           disabled={disabled}
           onClick={(e) => e.stopPropagation()}
         />

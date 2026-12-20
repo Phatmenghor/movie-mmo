@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 process.loadEnvFile('.env');
 const base = 'http://localhost:' + (process.env.FRONTEND_PORT || 3300);
-const paths = ['/', '/api/movies/home', '/api/movies','/api/movies?q=movie','/api/genres'];
+const paths = ['/', '/api/v1/movies/home', '/api/v1/movies','/api/v1/movies?q=movie','/api/v1/genres'];
 const file = readdirSync('media-storage/storage/images',{recursive:true}).find(name => name.endsWith('.b64'));
 if (file) paths.push('/media/images/' + file.slice(0,-4));
 for (const path of paths) {

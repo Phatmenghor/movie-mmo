@@ -8,12 +8,14 @@ export interface AppSelectOption { value: string; label: string; disabled?: bool
 
 export interface AppSelectProps {
   id?: string;
-  value: string;
-  onValueChange: (value: string) => void;
+  name?: string;
+  defaultValue?: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
   options: AppSelectOption[];
   placeholder?: string;
   disabled?: boolean;
-  /** "sm" is a compact toolbar size (h-8). */
+  /** "sm" is a compact toolbar typography. */
   size?: "sm" | "md";
   className?: string;
   "aria-label"?: string;
@@ -23,13 +25,13 @@ export interface AppSelectProps {
 }
 
 /* Application-level Select: the themed dropdown (not the browser's native list), without a label wrapper, for toolbars and forms. */
-export function AppSelect({ id, value, onValueChange, options, placeholder, disabled, size = "md", className, ...aria }: AppSelectProps) {
-  const h = size === "sm" ? "h-8 rounded-lg px-2.5 text-xs" : "h-10";
+export function AppSelect({ id, name, defaultValue, value, onValueChange, options, placeholder, disabled, size = "md", className, ...aria }: AppSelectProps) {
+  const compact = size === "sm" && "rounded-lg px-2.5 text-xs";
   return (
-    <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+    <Select name={name} defaultValue={defaultValue} value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectTrigger
         id={id}
-        className={cn("w-auto min-w-28 max-w-56", h, className)}
+        className={cn("w-auto min-w-28 max-w-56", compact, className)}
         aria-label={aria["aria-label"]}
         aria-invalid={aria["aria-invalid"]}
         aria-describedby={aria["aria-describedby"]}
