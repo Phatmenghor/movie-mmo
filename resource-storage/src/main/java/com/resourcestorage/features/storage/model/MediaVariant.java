@@ -1,6 +1,7 @@
 package com.resourcestorage.features.storage.model;
 
 import jakarta.persistence.*;
+
 import lombok.*;
 
 @Entity
@@ -9,8 +10,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MediaVariant {
-    @EmbeddedId
-    private MediaVariantId id;
+    @EmbeddedId private MediaVariantId id;
     private int width;
     private int height;
     private long bytes;

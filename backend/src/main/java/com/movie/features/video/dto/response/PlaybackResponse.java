@@ -1,5 +1,11 @@
 package com.movie.features.video.dto.response;
 
+import lombok.Value;
+
 import java.util.List;
 
-public record PlaybackResponse(PlaybackConfig config, List<PlaybackSource> sources) {}
+@Value
+public class PlaybackResponse {
+    PlaybackConfig config;
+    List<PlaybackSource> sources;
+}

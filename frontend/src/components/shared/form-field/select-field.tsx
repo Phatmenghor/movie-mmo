@@ -28,7 +28,10 @@ export function SelectField<T extends FieldValues = FieldValues>({
   const { t } = useOptionalI18n();
   return (
     <div className={`space-y-2 ${className}`}>
-      <Label htmlFor={name} className="text-xs font-medium text-muted-foreground">
+      <Label
+        htmlFor={name}
+        className="text-xs font-medium text-muted-foreground"
+      >
         {label} {required && <span className="text-red-500">*</span>}
       </Label>
       <Controller
@@ -72,7 +75,11 @@ export function SelectField<T extends FieldValues = FieldValues>({
           );
         }}
       />
-      {error && <p className="text-sm text-red-600">{error.message ? t(error.message) : t("validation.correctFields")}</p>}
+      {error && (
+        <p className="text-sm text-red-600">
+          {error.message ? t(error.message) : t("validation.correctFields")}
+        </p>
+      )}
     </div>
   );
 }

@@ -9,7 +9,6 @@ export enum ModalMode {
   UPDATE_MODE = "update",
 }
 
-
 export enum CategoryStatus {
   ALL = "ALL",
   ACTIVE = "ACTIVE",
@@ -33,4 +32,3 @@ export enum JobStatus {
   COMPLETED = "COMPLETED",
   FAILED = "FAILED",
 }
-

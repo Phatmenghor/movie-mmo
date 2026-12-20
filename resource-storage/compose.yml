@@ -1,4 +1,7 @@
 name: resource-storage
+x-development-values:
+  database-password: &database-password ${STORAGE_DB_PASSWORD:-shadowmovies-local-postgres}
+  admin-key: &admin-key ${STORAGE_ADMIN_KEY:-shadowmovies-local-storage-admin-development-only}
 services:
   postgres:
     image: postgres:16-alpine
@@ -6,11 +9,19 @@ services:
     environment:
       POSTGRES_DB: resource_storage
       POSTGRES_USER: resource_storage
-      POSTGRES_PASSWORD: ${STORAGE_DB_PASSWORD:?set STORAGE_DB_PASSWORD}
+      POSTGRES_PASSWORD: *database-password
     volumes:
       - storage-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "resource_storage", "-d", "resource_storage"]
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-U",
+          "resource_storage",
+          "-d",
+          "resource_storage",
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -25,16 +36,19 @@ services:
         condition: service_healthy
     environment:
       STORAGE_DB_URL: jdbc:postgresql://postgres:5432/resource_storage
-      STORAGE_DB_PASSWORD: ${STORAGE_DB_PASSWORD:?set STORAGE_DB_PASSWORD}
-      STORAGE_ADMIN_KEY: ${STORAGE_ADMIN_KEY:?set STORAGE_ADMIN_KEY}
+      STORAGE_DB_PASSWORD: *database-password
+      STORAGE_ADMIN_KEY: *admin-key
       MEDIA_PROJECT: ${MEDIA_PROJECT:-movie}
       STORAGE_BOOTSTRAP_PROJECT_KEY: ${STORAGE_BOOTSTRAP_PROJECT_KEY:-}
       MEDIA_STORAGE_ROOT: /app/storage
-      MEDIA_STORAGE_MODE: ${MEDIA_STORAGE_MODE:-FILE}
-      IMAGE_MAX_SIZE_MB: ${IMAGE_MAX_SIZE_MB:-16}
-      IMAGE_MAX_BATCH: ${IMAGE_MAX_BATCH:-8}
-      IMAGE_MAX_PIXELS: ${IMAGE_MAX_PIXELS:-40000000}
-      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      MEDIA_STORAGE_MODE:
+      SPRING_PROFILES_ACTIVE:
+      IMAGE_MAX_SIZE_MB:
+      IMAGE_MAX_BATCH:
+      IMAGE_MAX_PIXELS:
+      IMAGE_UPLOAD_MAX_SIZE:
+      IMAGE_UPLOAD_MAX_REQUEST:
+      SWAGGER_ENABLED:
     volumes:
       - ${STORAGE_DIRECTORY:-./storage}:/app/storage
     ports:

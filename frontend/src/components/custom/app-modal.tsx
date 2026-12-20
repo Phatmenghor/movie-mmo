@@ -4,7 +4,12 @@
 
 import * as React from "react";
 import { AlertTriangle } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export const APP_MODAL_SIZES = {
@@ -26,7 +31,13 @@ export interface AppModalProps {
   children: React.ReactNode;
 }
 
-export function AppModal({ open, onClose, size = "lg", className, children }: AppModalProps) {
+export function AppModal({
+  open,
+  onClose,
+  size = "lg",
+  className,
+  children,
+}: AppModalProps) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent
@@ -35,7 +46,7 @@ export function AppModal({ open, onClose, size = "lg", className, children }: Ap
         className={cn(
           "flex max-h-[92vh] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 text-card-foreground shadow-2xl",
           APP_MODAL_SIZES[size],
-          className
+          className,
         )}
       >
         {children}
@@ -44,7 +55,13 @@ export function AppModal({ open, onClose, size = "lg", className, children }: Ap
   );
 }
 
-export type AppModalTone = "primary" | "edit" | "detail" | "danger" | "warning" | "info";
+export type AppModalTone =
+  | "primary"
+  | "edit"
+  | "detail"
+  | "danger"
+  | "warning"
+  | "info";
 const TONES: Record<AppModalTone, string> = {
   primary: "bg-primary/10 text-primary",
   edit: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
@@ -55,8 +72,26 @@ const TONES: Record<AppModalTone, string> = {
 };
 
 /** Round icon badge used as the header `leading` element. */
-export function AppModalIcon({ tone = "primary", children, className }: { tone?: AppModalTone; children: React.ReactNode; className?: string }) {
-  return <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5", TONES[tone], className)}>{children}</span>;
+export function AppModalIcon({
+  tone = "primary",
+  children,
+  className,
+}: {
+  tone?: AppModalTone;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5",
+        TONES[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
 export interface AppModalHeaderProps {
@@ -69,17 +104,33 @@ export interface AppModalHeaderProps {
   className?: string;
 }
 
-export function AppModalHeader({ title, description, leading, badge, className }: AppModalHeaderProps) {
+export function AppModalHeader({
+  title,
+  description,
+  leading,
+  badge,
+  className,
+}: AppModalHeaderProps) {
   return (
-    <header data-testid="app-modal-header" className={cn("flex shrink-0 items-start gap-3 border-b border-border/80 px-6 py-4 pr-14", className)}>
+    <header
+      data-testid="app-modal-header"
+      className={cn(
+        "flex shrink-0 items-start gap-3 border-b border-border/80 px-6 py-4 pr-14",
+        className,
+      )}
+    >
       {leading}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <DialogTitle className="truncate text-lg font-semibold leading-snug tracking-tight">{title}</DialogTitle>
+          <DialogTitle className="truncate text-lg font-semibold leading-snug tracking-tight">
+            {title}
+          </DialogTitle>
           {badge}
         </div>
         {description ? (
-          <DialogDescription className="mt-0.5 text-sm text-muted-foreground">{description}</DialogDescription>
+          <DialogDescription className="mt-0.5 text-sm text-muted-foreground">
+            {description}
+          </DialogDescription>
         ) : (
           <DialogDescription className="sr-only">{title}</DialogDescription>
         )}
@@ -97,11 +148,29 @@ export interface AppModalBodyProps {
   children: React.ReactNode;
 }
 
-export function AppModalBody({ flush = false, error, className, children }: AppModalBodyProps) {
+export function AppModalBody({
+  flush = false,
+  error,
+  className,
+  children,
+}: AppModalBodyProps) {
   return (
-    <div data-testid="app-modal-body" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]", !flush && "px-6 py-5 pb-6", className)}>
+    <div
+      data-testid="app-modal-body"
+      className={cn(
+        "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]",
+        !flush && "px-6 py-5 pb-6",
+        className,
+      )}
+    >
       {error && (
-        <div role="alert" className={cn("mb-4 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium text-destructive", flush && "mx-6 mt-4")}>
+        <div
+          role="alert"
+          className={cn(
+            "mb-4 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium text-destructive",
+            flush && "mx-6 mt-4",
+          )}
+        >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -118,14 +187,25 @@ export interface AppModalFooterProps {
   children?: React.ReactNode;
 }
 
-export function AppModalFooter({ hint, className, children }: AppModalFooterProps) {
+export function AppModalFooter({
+  hint,
+  className,
+  children,
+}: AppModalFooterProps) {
   return (
     <footer
       data-testid="app-modal-footer"
-      className={cn("flex shrink-0 flex-col-reverse gap-2 border-t border-border/80 bg-muted/30 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between", className)}
+      className={cn(
+        "flex shrink-0 flex-col-reverse gap-2 border-t border-border/80 bg-muted/30 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
     >
-      <div className="min-w-0 text-xs text-muted-foreground" aria-live="polite">{hint}</div>
-      <div className="flex flex-col-reverse flex-wrap items-stretch justify-end gap-2.5 sm:flex-row sm:items-center [&>button]:h-10 [&>button]:w-full sm:[&>button]:w-auto">{children}</div>
+      <div className="min-w-0 text-xs text-muted-foreground" aria-live="polite">
+        {hint}
+      </div>
+      <div className="flex flex-col-reverse flex-wrap items-stretch justify-end gap-2.5 sm:flex-row sm:items-center [&>button]:h-10 [&>button]:w-full sm:[&>button]:w-auto">
+        {children}
+      </div>
     </footer>
   );
 }

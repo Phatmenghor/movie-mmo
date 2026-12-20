@@ -13,11 +13,25 @@ import { getInitials } from "@/lib/access";
 import { resolveImageUrl, type ImageSize } from "@/lib/files";
 import { cn } from "@/lib/utils";
 
-export function ProfileAvatar({ name, src, className, size = "thumb" }: { name?: string | null; src?: string | null; className?: string; size?: ImageSize }) {
+export function ProfileAvatar({
+  name,
+  src,
+  className,
+  size = "thumb",
+}: {
+  name?: string | null;
+  src?: string | null;
+  className?: string;
+  size?: ImageSize;
+}) {
   return (
     <Avatar className={cn("h-9 w-9 ring-2 ring-primary/20", className)}>
-      {src ? <AvatarImage src={resolveImageUrl(src, size)} alt={name ?? ""} /> : null}
-      <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">{getInitials(name)}</AvatarFallback>
+      {src ? (
+        <AvatarImage src={resolveImageUrl(src, size)} alt={name ?? ""} />
+      ) : null}
+      <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">
+        {getInitials(name)}
+      </AvatarFallback>
     </Avatar>
   );
 }
@@ -43,13 +57,22 @@ export function ProfileCard({
       <DropdownMenuItem onSelect={onAction} className="gap-3 rounded-xl p-2">
         <ProfileAvatar name={name} src={src} className="h-12 w-12 ring-0" />
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-semibold text-foreground">{name}</p>
-          {roleName && <p className="text-xs font-medium text-primary">{roleName}</p>}
-          {email && <p className="truncate text-xs text-muted-foreground">{email}</p>}
+          <p className="truncate text-[15px] font-semibold text-foreground">
+            {name}
+          </p>
+          {roleName && (
+            <p className="text-xs font-medium text-primary">{roleName}</p>
+          )}
+          {email && (
+            <p className="truncate text-xs text-muted-foreground">{email}</p>
+          )}
         </div>
       </DropdownMenuItem>
       <div className="mx-2 my-1 h-px bg-border" />
-      <DropdownMenuItem onSelect={onAction} className="justify-center rounded-xl py-2 text-sm font-semibold text-primary focus:text-primary">
+      <DropdownMenuItem
+        onSelect={onAction}
+        className="justify-center rounded-xl py-2 text-sm font-semibold text-primary focus:text-primary"
+      >
         {actionLabel}
       </DropdownMenuItem>
     </div>
@@ -73,9 +96,18 @@ export function MenuRow({
   return (
     <DropdownMenuItem
       onSelect={onSelect}
-      className={cn("gap-3 rounded-xl px-2 py-2", danger && "text-destructive focus:bg-destructive/10 focus:text-destructive")}
+      className={cn(
+        "gap-3 rounded-xl px-2 py-2",
+        danger &&
+          "text-destructive focus:bg-destructive/10 focus:text-destructive",
+      )}
     >
-      <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground", danger && "text-destructive")}>
+      <span
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground",
+          danger && "text-destructive",
+        )}
+      >
         {icon}
       </span>
       <span className="flex-1 text-[15px] font-medium">{label}</span>
@@ -94,9 +126,13 @@ const THEMES: { value: ThemeMode; icon: typeof Sun; label: string }[] = [
 export function ThemeSegment() {
   const { theme, setTheme } = useTheme();
   return (
-    <div className="mx-1 my-1 flex rounded-xl bg-muted p-1" onKeyDown={(e) => e.stopPropagation()}>
+    <div
+      className="mx-1 my-1 flex rounded-xl bg-muted p-1"
+      onKeyDown={(e) => e.stopPropagation()}
+    >
       {THEMES.map(({ value, icon: Icon, label }) => (
-        <AppButton variant="plain"
+        <AppButton
+          variant="plain"
           key={value}
           type="button"
           onClick={(e) => {
@@ -105,7 +141,9 @@ export function ThemeSegment() {
           }}
           className={cn(
             "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition",
-            theme === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            theme === value
+              ? "bg-card text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
           <Icon className="h-3.5 w-3.5" />
@@ -134,7 +172,10 @@ export function LogoutConfirm({
     <ConfirmModal
       isOpen={open}
       onClose={() => onOpenChange(false)}
-      onConfirm={() => { onConfirm(); onOpenChange(false); }}
+      onConfirm={() => {
+        onConfirm();
+        onOpenChange(false);
+      }}
       title={t("authentication.logOut")}
       description={description}
       variant="warning"

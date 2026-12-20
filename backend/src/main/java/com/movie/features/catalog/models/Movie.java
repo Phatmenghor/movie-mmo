@@ -1,6 +1,7 @@
 package com.movie.features.catalog.models;
 
 import jakarta.persistence.*;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -13,9 +14,11 @@ public class Movie extends CatalogRecord {
     private String synopsis;
     private int releaseYear;
     private java.math.BigDecimal rating;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "genre_id")
     private Genre genre;
+
     private boolean featured;
     private boolean trending;
     private boolean published;
@@ -28,7 +31,8 @@ public class Movie extends CatalogRecord {
     private String summaryEn;
     private String summaryKm;
 
-    @org.hibernate.annotations.Formula("""
+    @org.hibernate.annotations.Formula(
+            """
             (select count(*) from movie_video_sources s join video_providers p on p.id=s.provider_id
              where s.movie_id=id and s.enabled and p.enabled and s.status<>'BROKEN')
             """)

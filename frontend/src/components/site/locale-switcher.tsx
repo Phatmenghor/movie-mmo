@@ -52,14 +52,25 @@ export function LocaleSwitcher({
             variant === "outline"
               ? "h-10 gap-2 px-3 text-sm font-medium"
               : "gap-1.5 rounded-full px-2.5 text-muted-foreground hover:text-foreground",
-            className
+            className,
           )}
         >
           <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className={showLabel ? "text-sm font-medium" : "hidden text-xs font-medium xl:inline"}>
+          <span
+            className={
+              showLabel
+                ? "text-sm font-medium"
+                : "hidden text-xs font-medium xl:inline"
+            }
+          >
             {LABEL[active]}
           </span>
-          {variant === "outline" && <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />}
+          {variant === "outline" && (
+            <ChevronDown
+              className="h-3.5 w-3.5 opacity-60"
+              aria-hidden="true"
+            />
+          )}
         </AppButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">

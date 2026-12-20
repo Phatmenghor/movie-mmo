@@ -6,7 +6,12 @@
  * (models / thunks / slice / selectors / state per feature) but the three shared pieces are
  * generated here once, so every MovieHub entity behaves identically and bugs are fixed once.
  */
-import { createSlice, PayloadAction, createSelector, AsyncThunk } from "@reduxjs/toolkit";
+import {
+  createSlice,
+  PayloadAction,
+  createSelector,
+  AsyncThunk,
+} from "@reduxjs/toolkit";
 import { Pagination } from "@/utils/common/pagination";
 import { useDispatch, useSelector } from "react-redux";
 // Type-only imports are erased at build time. A runtime import of "@/redux/store" here would create a cycle
@@ -51,11 +56,10 @@ export interface CrudThunks<T> {
   remove?: Thunk<string, T>;
 }
 
-export function createCrudSlice<T extends { id: string }, F extends BaseFilters>(options: {
-  name: string;
-  initialFilters: F;
-  thunks: CrudThunks<T>;
-}) {
+export function createCrudSlice<
+  T extends { id: string },
+  F extends BaseFilters,
+>(options: { name: string; initialFilters: F; thunks: CrudThunks<T> }) {
   const { name, initialFilters, thunks } = options;
 
   const initialState: CrudState<T, F> = {
@@ -64,7 +68,12 @@ export function createCrudSlice<T extends { id: string }, F extends BaseFilters>
     isLoading: true,
     error: null,
     filters: initialFilters,
-    operations: { isCreating: false, isUpdating: false, isDeleting: false, isFetchingDetail: false },
+    operations: {
+      isCreating: false,
+      isUpdating: false,
+      isDeleting: false,
+      isFetchingDetail: false,
+    },
   };
 
   const slice = createSlice({
@@ -143,9 +152,14 @@ export function createCrudSlice<T extends { id: string }, F extends BaseFilters>
           .addCase(thunks.create.fulfilled, (state, action) => {
             state.operations.isCreating = false;
             if (state.data) {
-              state.data.content = [action.payload as never, ...state.data.content];
+              state.data.content = [
+                action.payload as never,
+                ...state.data.content,
+              ];
               state.data.totalElements += 1;
-              state.data.totalPages = Math.ceil(state.data.totalElements / state.data.pageSize);
+              state.data.totalPages = Math.ceil(
+                state.data.totalElements / state.data.pageSize,
+              );
             }
           })
           .addCase(thunks.create.rejected, (state, action) => {
@@ -165,7 +179,9 @@ export function createCrudSlice<T extends { id: string }, F extends BaseFilters>
             state.selected = action.payload as never;
             if (state.data) {
               state.data.content = state.data.content.map((item) =>
-                item.id === (action.payload as T).id ? ({ ...item, ...(action.payload as object) } as never) : item
+                item.id === (action.payload as T).id
+                  ? ({ ...item, ...(action.payload as object) } as never)
+                  : item,
               );
             }
           })
@@ -184,9 +200,17 @@ export function createCrudSlice<T extends { id: string }, F extends BaseFilters>
           .addCase(thunks.remove.fulfilled, (state, action) => {
             state.operations.isDeleting = false;
             if (state.data) {
-              state.data.content = state.data.content.filter((item) => item.id !== (action.payload as T).id);
-              state.data.totalElements = Math.max(0, state.data.totalElements - 1);
-              state.data.totalPages = Math.max(1, Math.ceil(state.data.totalElements / state.data.pageSize));
+              state.data.content = state.data.content.filter(
+                (item) => item.id !== (action.payload as T).id,
+              );
+              state.data.totalElements = Math.max(
+                0,
+                state.data.totalElements - 1,
+              );
+              state.data.totalPages = Math.max(
+                1,
+                Math.ceil(state.data.totalElements / state.data.pageSize),
+              );
               state.data.last = state.data.pageNo >= state.data.totalPages;
               state.data.hasNext = !state.data.last;
               state.data.hasPrevious = state.data.pageNo > 1;
@@ -205,7 +229,8 @@ export function createCrudSlice<T extends { id: string }, F extends BaseFilters>
 
 /** Selectors for a slice mounted at `state[key]`. */
 export function createCrudSelectors<T, F extends BaseFilters>(key: string) {
-  const selectState = (state: RootState) => (state as unknown as Record<string, CrudState<T, F>>)[key];
+  const selectState = (state: RootState) =>
+    (state as unknown as Record<string, CrudState<T, F>>)[key];
   const selectData = (state: RootState) => selectState(state).data;
   return {
     selectState,
@@ -213,7 +238,8 @@ export function createCrudSelectors<T, F extends BaseFilters>(key: string) {
     selectContent: (state: RootState) => selectState(state).data?.content ?? [],
     selectSelected: (state: RootState) => selectState(state).selected,
     selectIsLoading: (state: RootState) => selectState(state).isLoading,
-    selectIsFetchingDetail: (state: RootState) => selectState(state).operations.isFetchingDetail,
+    selectIsFetchingDetail: (state: RootState) =>
+      selectState(state).operations.isFetchingDetail,
     selectError: (state: RootState) => selectState(state).error,
     selectFilters: (state: RootState) => selectState(state).filters,
     selectOperations: (state: RootState) => selectState(state).operations,
@@ -232,7 +258,7 @@ export function createCrudSelectors<T, F extends BaseFilters>(key: string) {
 
 /** `useXState()` hook factory, same return shape as E_MENU's `useProvinceState`. */
 export function createCrudStateHook<T, F extends BaseFilters>(
-  selectors: ReturnType<typeof createCrudSelectors<T, F>>
+  selectors: ReturnType<typeof createCrudSelectors<T, F>>,
 ) {
   return function useCrudState() {
     const dispatch = useDispatch<AppDispatch>();

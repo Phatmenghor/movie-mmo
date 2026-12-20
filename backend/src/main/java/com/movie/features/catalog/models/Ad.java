@@ -1,6 +1,7 @@
 package com.movie.features.catalog.models;
 
 import jakarta.persistence.*;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -17,8 +18,10 @@ public class Ad extends CatalogRecord {
     private String scriptUrl;
     private String targetUrl;
     private boolean enabled;
-    @Column(updatable=false)
+
+    @Column(updatable = false)
     private long impressions;
-    @Column(updatable=false)
+
+    @Column(updatable = false)
     private long clicks;
 }

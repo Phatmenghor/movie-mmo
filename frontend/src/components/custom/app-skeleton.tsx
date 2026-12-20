@@ -3,8 +3,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /* Application-level Skeleton wrapping shadcn Skeleton with smooth shimmer sweep. */
-export function AppSkeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <Skeleton className={cn("skeleton-shimmer rounded-lg bg-muted/75", className)} {...props} />;
+export function AppSkeleton({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <Skeleton
+      className={cn("skeleton-shimmer rounded-lg bg-muted/75", className)}
+      {...props}
+    />
+  );
 }
 
 /* Reusable card-shaped loading skeleton for dashboard & account pages. */
@@ -25,7 +33,10 @@ export function AppGridSkeleton({
   return (
     <div className={className} aria-busy="true" aria-label="Loading">
       {Array.from({ length: count }).map((_, i) => (
-        <AppSkeleton key={i} className={cn("w-full rounded-xl", itemClassName)} />
+        <AppSkeleton
+          key={i}
+          className={cn("w-full rounded-xl", itemClassName)}
+        />
       ))}
     </div>
   );
@@ -121,7 +132,11 @@ export function HeroSkeleton() {
 /* Full animated workspace skeleton for individual PDF tool pages. */
 export function ToolWorkspaceSkeleton() {
   return (
-    <div className="space-y-8" aria-busy="true" aria-label="Loading tool workspace">
+    <div
+      className="space-y-8"
+      aria-busy="true"
+      aria-label="Loading tool workspace"
+    >
       <div className="space-y-3">
         <AppSkeleton className="h-4 w-48 rounded-md" />
         <AppSkeleton className="h-9 w-72 rounded-xl" />
@@ -184,7 +199,12 @@ export function ToolResultSkeleton({
             </div>
           </div>
         ) : variant === "files" ? (
-          <div className={cn("grid grid-cols-1 gap-2.5", fileCount > 1 && "md:grid-cols-2")}>
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-2.5",
+              fileCount > 1 && "md:grid-cols-2",
+            )}
+          >
             {Array.from({ length: fileCount }).map((_, i) => (
               <div
                 key={i}
@@ -208,7 +228,16 @@ export function ToolResultSkeleton({
               </div>
             </div>
             <div className="space-y-2.5 p-3.5">
-              {["w-11/12", "w-5/6", "w-4/5", "w-3/4", "w-11/12", "w-2/3", "w-5/6", "w-1/2"].map((w, i) => (
+              {[
+                "w-11/12",
+                "w-5/6",
+                "w-4/5",
+                "w-3/4",
+                "w-11/12",
+                "w-2/3",
+                "w-5/6",
+                "w-1/2",
+              ].map((w, i) => (
                 <div key={i} className="flex items-center gap-3">
                   <AppSkeleton className="h-3 w-5 shrink-0 rounded" />
                   <AppSkeleton className={cn("h-3.5 rounded-md", w)} />
@@ -230,7 +259,11 @@ export function AccountPageSkeleton() {
         <AppSkeleton className="h-7 w-44 rounded-lg" />
         <AppSkeleton className="h-4 w-72 rounded-md" />
       </div>
-      <AppGridSkeleton count={3} className="grid gap-4 sm:grid-cols-3" itemClassName="h-24" />
+      <AppGridSkeleton
+        count={3}
+        className="grid gap-4 sm:grid-cols-3"
+        itemClassName="h-24"
+      />
       <AppSkeleton className="h-48 w-full rounded-2xl" />
     </div>
   );

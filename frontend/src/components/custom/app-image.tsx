@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 
 export const NO_IMAGE_SRC = "/images/no-image.svg";
 
-export interface AppImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet"> {
+export interface AppImageProps
+  extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet"> {
   src?: string | null;
   alt: string;
   /** Which stored size to load (stored images only). */
@@ -75,14 +76,20 @@ export function AppImage({
         objectFit === "cover" ? "object-cover" : "object-contain",
         loaded || useFallback ? "opacity-100" : "opacity-0",
         frameClassName ? "h-full w-full" : "",
-        className
+        className,
       )}
     />
   );
 
   if (!frameClassName) return img;
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl bg-muted", !loaded && !useFallback && "animate-pulse", frameClassName)}>
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl bg-muted",
+        !loaded && !useFallback && "animate-pulse",
+        frameClassName,
+      )}
+    >
       {img}
     </div>
   );

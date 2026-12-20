@@ -25,11 +25,13 @@ const BY_STATUS: Record<number, string> = {
   504: "That took too long. Please try again.",
 };
 
-export const NETWORK_MESSAGE = "We can't reach the server right now. Please check your connection and try again.";
+export const NETWORK_MESSAGE =
+  "We can't reach the server right now. Please check your connection and try again.";
 export const GENERIC_MESSAGE = "Something went wrong. Please try again.";
 
 /** Technical wording that should never reach a person. */
-const TECHNICAL = /(exception|stack|null pointer|sql|hibernate|jdbc|undefined|nullpointer|status code \d+|axioserror|unexpected token|cannot read)/i;
+const TECHNICAL =
+  /(exception|stack|null pointer|sql|hibernate|jdbc|undefined|nullpointer|status code \d+|axioserror|unexpected token|cannot read)/i;
 
 export function getErrorCode(error: unknown): string | undefined {
   const code = (error as ErrorLike | null)?.response?.data?.data?.errorCode;
@@ -38,15 +40,26 @@ export function getErrorCode(error: unknown): string | undefined {
 
 export function getErrorMessage(error: unknown, fallback?: string): string {
   const e = (error ?? {}) as ErrorLike;
-  if (typeof error === "string" && error && !TECHNICAL.test(error)) return error;
+  if (typeof error === "string" && error && !TECHNICAL.test(error))
+    return error;
 
   const status = e.response?.status;
   const serverMessage = e.response?.data?.message;
 
   // the API already sends friendly messages: trust them (except for server crashes / technical text)
-  if (serverMessage && !TECHNICAL.test(serverMessage) && (!status || status < 500)) return serverMessage;
+  if (
+    serverMessage &&
+    !TECHNICAL.test(serverMessage) &&
+    (!status || status < 500)
+  )
+    return serverMessage;
 
-  if (!e.response && (e.code === "ERR_NETWORK" || /network error|failed to fetch/i.test(e.message ?? ""))) return NETWORK_MESSAGE;
+  if (
+    !e.response &&
+    (e.code === "ERR_NETWORK" ||
+      /network error|failed to fetch/i.test(e.message ?? ""))
+  )
+    return NETWORK_MESSAGE;
   if (e.code === "ECONNABORTED") return BY_STATUS[408];
   if (status && BY_STATUS[status]) return BY_STATUS[status];
   if (serverMessage && !TECHNICAL.test(serverMessage)) return serverMessage;

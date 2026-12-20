@@ -34,7 +34,10 @@ export function FormHeader({
 
   return (
     <DialogHeader
-      className={cn("px-6 pt-5 pb-4 border-b border-border/70 bg-muted/25 flex-shrink-0", className)}
+      className={cn(
+        "px-6 pt-5 pb-4 border-b border-border/70 bg-muted/25 flex-shrink-0",
+        className,
+      )}
     >
       <div className="flex items-start gap-4">
         {/* Avatar or Icon - Left side */}
@@ -48,7 +51,9 @@ export function FormHeader({
 
         {/* Header Content */}
         <div className="flex flex-col gap-1 flex-1 min-w-0">
-          <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">{title}</DialogTitle>
+          <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
+            {title}
+          </DialogTitle>
           {description && (
             <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
               {description}

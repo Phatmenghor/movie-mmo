@@ -1,10 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-export interface AppSelectOption { value: string; label: string; disabled?: boolean }
+export interface AppSelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
 
 export interface AppSelectProps {
   id?: string;
@@ -25,10 +35,28 @@ export interface AppSelectProps {
 }
 
 /* Application-level Select: the themed dropdown (not the browser's native list), without a label wrapper, for toolbars and forms. */
-export function AppSelect({ id, name, defaultValue, value, onValueChange, options, placeholder, disabled, size = "md", className, ...aria }: AppSelectProps) {
+export function AppSelect({
+  id,
+  name,
+  defaultValue,
+  value,
+  onValueChange,
+  options,
+  placeholder,
+  disabled,
+  size = "md",
+  className,
+  ...aria
+}: AppSelectProps) {
   const compact = size === "sm" && "rounded-lg px-2.5 text-xs";
   return (
-    <Select name={name} defaultValue={defaultValue} value={value} onValueChange={onValueChange} disabled={disabled}>
+    <Select
+      name={name}
+      defaultValue={defaultValue}
+      value={value}
+      onValueChange={onValueChange}
+      disabled={disabled}
+    >
       <SelectTrigger
         id={id}
         className={cn("w-auto min-w-28 max-w-56", compact, className)}
@@ -41,7 +69,12 @@ export function AppSelect({ id, name, defaultValue, value, onValueChange, option
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value} disabled={o.disabled} className={size === "sm" ? "text-xs" : undefined}>
+          <SelectItem
+            key={o.value}
+            value={o.value}
+            disabled={o.disabled}
+            className={size === "sm" ? "text-xs" : undefined}
+          >
             {o.label}
           </SelectItem>
         ))}

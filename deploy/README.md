@@ -2,10 +2,24 @@
 
 From this directory run `./scripts/start.sh`. The stack runs the frontend, Movie backend, [Resource Storage](../resource-storage/README.md), PostgreSQL, and Redis. The media middleware owns image uploads, delivery, indexing, project keys, and cleanup. Movie authorizes its browser users and calls Resource Storage with the server-side project key in MEDIA_KEY. Set STORAGE_ADMIN_KEY to a separate secret for provisioning project keys. Resource Storage has its own Maven build, Docker image and operator API. The bundled setup uses the existing database tables for reference cleanup compatibility.
 
-- Production defaults to file storage. Spring writes compressed JPEGs to `backend/storage/{project}/{YYYY-MM}/{category}/` and keeps the index in PostgreSQL.
-- Set `SPRING_PROFILES_ACTIVE=dev` to default to PostgreSQL byte storage. `MEDIA_STORAGE_MODE=FILE` or `DATABASE` overrides either profile. Each asset retains its original storage location when the configuration changes.
-- The storage volume also contains legacy Base64 files. Keep it mounted until those legacy references are no longer needed. Existing public URLs continue to resolve.
-- Open Swagger UI at `http://localhost:8381/swagger-ui/index.html` for Movie and at `http://localhost:8390/swagger-ui/index.html` for media with local Docker. Set `SWAGGER_ENABLED=false` to disable documentation on a deployment. The backend port is bound to loopback in Compose.
+## Spring profiles
+
+Set `SPRING_PROFILES_ACTIVE=local`, `dev`, or `prod` in the project .env file. Both services default to `local` in `application.yml`. Use `default` explicitly to start with Swagger off and local connection defaults.
+
+| Profile | Swagger default | Resource Storage default | Upload per file |
+| --- | --- | --- | --- |
+| `local` | On | Compressed JPEG files | 10 MB |
+| `dev` | On | PostgreSQL image bytes | 10 MB |
+| `prod` | Off | Compressed JPEG files | 10 MB |
+| `default` | Off | Compressed JPEG files | 10 MB |
+
+Open the selected `application-{profile}.yml` in each service to see its PostgreSQL connection, multipart limits, and Swagger default. Movie also shows its Redis connection there. The base `application.yml` holds the active-profile default and shared behavior such as pool sizing and timeouts. Production requires explicit PostgreSQL and Redis connection addresses, supplied by bundled Compose. Passwords and keys come from the environment.
+
+The 82 MB multipart request limit leaves room for up to eight 10 MB files plus form overhead. To change the limit, update the selected profile or set `VIDEO_UPLOAD_MAX_SIZE` for Movie and `IMAGE_MAX_SIZE_MB` for Resource Storage. If an image comes through Movie, both services' limits apply. `VIDEO_UPLOAD_MAX_REQUEST` and `IMAGE_UPLOAD_MAX_REQUEST` override total request sizes. The provider upload service uses Movie’s multipart file limit by default. `VIDEO_UPLOAD_MAX_BYTES` can impose a lower cap on provider uploads. `SWAGGER_ENABLED` and `MEDIA_STORAGE_MODE` can override profile defaults.
+
+File mode writes JPEGs to `backend/storage/{project}/{YYYY-MM}/{category}/` and indexes them in PostgreSQL. Each asset keeps its original storage location when the mode changes. Keep the existing mount for legacy Base64 files and URLs.
+
+With local Docker, open [Movie Swagger UI](http://localhost:8381/swagger-ui/index.html) or [Resource Storage Swagger UI](http://localhost:8390/swagger-ui/index.html). Both backend ports are bound to loopback in the bundled Compose setup.
 
 ## Back up and restore
 

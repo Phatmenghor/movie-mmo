@@ -3,17 +3,31 @@
  * page size, sort, the filter drawer and the open modal (create / edit / view). Search is debounced unless submitted. */
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 // runs before paint in the browser, so a cached page replaces the loading state without a flash
-const useBeforePaint = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const useBeforePaint =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { apiPost } from "@/utils/axios/api";
 import { getErrorMessage } from "@/lib/errors";
 import type { PaginationResponse } from "@/lib/api-contract";
 import { SEARCH_DEBOUNCE_MS, useDebounce } from "@/utils/debounce/debounce";
 import { filterParam } from "@/constants/filters";
 import { useEncryptedRouteState } from "@/hooks/use-encrypted-route-state";
-import { countActiveFilters, ROUTE_UI_DEFAULTS, useListUiState, type RouteUiState, type UiAction } from "@/hooks/use-list-ui-state";
+import {
+  countActiveFilters,
+  ROUTE_UI_DEFAULTS,
+  useListUiState,
+  type RouteUiState,
+  type UiAction,
+} from "@/hooks/use-list-ui-state";
 import { useStore } from "react-redux";
 import { useAppDispatch, useAppSelector, type RootState } from "@/redux/store";
 import { isFresh, listCacheActions } from "@/redux/store/list-cache-slice";
@@ -33,14 +47,54 @@ interface Options<F extends Record<string, string>> {
 
 type Base = { search: string; pageNo: number; pageSize: number };
 
-export function useServerList<T, F extends Record<string, string> = Record<string, string>>({ endpoint, pageSize: defaultPageSize = 15, filters: initialFilters, idKey = "id", locale }: Options<F>) {
-  const defaults = useMemo(() => ({ search: "", pageNo: 1, pageSize: defaultPageSize, ...(initialFilters ?? {}), ...ROUTE_UI_DEFAULTS }) as Base & F & RouteUiState, []); // eslint-disable-line react-hooks/exhaustive-deps
+export function useServerList<
+  T,
+  F extends Record<string, string> = Record<string, string>,
+>({
+  endpoint,
+  pageSize: defaultPageSize = 15,
+  filters: initialFilters,
+  idKey = "id",
+  locale,
+}: Options<F>) {
+  const defaults = useMemo(
+    () =>
+      ({
+        search: "",
+        pageNo: 1,
+        pageSize: defaultPageSize,
+        ...(initialFilters ?? {}),
+        ...ROUTE_UI_DEFAULTS,
+      }) as Base & F & RouteUiState,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const committed = useRef<string>("");
   const uiRef = useRef<ReturnType<typeof useListUiState> | null>(null);
 
   const split = (st: Base & F & RouteUiState) => {
-    const { search, pageNo, pageSize, filtersOpen, sortKey, sortOrder, uiAction, uiActionId, ...rest } = st;
-    return { base: { search, pageNo, pageSize }, filters: { ...(initialFilters ?? {}), ...rest } as unknown as F, ui: { filtersOpen, sortKey, sortOrder, uiAction, uiActionId } as RouteUiState };
+    const {
+      search,
+      pageNo,
+      pageSize,
+      filtersOpen,
+      sortKey,
+      sortOrder,
+      uiAction,
+      uiActionId,
+      ...rest
+    } = st;
+    return {
+      base: { search, pageNo, pageSize },
+      filters: { ...(initialFilters ?? {}), ...rest } as unknown as F,
+      ui: {
+        filtersOpen,
+        sortKey,
+        sortOrder,
+        uiAction,
+        uiActionId,
+      } as RouteUiState,
+    };
   };
 
   const { initial, write } = useEncryptedRouteState(defaults, (st) => {
@@ -55,13 +109,24 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
   const dispatch = useAppDispatch();
   const reduxStore = useStore<RootState>();
   // without ?q= (e.g. back from a detail page through a menu link) the table opens on its last view, kept in Redux
-  const savedView = useAppSelector((s) => s.listCache.views[endpoint]) as (Base & F & RouteUiState) | undefined;
-  const start = split((initial ?? (savedView ? { ...defaults, ...savedView } : defaults)) as Base & F & RouteUiState);
-  if (committed.current === "" && start.base.search) committed.current = start.base.search;
+  const savedView = useAppSelector((s) => s.listCache.views[endpoint]) as
+    | (Base & F & RouteUiState)
+    | undefined;
+  const start = split(
+    (initial ??
+      (savedView ? { ...defaults, ...savedView } : defaults)) as Base &
+      F &
+      RouteUiState,
+  );
+  if (committed.current === "" && start.base.search)
+    committed.current = start.base.search;
 
   const [search, setSearchState] = useState(start.base.search);
   const [filters, setFilters] = useState<F>(start.filters);
-  const [pageState, setPageState] = useState({ page: start.base.pageNo, forSearch: start.base.search.trim() });
+  const [pageState, setPageState] = useState({
+    page: start.base.pageNo,
+    forSearch: start.base.search.trim(),
+  });
   const [pageSize, setPageSizeState] = useState(start.base.pageSize);
   const [data, setData] = useState<PagedData<T> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,15 +144,31 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
   uiRef.current = uiState;
 
   useEffect(() => {
-    const view = { search: trimmed, pageNo: page, pageSize, ...filters, ...uiState.routeState } as Base & F & RouteUiState;
+    const view = {
+      search: trimmed,
+      pageNo: page,
+      pageSize,
+      ...filters,
+      ...uiState.routeState,
+    } as Base & F & RouteUiState;
     write(view);
-    dispatch(listCacheActions.storeView({ list: endpoint, view: view as unknown as Record<string, unknown> }));
+    dispatch(
+      listCacheActions.storeView({
+        list: endpoint,
+        view: view as unknown as Record<string, unknown>,
+      }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trimmed, page, pageSize, filters, uiState.routeState]);
 
   const sortStateKey = JSON.stringify(uiState.sort ?? null);
   const params = useMemo(() => {
-    const p: Record<string, string | number | undefined> = { search: trimmed, pageNo: page, pageSize, locale };
+    const p: Record<string, string | number | undefined> = {
+      search: trimmed,
+      pageNo: page,
+      pageSize,
+      locale,
+    };
     for (const [k, v] of Object.entries(filters)) p[k] = filterParam(v);
     if (uiState.sort) Object.assign(p, uiState.sort);
     return p;
@@ -98,14 +179,25 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
     const id = ++requestId.current;
     setLoading(true);
     try {
-      const result = await apiPost<PagedData<T>, typeof params>(endpoint, params);
+      const result = await apiPost<PagedData<T>, typeof params>(
+        endpoint,
+        params,
+      );
       if (id === requestId.current) {
         setData(result);
         setError(undefined);
-        dispatch(listCacheActions.storePage({ key: JSON.stringify([endpoint, params]), data: result }));
+        dispatch(
+          listCacheActions.storePage({
+            key: JSON.stringify([endpoint, params]),
+            data: result,
+          }),
+        );
       }
     } catch (problem) {
-      if (id === requestId.current) { setData(null); setError(getErrorMessage(problem)); }
+      if (id === requestId.current) {
+        setData(null);
+        setError(getErrorMessage(problem));
+      }
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -129,15 +221,24 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
   }, [paramsKey, load]);
 
   const items = useMemo(() => data?.content ?? [], [data]);
-  const rowId = useCallback((row: T) => String((row as Record<string, unknown>)[idKey] ?? ""), [idKey]);
+  const rowId = useCallback(
+    (row: T) => String((row as Record<string, unknown>)[idKey] ?? ""),
+    [idKey],
+  );
 
   // a ?q= action pointing at a row that is not in the loaded list is dropped cleanly
   const loadedOnce = useRef(false);
   useEffect(() => {
     if (loading) return;
-    if (!loadedOnce.current) { loadedOnce.current = true; }
+    if (!loadedOnce.current) {
+      loadedOnce.current = true;
+    }
     const { action, id } = uiState.ui;
-    if ((action === "edit" || action === "view") && (!id || !items.some((r) => rowId(r) === id))) uiState.closeUi();
+    if (
+      (action === "edit" || action === "view") &&
+      (!id || !items.some((r) => rowId(r) === id))
+    )
+      uiState.closeUi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, items, uiState.ui]);
 
@@ -190,6 +291,10 @@ export function useServerList<T, F extends Record<string, string> = Record<strin
       onFiltersOpenChange: uiState.setFiltersOpen,
     },
     /** Spread onto <DataTableWithPagination />: persisted sort. */
-    sortProps: { sortKey: uiState.sortKey, sortOrder: uiState.sortOrder, onSortChange: uiState.onSortChange },
+    sortProps: {
+      sortKey: uiState.sortKey,
+      sortOrder: uiState.sortOrder,
+      onSortChange: uiState.onSortChange,
+    },
   };
 }

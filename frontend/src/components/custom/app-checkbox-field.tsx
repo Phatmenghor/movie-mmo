@@ -45,7 +45,10 @@ export function AppCheckboxField({
   };
   return (
     <div className={cn("space-y-2", className)}>
-      <Label htmlFor={id ?? fieldId} className="block text-xs font-medium text-foreground/80">
+      <Label
+        htmlFor={id ?? fieldId}
+        className="block text-xs font-medium text-foreground/80"
+      >
         {label}
         {required && <span className="text-destructive"> *</span>}
       </Label>
@@ -70,7 +73,12 @@ export function AppCheckboxField({
           disabled={disabled}
           onClick={(e) => e.stopPropagation()}
         />
-        <span className={cn("min-w-0 truncate text-sm font-medium", checked ? "text-foreground" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "min-w-0 truncate text-sm font-medium",
+            checked ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
           {checked ? onLabel : offLabel}
         </span>
       </div>

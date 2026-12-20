@@ -1,3 +1,9 @@
 package com.resourcestorage.features.storage.dto.response;
 
-public record StorageResponse(StorageMetrics metrics, long pendingCleanup) {}
+import lombok.Value;
+
+@Value
+public class StorageResponse {
+    StorageMetrics metrics;
+    long pendingCleanup;
+}

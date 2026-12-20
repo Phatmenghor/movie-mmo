@@ -3,7 +3,13 @@
 
 import { useOptionalI18n } from "@/context/i18n-provider";
 import React from "react";
-import { Controller, Control, FieldError, FieldValues, Path } from "react-hook-form";
+import {
+  Controller,
+  Control,
+  FieldError,
+  FieldValues,
+  Path,
+} from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -38,7 +44,10 @@ export function NumberField<T extends FieldValues>({
   const resolvedPlaceholder = placeholder ?? (label || undefined);
   return (
     <div className={`space-y-2 ${className}`}>
-      <Label htmlFor={name} className="text-xs font-medium text-muted-foreground">
+      <Label
+        htmlFor={name}
+        className="text-xs font-medium text-muted-foreground"
+      >
         {label} {required && <span className="text-red-500 ml-1">*</span>}
       </Label>
       <Controller
@@ -55,7 +64,9 @@ export function NumberField<T extends FieldValues>({
             max={max}
             step={step}
             onChange={(e) =>
-              field.onChange(e.target.value === "" ? undefined : parseFloat(e.target.value))
+              field.onChange(
+                e.target.value === "" ? undefined : parseFloat(e.target.value),
+              )
             }
             value={field.value ?? ""}
             autoComplete="off"
@@ -65,7 +76,11 @@ export function NumberField<T extends FieldValues>({
           />
         )}
       />
-      {error && <p className="text-xs text-red-500">{error.message ? t(error.message) : t("validation.correctFields")}</p>}
+      {error && (
+        <p className="text-xs text-red-500">
+          {error.message ? t(error.message) : t("validation.correctFields")}
+        </p>
+      )}
     </div>
   );
 }

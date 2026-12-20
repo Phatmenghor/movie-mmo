@@ -3,7 +3,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Clapperboard } from "lucide-react";
-import { AppCard, AppCardContent, AppCardHeader } from "@/components/custom/app-card";
+import {
+  AppCard,
+  AppCardContent,
+  AppCardHeader,
+} from "@/components/custom/app-card";
 import { FadeIn } from "@/components/site/motion-primitives";
 
 export interface AuthCardProps {
@@ -14,7 +18,12 @@ export interface AuthCardProps {
 }
 
 /** Shared authentication card shell with brand icon, title, subtitle, and footer links. */
-export function AuthCard({ title, description, children, footer }: AuthCardProps) {
+export function AuthCard({
+  title,
+  description,
+  children,
+  footer,
+}: AuthCardProps) {
   return (
     <FadeIn className="w-full max-w-md">
       <AppCard className="w-full rounded-2xl border-border bg-card shadow-xl">
@@ -35,7 +44,9 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
         </AppCardHeader>
         <AppCardContent className="space-y-4">
           {children}
-          {footer && <div className="space-y-2 pt-1 text-center text-sm">{footer}</div>}
+          {footer && (
+            <div className="space-y-2 pt-1 text-center text-sm">{footer}</div>
+          )}
         </AppCardContent>
       </AppCard>
     </FadeIn>

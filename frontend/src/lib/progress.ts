@@ -23,8 +23,11 @@ export function isRouteChange(href: string | URL): boolean {
   if (typeof window === "undefined") return false;
   try {
     const url = new URL(href.toString(), window.location.href);
-    return url.origin === window.location.origin &&
-      (url.pathname !== window.location.pathname || url.search !== window.location.search);
+    return (
+      url.origin === window.location.origin &&
+      (url.pathname !== window.location.pathname ||
+        url.search !== window.location.search)
+    );
   } catch {
     return false;
   }
@@ -104,8 +107,15 @@ export function downloadUrlWithProgress(
   timeoutMs = 120_000,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    const smooth = createSmoothProgress(onProgress, { start: 1, ceiling: 90, intervalMs: 90 });
-    const fail = (message: string) => { smooth.stop(); reject(new Error(message)); };
+    const smooth = createSmoothProgress(onProgress, {
+      start: 1,
+      ceiling: 90,
+      intervalMs: 90,
+    });
+    const fail = (message: string) => {
+      smooth.stop();
+      reject(new Error(message));
+    };
     const xhr = new XMLHttpRequest();
     xhr.open("GET", url, true);
     xhr.responseType = "blob";
@@ -113,12 +123,15 @@ export function downloadUrlWithProgress(
     if (authToken) xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
 
     xhr.onprogress = (e) => {
-      if (e.lengthComputable && e.total > 0) smooth.set(clampPercent(Math.round((e.loaded / e.total) * 100), 1, 99));
+      if (e.lengthComputable && e.total > 0)
+        smooth.set(clampPercent(Math.round((e.loaded / e.total) * 100), 1, 99));
     };
     xhr.onload = () => {
       const blob = xhr.response as Blob | null;
-      if (xhr.status < 200 || xhr.status >= 300) return fail(`Download failed (${xhr.status})`);
-      if (!blob || typeof blob.size !== "number" || blob.size === 0) return fail("The downloaded file was empty.");
+      if (xhr.status < 200 || xhr.status >= 300)
+        return fail(`Download failed (${xhr.status})`);
+      if (!blob || typeof blob.size !== "number" || blob.size === 0)
+        return fail("The downloaded file was empty.");
       try {
         saveBlobAs(blob, filename);
         smooth.finish();

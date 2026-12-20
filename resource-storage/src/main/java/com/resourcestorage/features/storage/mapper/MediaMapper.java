@@ -3,6 +3,7 @@ package com.resourcestorage.features.storage.mapper;
 import com.resourcestorage.features.storage.dto.response.AssetResponse;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
 import com.resourcestorage.features.storage.model.MediaAsset;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -14,6 +15,8 @@ public interface MediaMapper {
     AssetResponse toResponse(MediaAsset asset);
 
     @Mapping(target = "smallUrl", expression = "java(asset.getPath() + \"?size=small\")")
-    @Mapping(target = "largeUrl", expression = "java(hasLarge ? asset.getPath() + \"?size=large\" : null)")
+    @Mapping(
+            target = "largeUrl",
+            expression = "java(hasLarge ? asset.getPath() + \"?size=large\" : null)")
     UploadResponse toUpload(MediaAsset asset, boolean hasLarge);
 }

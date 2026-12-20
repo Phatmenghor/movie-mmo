@@ -9,4 +9,7 @@ export interface AuditFilters {
   entityType: string;
 }
 
-export type AuditManagementState = CrudState<AuditLogResponseModel, AuditFilters>;
+export type AuditManagementState = CrudState<
+  AuditLogResponseModel,
+  AuditFilters
+>;

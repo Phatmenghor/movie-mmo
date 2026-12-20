@@ -1,19 +1,25 @@
 package com.resourcestorage.features.projectkey.controller;
 
-import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
+import com.resourcestorage.features.projectkey.dto.filter.ProjectFilterRequest;
+import com.resourcestorage.features.projectkey.dto.request.ProjectRequest;
 import com.resourcestorage.features.projectkey.dto.response.Project;
 import com.resourcestorage.features.projectkey.dto.response.ProjectKey;
-import com.resourcestorage.shared.dto.ApiResponse;
-import com.resourcestorage.features.projectkey.dto.request.ProjectRequest;
+import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
 import com.resourcestorage.features.projectkey.service.ProjectRetirementService;
-import lombok.RequiredArgsConstructor;
+import com.resourcestorage.shared.dto.ApiResponse;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import jakarta.validation.Valid;
-import java.util.List;
+
+import lombok.RequiredArgsConstructor;
+
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,17 +30,23 @@ public class MediaProjectAdminController {
     private final ProjectRetirementService retirement;
 
     @GetMapping
-    public ApiResponse<List<Project>> list() { return ApiResponse.success("Projects retrieved", projects.projects()); }
+    public ApiResponse<List<Project>> list(@Valid @ModelAttribute ProjectFilterRequest filter) {
+        return ApiResponse.success("Projects retrieved", projects.projects(filter));
+    }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<ProjectKey>> create(@Valid @RequestBody ProjectRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
-                .body(ApiResponse.success("Project created", projects.create(request.code())));
+    public ResponseEntity<ApiResponse<ProjectKey>> create(
+            @Valid @RequestBody ProjectRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Project created", projects.create(request.getCode())));
     }
 
     @PostMapping("/{project}/key")
     public ResponseEntity<ApiResponse<ProjectKey>> rotate(@PathVariable String project) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success("Project key rotated", projects.rotate(project)));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(ApiResponse.success("Project key rotated", projects.rotate(project)));
     }
 
     @DeleteMapping("/{project}/key")

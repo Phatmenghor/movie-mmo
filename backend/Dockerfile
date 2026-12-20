@@ -2,7 +2,7 @@ ARG PACKAGE_STAGE=build
 # ===== build =====
 FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /app
-COPY pom.xml .
+COPY pom.xml lombok.config ./
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn clean package -DskipTests -B -q
 

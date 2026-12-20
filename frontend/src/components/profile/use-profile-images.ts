@@ -22,10 +22,21 @@ export function useProfileImages() {
     setBusy(kind);
     setProgress(1);
     try {
-      const url = await upload(file, "general", (pct) => setProgress(Math.min(95, pct)), kind === "avatarUrl" ? "SMALL" : "BOTH");
+      const url = await upload(
+        file,
+        "general",
+        (pct) => setProgress(Math.min(95, pct)),
+        kind === "avatarUrl" ? "SMALL" : "BOTH",
+      );
       await dispatch(updateProfileService({ [kind]: url })).unwrap();
       setProgress(100);
-      showToast.success(t(kind === "avatarUrl" ? "profile.photoUpdated" : "profile.coverUpdated"));
+      showToast.success(
+        t(
+          kind === "avatarUrl"
+            ? "profile.photoUpdated"
+            : "profile.coverUpdated",
+        ),
+      );
     } catch (e) {
       showToast.error(getErrorMessage(e, t("errors.requestFailed")));
     } finally {
@@ -40,7 +51,9 @@ export function useProfileImages() {
       await dispatch(updateProfileService({ [kind]: "" })).unwrap();
       showToast.success(t("notifications.deleted"));
     } catch (error) {
-      showToast.error(error instanceof Error ? error.message : t("errors.requestFailed"));
+      showToast.error(
+        error instanceof Error ? error.message : t("errors.requestFailed"),
+      );
     } finally {
       setBusy(null);
     }

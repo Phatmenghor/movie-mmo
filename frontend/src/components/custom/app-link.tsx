@@ -18,7 +18,7 @@ const appLinkVariants = cva(
     defaultVariants: {
       variant: "default",
     },
-  }
+  },
 );
 
 export interface AppLinkProps
@@ -39,6 +39,6 @@ export const AppLink = React.forwardRef<HTMLAnchorElement, AppLinkProps>(
         {...props}
       />
     );
-  }
+  },
 );
 AppLink.displayName = "AppLink";

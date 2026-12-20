@@ -39,7 +39,7 @@ export function FormFooter({
     <div
       className={cn(
         "flex justify-between items-center px-6 py-4 border-t border-border/70 bg-muted/25 flex-shrink-0",
-        className
+        className,
       )}
     >
       <div className="text-xs sm:text-sm text-muted-foreground flex items-center gap-2">

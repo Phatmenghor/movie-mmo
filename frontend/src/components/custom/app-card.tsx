@@ -18,11 +18,17 @@ export const AppCard = React.forwardRef<
     ref={ref}
     className={cn(
       "border-[var(--border-subtle-hex)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm",
-      className
+      className,
     )}
     {...props}
   />
 ));
 AppCard.displayName = "AppCard";
 
-export { CardContent as AppCardContent, CardDescription as AppCardDescription, CardFooter as AppCardFooter, CardHeader as AppCardHeader, CardTitle as AppCardTitle };
+export {
+  CardContent as AppCardContent,
+  CardDescription as AppCardDescription,
+  CardFooter as AppCardFooter,
+  CardHeader as AppCardHeader,
+  CardTitle as AppCardTitle,
+};

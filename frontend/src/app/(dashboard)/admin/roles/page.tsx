@@ -16,7 +16,10 @@ import { ROUTES } from "@/constants/app-routes/routes";
 import { useServerList } from "@/hooks/use-server-list";
 import { getErrorMessage } from "@/lib/errors";
 import { axiosClientWithAuth } from "@/utils/axios";
-import type { RoleModel, RolePayload } from "@/redux/features/users/hooks/use-roles";
+import type {
+  RoleModel,
+  RolePayload,
+} from "@/redux/features/users/hooks/use-roles";
 import RoleModal from "@/redux/features/users/components/role-modal";
 
 const API = "/api/v1/admin/roles";
@@ -24,11 +27,24 @@ const API = "/api/v1/admin/roles";
 export default function AdminRolesPage() {
   const { t, formatDate } = useI18n();
   const list = useServerList<RoleModel>({ endpoint: `${API}/all` });
-  const editing = list.ui.action === "edit" ? list.items.find((r) => r.id === list.ui.id) ?? null : null;
+  const editing =
+    list.ui.action === "edit"
+      ? (list.items.find((r) => r.id === list.ui.id) ?? null)
+      : null;
   const modalOpen = list.ui.action === "create" || !!editing;
   const [deleting, setDeleting] = useState<RoleModel | null>(null);
 
-  const columns = useMemo(() => rolesTableColumns({ t, formatDate, onEdit: (r) => list.openAction("edit", r.id), onDelete: setDeleting }), [t, formatDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const columns = useMemo(
+    () =>
+      rolesTableColumns({
+        t,
+        formatDate,
+        onEdit: (r) => list.openAction("edit", r.id),
+        onDelete: setDeleting,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, formatDate],
+  );
 
   const save = async (payload: RolePayload, id?: string) => {
     if (id) await axiosClientWithAuth.put(`${API}/${id}`, payload);
@@ -42,7 +58,10 @@ export default function AdminRolesPage() {
   return (
     <div className="flex flex-1 flex-col gap-4 px-2">
       <CardHeaderSection
-        breadcrumbs={[{ label: t("navigation.dashboard"), href: ROUTES.DASHBOARD.INDEX }, { label: t("roles.title"), href: "" }]}
+        breadcrumbs={[
+          { label: t("navigation.dashboard"), href: ROUTES.DASHBOARD.INDEX },
+          { label: t("roles.title"), href: "" },
+        ]}
         title={t("roles.title")}
         searchValue={list.search}
         searchPlaceholder={t("roles.search")}
@@ -66,12 +85,19 @@ export default function AdminRolesPage() {
         pageSize={list.pageSize}
         onPageSizeChange={list.setPageSize}
         onPageChange={list.setPage}
-        viewKey={list.ui.action === "view" ? list.ui.id ?? null : null}
-        onViewKeyChange={(k) => (k ? list.openAction("view", k) : list.closeAction())}
+        viewKey={list.ui.action === "view" ? (list.ui.id ?? null) : null}
+        onViewKeyChange={(k) =>
+          k ? list.openAction("view", k) : list.closeAction()
+        }
         onEditRow={(r) => list.openAction("edit", r.id)}
         {...list.sortProps}
       />
-      <RoleModal isOpen={modalOpen} role={editing} onClose={list.closeAction} onSave={save} />
+      <RoleModal
+        isOpen={modalOpen}
+        role={editing}
+        onClose={list.closeAction}
+        onSave={save}
+      />
       <DeleteConfirmationModal
         isOpen={!!deleting}
         onClose={() => setDeleting(null)}

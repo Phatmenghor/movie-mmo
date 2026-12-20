@@ -10,4 +10,7 @@ export interface UserFilters {
   authProvider: string;
 }
 
-export type UserManagementState = CrudState<AdminUserResponseModel, UserFilters>;
+export type UserManagementState = CrudState<
+  AdminUserResponseModel,
+  UserFilters
+>;

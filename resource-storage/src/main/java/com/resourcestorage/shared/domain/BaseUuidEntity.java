@@ -6,15 +6,20 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Transient;
-import java.time.Instant;
-import java.util.Objects;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
 import org.springframework.data.domain.Persistable;
 
-/** Identity for resources whose UUID is assigned before persistence, including file-backed assets. */
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Identity for resources whose UUID is assigned before persistence, including file-backed assets.
+ */
 @Getter
 @MappedSuperclass
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -26,8 +31,7 @@ public abstract class BaseUuidEntity implements Persistable<UUID> {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
-    @Transient
-    private boolean newEntity = true;
+    @Transient private boolean newEntity = true;
 
     protected BaseUuidEntity(UUID id, Instant createdAt) {
         this.id = Objects.requireNonNull(id);
@@ -35,9 +39,13 @@ public abstract class BaseUuidEntity implements Persistable<UUID> {
     }
 
     @Override
-    public boolean isNew() { return newEntity; }
+    public boolean isNew() {
+        return newEntity;
+    }
 
     @PostPersist
     @PostLoad
-    protected void markPersisted() { newEntity = false; }
+    protected void markPersisted() {
+        newEntity = false;
+    }
 }

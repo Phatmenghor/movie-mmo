@@ -36,15 +36,27 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   return (
     <div className="w-full min-w-0 space-y-1">
       {label && (
-        <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+        <Label
+          htmlFor={id}
+          className="text-xs font-medium text-muted-foreground"
+        >
           {label}
           {required && <span className="text-destructive ml-1">*</span>}
         </Label>
       )}
-      <AppSelect id={id} value={value} onValueChange={onValueChange} disabled={disabled}
-        placeholder={placeholder} size={size === "sm" ? "sm" : "md"}
+      <AppSelect
+        id={id}
+        value={value}
+        onValueChange={onValueChange}
+        disabled={disabled}
+        placeholder={placeholder}
+        size={size === "sm" ? "sm" : "md"}
         className={cn("w-full min-w-0 max-w-none", className)}
-        options={options.map(option => ({ ...option, value: option.value ?? "All" }))} />
+        options={options.map((option) => ({
+          ...option,
+          value: option.value ?? "All",
+        }))}
+      />
     </div>
   );
 };

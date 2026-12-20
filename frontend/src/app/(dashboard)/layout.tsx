@@ -12,7 +12,11 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function DashboardGroupLayout({ children }: { children: ReactNode }) {
+export default function DashboardGroupLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
     <StaffGuard>
       <DashboardLayout>

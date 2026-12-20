@@ -2,8 +2,10 @@ package com.movie.shared.error;
 
 import com.movie.shared.dto.ApiResponse;
 import com.movie.shared.dto.ErrorDetails;
+
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.boot.web.servlet.error.ErrorController;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -25,8 +27,13 @@ class ApiErrorController implements ErrorController {
     @RequestMapping("${server.error.path:/error}")
     ResponseEntity<ApiResponse<ErrorDetails>> error(HttpServletRequest request) {
         var attribute = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
-        HttpStatusCode status = attribute instanceof Integer code ? HttpStatusCode.valueOf(code) : HttpStatus.NOT_FOUND;
-        return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_JSON)
+        HttpStatusCode status =
+                attribute instanceof Integer code
+                        ? HttpStatusCode.valueOf(code)
+                        : HttpStatus.NOT_FOUND;
+        return ResponseEntity.status(status)
+                .cacheControl(CacheControl.noStore())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(errors.failure(status, new ServletWebRequest(request)));
     }
 }

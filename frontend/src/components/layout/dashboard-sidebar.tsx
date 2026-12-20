@@ -8,6 +8,7 @@ import { AppButton, AppLink } from "@/components/custom";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useI18n } from "@/context/i18n-provider";
 import { cn } from "@/lib/utils";
+import { isAdministrator } from "@/lib/access";
 import { ROUTES, SIDEBAR_MENU } from "@/constants/app-routes/routes";
 import { useIsMobile } from "@/redux/store/use-mobile";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
@@ -47,11 +48,17 @@ export function DashboardSidebar({
   const isActive = (href?: string) =>
     !!href &&
     (pathname === href ||
-      (href !== ROUTES.DASHBOARD.INDEX && href !== ROUTES.PUBLIC.HOME && pathname.startsWith(href)));
+      (href !== ROUTES.DASHBOARD.INDEX &&
+        href !== ROUTES.PUBLIC.HOME &&
+        pathname.startsWith(href)));
 
-  const visibleMenu = SIDEBAR_MENU.filter(route => !route.permission || currentUser?.permissions?.includes(route.permission))
-    .map(route => ({ ...route, items: route.items?.filter(item => !item.permission || currentUser?.permissions?.includes(item.permission)) }))
-    .filter(route => route.href || route.items?.length);
+  const administrator = isAdministrator(currentUser);
+  const visibleMenu = SIDEBAR_MENU.filter((route) => !route.adminOnly || administrator)
+    .map((route) => ({
+      ...route,
+      items: route.items?.filter((item) => !item.adminOnly || administrator),
+    }))
+    .filter((route) => route.href || route.items?.length);
 
   return (
     <>
@@ -67,7 +74,7 @@ export function DashboardSidebar({
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[hsl(var(--sidebar-border))] bg-[hsl(var(--sidebar-background))] text-[hsl(var(--sidebar-foreground))] transition-all duration-300 ease-out",
           isCollapsed ? "w-16" : "w-60",
-          isMobile && !isOpen && "hidden"
+          isMobile && !isOpen && "hidden",
         )}
       >
         <div className="flex h-14 items-center justify-between border-b border-border/60 px-3.5">
@@ -94,11 +101,17 @@ export function DashboardSidebar({
               variant="ghost"
               size="icon"
               onClick={onToggleCollapse}
-              className={cn("rounded-full hover:bg-accent", isCollapsed && "mx-auto")}
+              className={cn(
+                "rounded-full hover:bg-accent",
+                isCollapsed && "mx-auto",
+              )}
               aria-label={t("navigation.toggleSidebar")}
             >
               <ChevronLeft
-                className={cn("h-4 w-4 transition-transform duration-200", isCollapsed && "rotate-180")}
+                className={cn(
+                  "h-4 w-4 transition-transform duration-200",
+                  isCollapsed && "rotate-180",
+                )}
               />
             </AppButton>
           )}
@@ -112,11 +125,16 @@ export function DashboardSidebar({
 
               if (hasSubItems) {
                 const sectionOpen = !!openSections[route.title];
-                const groupActive = subItems.some((item) => isActive(item.href));
+                const groupActive = subItems.some((item) =>
+                  isActive(item.href),
+                );
 
                 if (isCollapsed) {
                   return (
-                    <div key={route.title} className="space-y-1 py-1 border-t border-border/40 first:border-t-0">
+                    <div
+                      key={route.title}
+                      className="space-y-1 py-1 border-t border-border/40 first:border-t-0"
+                    >
                       {subItems.map((sub) => (
                         <AppButton
                           key={sub.title}
@@ -125,7 +143,7 @@ export function DashboardSidebar({
                           className={cn(
                             "mx-auto flex w-10 items-center justify-center rounded-xl p-0 transition-colors hover:bg-[hsl(var(--sidebar-accent))]/60 hover:text-[hsl(var(--sidebar-accent-foreground))]",
                             isActive(sub.href) &&
-                              "bg-[hsl(var(--sidebar-accent))] font-semibold text-[hsl(var(--sidebar-accent-foreground))]"
+                              "bg-[hsl(var(--sidebar-accent))] font-semibold text-[hsl(var(--sidebar-accent-foreground))]",
                           )}
                         >
                           <AppLink
@@ -133,7 +151,9 @@ export function DashboardSidebar({
                             title={t(sub.label ?? sub.title)}
                             className="flex items-center justify-center"
                           >
-                            {sub.icon && <sub.icon className="h-4 w-4 shrink-0" />}
+                            {sub.icon && (
+                              <sub.icon className="h-4 w-4 shrink-0" />
+                            )}
                           </AppLink>
                         </AppButton>
                       ))}
@@ -150,17 +170,19 @@ export function DashboardSidebar({
                       onClick={() => toggleSection(route.title)}
                       className={cn(
                         "w-full justify-between rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent/70 hover:text-foreground transition-colors",
-                        groupActive && "text-primary"
+                        groupActive && "text-primary",
                       )}
                     >
                       <span className="flex items-center gap-2.5">
-                        {route.icon && <route.icon className="pointer-events-none h-3.5 w-3.5 shrink-0" />}
+                        {route.icon && (
+                          <route.icon className="pointer-events-none h-3.5 w-3.5 shrink-0" />
+                        )}
                         <span>{t(route.label ?? route.title)}</span>
                       </span>
                       <ChevronDown
                         className={cn(
                           "pointer-events-none h-3.5 w-3.5 shrink-0 transition-transform duration-300 ease-out",
-                          sectionOpen ? "rotate-0" : "-rotate-90"
+                          sectionOpen ? "rotate-0" : "-rotate-90",
                         )}
                       />
                     </AppButton>
@@ -169,7 +191,9 @@ export function DashboardSidebar({
                       inert={!sectionOpen}
                       className={cn(
                         "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
-                        sectionOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                        sectionOpen
+                          ? "grid-rows-[1fr] opacity-100"
+                          : "grid-rows-[0fr] opacity-0",
                       )}
                     >
                       <div className="min-h-0 overflow-hidden">
@@ -182,7 +206,7 @@ export function DashboardSidebar({
                               className={cn(
                                 "w-full justify-start rounded-xl px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-[hsl(var(--sidebar-accent))]/60 hover:text-[hsl(var(--sidebar-accent-foreground))]",
                                 isActive(sub.href) &&
-                                  "bg-[hsl(var(--sidebar-accent))] font-semibold text-[hsl(var(--sidebar-accent-foreground))] hover:bg-[hsl(var(--sidebar-accent))]"
+                                  "bg-[hsl(var(--sidebar-accent))] font-semibold text-[hsl(var(--sidebar-accent-foreground))] hover:bg-[hsl(var(--sidebar-accent))]",
                               )}
                             >
                               <AppLink
@@ -190,8 +214,12 @@ export function DashboardSidebar({
                                 onClick={() => isMobile && onToggle()}
                                 className="flex items-center gap-2.5"
                               >
-                                {sub.icon && <sub.icon className="h-4 w-4 shrink-0" />}
-                                <span className="truncate">{t(sub.label ?? sub.title)}</span>
+                                {sub.icon && (
+                                  <sub.icon className="h-4 w-4 shrink-0" />
+                                )}
+                                <span className="truncate">
+                                  {t(sub.label ?? sub.title)}
+                                </span>
                               </AppLink>
                             </AppButton>
                           ))}
@@ -209,21 +237,32 @@ export function DashboardSidebar({
                   asChild
                   className={cn(
                     "w-full rounded-xl transition-colors hover:bg-[hsl(var(--sidebar-accent))]/60 hover:text-[hsl(var(--sidebar-accent-foreground))]",
-                    isCollapsed ? "mx-auto w-9 justify-center p-0" : "justify-start px-3",
+                    isCollapsed
+                      ? "mx-auto w-9 justify-center p-0"
+                      : "justify-start px-3",
                     isActive(route.href) &&
-                      "bg-[hsl(var(--sidebar-accent))] font-semibold text-[hsl(var(--sidebar-accent-foreground))] hover:bg-[hsl(var(--sidebar-accent))]"
+                      "bg-[hsl(var(--sidebar-accent))] font-semibold text-[hsl(var(--sidebar-accent-foreground))] hover:bg-[hsl(var(--sidebar-accent))]",
                   )}
                 >
                   <AppLink
                     href={route.href || "#"}
                     onClick={() => isMobile && onToggle()}
-                    className={cn("flex w-full items-center gap-2.5", isCollapsed && "justify-center")}
-                    title={isCollapsed ? t(route.label ?? route.title) : undefined}
+                    className={cn(
+                      "flex w-full items-center gap-2.5",
+                      isCollapsed && "justify-center",
+                    )}
+                    title={
+                      isCollapsed ? t(route.label ?? route.title) : undefined
+                    }
                   >
                     <span className="relative shrink-0">
                       {route.icon && <route.icon className="h-4 w-4" />}
                     </span>
-                    {!isCollapsed && <span className="truncate text-sm">{t(route.label ?? route.title)}</span>}
+                    {!isCollapsed && (
+                      <span className="truncate text-sm">
+                        {t(route.label ?? route.title)}
+                      </span>
+                    )}
                   </AppLink>
                 </AppButton>
               );

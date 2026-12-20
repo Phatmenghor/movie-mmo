@@ -1,14 +1,17 @@
 package com.resourcestorage.features.projectkey.model;
 
 import com.resourcestorage.shared.domain.BaseUuidEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import java.time.Instant;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "media_projects")

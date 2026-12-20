@@ -2,13 +2,20 @@
 "use client";
 
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { AppButton, AppSelect } from "@/components/custom";
 import { cn } from "@/lib/utils";
 import { Eye } from "lucide-react";
 import { ActionButton } from "@/components/button/action-button";
 import { RecordDetailModal, RowDetail, type DetailFields } from "./row-detail";
 import { useOptionalI18n } from "@/context/i18n-provider";
+import { formatLocalizedNumber } from "@/i18n";
 import { scrollPageToTop } from "@/lib/scroll";
 
 export const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 15, 25, 50, 100];
@@ -112,25 +119,66 @@ export function DataTableWithPagination<T = any>({
 }: DataTableWithPaginationProps<T>) {
   const tableData: T[] = Array.isArray(data) ? data : [];
   // every page change brings the reader back to the top of the page
-  const goToPage = (p: number) => { onPageChange(p); scrollPageToTop(); };
-  const { t } = useOptionalI18n();
+  const goToPage = (p: number) => {
+    onPageChange(p);
+    scrollPageToTop();
+  };
+  const { locale, t } = useOptionalI18n();
   const pageSizeId = useId();
   const total = totalElements ?? tableData.length;
   const showPageSize = !!onPageSizeChange && total >= PAGE_SIZE_MIN_TOTAL;
-  const sizeChoices = pageSizeOptions.includes(pageSize) ? pageSizeOptions : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
-  const firstRow = total === 0 ? 0 : (Math.max(1, currentPage) - 1) * pageSize + 1;
-  const lastRow = Math.min(total, (Math.max(1, currentPage) - 1) * pageSize + tableData.length);
+  const sizeChoices = pageSizeOptions.includes(pageSize)
+    ? pageSizeOptions
+    : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
+  const firstRow =
+    total === 0 ? 0 : (Math.max(1, currentPage) - 1) * pageSize + 1;
+  const lastRow = Math.min(
+    total,
+    (Math.max(1, currentPage) - 1) * pageSize + tableData.length,
+  );
 
   const eye = (item: T, index = 0) =>
-    onViewKeyChange && !onView ? <ActionButton icon={<Eye className="h-4 w-4" />} tooltip={t("common.viewDetails")} onClick={() => onViewKeyChange(String(getRowKey(item, index)))} /> :
-    onView ? <ActionButton icon={<Eye className="h-4 w-4" />} tooltip={t("common.viewDetails")} onClick={() => onView(item)} /> : <RowDetail data={item} hide={detailHide} auditKeys={detailAudit} title={t("common.details")} />;
+    onViewKeyChange && !onView ? (
+      <ActionButton
+        icon={<Eye className="h-4 w-4" />}
+        tooltip={t("common.viewDetails")}
+        onClick={() => onViewKeyChange(String(getRowKey(item, index)))}
+      />
+    ) : onView ? (
+      <ActionButton
+        icon={<Eye className="h-4 w-4" />}
+        tooltip={t("common.viewDetails")}
+        onClick={() => onView(item)}
+      />
+    ) : (
+      <RowDetail
+        data={item}
+        hide={detailHide}
+        auditKeys={detailAudit}
+        title={t("common.details")}
+      />
+    );
 
   // Every action cell starts with the eye (view details); tables without actions get an Actions column.
   const columns = useMemo<TableColumn<T>[]>(() => {
     // "#" always on the left (pages that define their own index column keep it)
-    const withIndex: TableColumn<T>[] = baseColumns.some((c) => c.key === "index")
+    const withIndex: TableColumn<T>[] = baseColumns.some(
+      (c) => c.key === "index",
+    )
       ? baseColumns
-      : [{ key: "index", label: "#", width: "60px", render: (_: T, i: number) => <span className="font-medium text-muted-foreground">{(Math.max(1, currentPage) - 1) * pageSize + i + 1}</span> }, ...baseColumns];
+      : [
+          {
+            key: "index",
+            label: "#",
+            width: "60px",
+            render: (_: T, i: number) => (
+              <span className="font-medium text-muted-foreground">
+                {(Math.max(1, currentPage) - 1) * pageSize + i + 1}
+              </span>
+            ),
+          },
+          ...baseColumns,
+        ];
     if (!viewable) return withIndex;
     const actions = withIndex.find((c) => c.key === "actions");
     if (actions) {
@@ -145,11 +193,31 @@ export function DataTableWithPagination<T = any>({
                 </div>
               ),
             }
-          : c
+          : c,
       );
     }
-    return [...withIndex, { key: "actions", label: t("common.actions"), render: (item: T, index: number) => eye(item, index) }];
-  }, [baseColumns, viewable, tableTitle, onView, detailHide, detailAudit, currentPage, pageSize, t, viewKey, onViewKeyChange, getRowKey]);
+    return [
+      ...withIndex,
+      {
+        key: "actions",
+        label: t("common.actions"),
+        render: (item: T, index: number) => eye(item, index),
+      },
+    ];
+  }, [
+    baseColumns,
+    viewable,
+    tableTitle,
+    onView,
+    detailHide,
+    detailAudit,
+    currentPage,
+    pageSize,
+    t,
+    viewKey,
+    onViewKeyChange,
+    getRowKey,
+  ]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -172,9 +240,21 @@ export function DataTableWithPagination<T = any>({
   };
 
   const sizeClasses = {
-    sm: { button: "px-3 text-xs", icon: "h-3 w-3", pageButton: "min-w-10 text-xs" },
-    md: { button: "px-4 text-sm", icon: "h-4 w-4", pageButton: "min-w-10 text-sm" },
-    lg: { button: "px-5 text-base", icon: "h-5 w-5", pageButton: "min-w-10 text-base" },
+    sm: {
+      button: "px-3 text-xs",
+      icon: "h-3 w-3",
+      pageButton: "min-w-10 text-xs",
+    },
+    md: {
+      button: "px-4 text-sm",
+      icon: "h-4 w-4",
+      pageButton: "min-w-10 text-sm",
+    },
+    lg: {
+      button: "px-5 text-base",
+      icon: "h-5 w-5",
+      pageButton: "min-w-10 text-base",
+    },
   };
   const classes = sizeClasses[paginationSize];
 
@@ -212,8 +292,9 @@ export function DataTableWithPagination<T = any>({
         key={column.key}
         className={cn(
           "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/70 bg-muted/40 whitespace-nowrap",
-          column.isPinnedRight && "sticky right-0 z-10 bg-muted/80 backdrop-blur-sm",
-          column.className
+          column.isPinnedRight &&
+            "sticky right-0 z-10 bg-muted/80 backdrop-blur-sm",
+          column.className,
         )}
         style={{
           ...(column.width && { width: column.width }),
@@ -222,7 +303,8 @@ export function DataTableWithPagination<T = any>({
         }}
       >
         {sortable ? (
-          <AppButton variant="plain"
+          <AppButton
+            variant="plain"
             type="button"
             onClick={() => onSortChange(sortField)}
             className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground transition-colors hover:text-foreground"
@@ -248,14 +330,23 @@ export function DataTableWithPagination<T = any>({
   if (loading) {
     return (
       <div className="space-y-3">
-        <div className={cn("overflow-x-auto rounded-2xl border border-border/80 bg-card shadow-2xs", className)}>
+        <div
+          className={cn(
+            "overflow-x-auto rounded-2xl border border-border/80 bg-card shadow-2xs",
+            className,
+          )}
+        >
           <table className="w-full text-sm">
             <thead>
               <tr>{columns.map(renderHeaderCell)}</tr>
             </thead>
             <tbody>
               {Array.from({ length: Math.max(1, pageSize) }, (_, i) => (
-                <tr key={i} data-testid="skeleton-row" className="border-b border-border/40 last:border-0">
+                <tr
+                  key={i}
+                  data-testid="skeleton-row"
+                  className="border-b border-border/40 last:border-0"
+                >
                   {columns.map((column) => (
                     <td
                       key={column.key}
@@ -278,18 +369,38 @@ export function DataTableWithPagination<T = any>({
     );
   }
 
-  const hasToolbar = !!(tableTitle || headerActions || canScrollLeft || canScrollRight || totalElements !== undefined);
+  const hasToolbar = !!(
+    tableTitle ||
+    headerActions ||
+    canScrollLeft ||
+    canScrollRight ||
+    totalElements !== undefined
+  );
 
   return (
     <div className="space-y-3">
-      <div className={cn("overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs", className)}>
+      <div
+        className={cn(
+          "overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs",
+          className,
+        )}
+      >
         {hasToolbar && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/25 px-4 py-2.5">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              {tableTitle && <span className="font-semibold text-foreground">{tableTitle}</span>}
+              {tableTitle && (
+                <span className="font-semibold text-foreground">
+                  {tableTitle}
+                </span>
+              )}
               {totalElements !== undefined && (
                 <span>
-                  {totalElements} {totalElements === 1 ? "entry" : "entries"}
+                  {t(
+                    totalElements === 1
+                      ? "table.entryCount"
+                      : "table.entriesCount",
+                    { count: formatLocalizedNumber(totalElements, locale) },
+                  )}
                 </span>
               )}
             </div>
@@ -304,7 +415,7 @@ export function DataTableWithPagination<T = any>({
                     className="rounded-lg"
                     disabled={!canScrollLeft}
                     onClick={() => scrollByAmount(-240)}
-                    aria-label="Scroll table left"
+                    aria-label={t("table.scrollLeft")}
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </AppButton>
@@ -315,7 +426,7 @@ export function DataTableWithPagination<T = any>({
                     className="rounded-lg"
                     disabled={!canScrollRight}
                     onClick={() => scrollByAmount(240)}
-                    aria-label="Scroll table right"
+                    aria-label={t("table.scrollRight")}
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </AppButton>
@@ -346,7 +457,7 @@ export function DataTableWithPagination<T = any>({
                     key={getRowKey(item, index)}
                     className={cn(
                       "border-b border-border/50 last:border-0 text-sm transition-colors hover:bg-muted/35",
-                      onRowClick && "cursor-pointer"
+                      onRowClick && "cursor-pointer",
                     )}
                     onClick={() => onRowClick?.(item)}
                   >
@@ -360,19 +471,24 @@ export function DataTableWithPagination<T = any>({
                           key={column.key}
                           className={cn(
                             "px-4 py-3",
-                            column.isPinnedRight && "sticky right-0 bg-card/95 backdrop-blur-sm",
-                            column.className
+                            column.isPinnedRight &&
+                              "sticky right-0 bg-card/95 backdrop-blur-sm",
+                            column.className,
                           )}
                           style={{
                             ...(column.width && { width: column.width }),
-                            ...(column.maxWidth && { maxWidth: column.maxWidth }),
-                            ...(column.minWidth && { minWidth: column.minWidth }),
+                            ...(column.maxWidth && {
+                              maxWidth: column.maxWidth,
+                            }),
+                            ...(column.minWidth && {
+                              minWidth: column.minWidth,
+                            }),
                           }}
                         >
                           <div
                             className={cn(
                               "whitespace-nowrap",
-                              column.truncate !== false && "truncate"
+                              column.truncate !== false && "truncate",
                             )}
                             style={
                               column.maxWidth || column.width
@@ -380,7 +496,9 @@ export function DataTableWithPagination<T = any>({
                                 : undefined
                             }
                             title={
-                              typeof cellContent === "string" ? cellContent : undefined
+                              typeof cellContent === "string"
+                                ? cellContent
+                                : undefined
                             }
                           >
                             {cellContent}
@@ -408,65 +526,96 @@ export function DataTableWithPagination<T = any>({
                   size="sm"
                   className="min-w-14"
                   value={String(pageSize)}
-                  options={sizeChoices.map((size) => ({ value: String(size), label: String(size) }))}
+                  options={sizeChoices.map((size) => ({
+                    value: String(size),
+                    label: String(size),
+                  }))}
                   onValueChange={(value) => onPageSizeChange?.(Number(value))}
                 />
               </div>
             )}
             {total > 0 && (
-              <span data-testid="showing-range">{t("table.showing", { from: firstRow, to: lastRow, total })}</span>
+              <span data-testid="showing-range">
+                {t("table.showing", { from: firstRow, to: lastRow, total })}
+              </span>
             )}
-            {totalPages > 1 && <span>{t("table.page", { page: currentPage, pages: totalPages })}</span>}
+            {totalPages > 1 && (
+              <span>
+                {t("table.page", { page: currentPage, pages: totalPages })}
+              </span>
+            )}
           </div>
           {totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            <AppButton
-              variant="outline"
-              size="sm"
-              className={cn("rounded-xl", classes.button)}
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(currentPage - 1)}
-            >
-              <ChevronLeft className={classes.icon} />
-              <span className="ml-1 hidden sm:inline">{t("pagination.previous")}</span>
-            </AppButton>
-
-            {getPaginationItems().map((item, idx) =>
-              item === "ellipsis" ? (
-                <span key={`e-${idx}`} className="px-2 text-xs text-muted-foreground">
-                  ...
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              <AppButton
+                variant="outline"
+                size="sm"
+                className={cn("rounded-xl", classes.button)}
+                disabled={currentPage <= 1}
+                onClick={() => goToPage(currentPage - 1)}
+              >
+                <ChevronLeft className={classes.icon} />
+                <span className="ml-1 hidden sm:inline">
+                  {t("pagination.previous")}
                 </span>
-              ) : (
-                <AppButton
-                  key={item}
-                  variant={item === currentPage ? "default" : "outline"}
-                  size="sm"
-                  className={cn("rounded-xl", classes.pageButton)}
-                  onClick={() => goToPage(item)}
-                >
-                  {item}
-                </AppButton>
-              )
-            )}
+              </AppButton>
 
-            <AppButton
-              variant="outline"
-              size="sm"
-              className={cn("rounded-xl", classes.button)}
-              disabled={currentPage >= totalPages}
-              onClick={() => goToPage(currentPage + 1)}
-            >
-              <span className="mr-1 hidden sm:inline">{t("pagination.next")}</span>
-              <ChevronRight className={classes.icon} />
-            </AppButton>
-          </div>
+              {getPaginationItems().map((item, idx) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`e-${idx}`}
+                    className="px-2 text-xs text-muted-foreground"
+                  >
+                    ...
+                  </span>
+                ) : (
+                  <AppButton
+                    key={item}
+                    variant={item === currentPage ? "default" : "outline"}
+                    size="sm"
+                    className={cn("rounded-xl", classes.pageButton)}
+                    onClick={() => goToPage(item)}
+                  >
+                    {item}
+                  </AppButton>
+                ),
+              )}
+
+              <AppButton
+                variant="outline"
+                size="sm"
+                className={cn("rounded-xl", classes.button)}
+                disabled={currentPage >= totalPages}
+                onClick={() => goToPage(currentPage + 1)}
+              >
+                <span className="mr-1 hidden sm:inline">
+                  {t("pagination.next")}
+                </span>
+                <ChevronRight className={classes.icon} />
+              </AppButton>
+            </div>
           )}
         </div>
       )}
-      {viewKey != null && onViewKeyChange && (() => {
-        const i = tableData.findIndex((r, idx) => String(getRowKey(r, idx)) === viewKey);
-        return i >= 0 ? <RecordDetailModal data={tableData[i]} hide={detailHide} auditKeys={detailAudit} title={t("common.details")} onClose={() => onViewKeyChange(null)} onEdit={onEditRow ? () => onEditRow(tableData[i]) : undefined} extra={detailExtra?.(tableData[i])} fields={detailFields} /> : null;
-      })()}
+      {viewKey != null &&
+        onViewKeyChange &&
+        (() => {
+          const i = tableData.findIndex(
+            (r, idx) => String(getRowKey(r, idx)) === viewKey,
+          );
+          return i >= 0 ? (
+            <RecordDetailModal
+              data={tableData[i]}
+              hide={detailHide}
+              auditKeys={detailAudit}
+              title={t("common.details")}
+              onClose={() => onViewKeyChange(null)}
+              onEdit={onEditRow ? () => onEditRow(tableData[i]) : undefined}
+              extra={detailExtra?.(tableData[i])}
+              fields={detailFields}
+            />
+          ) : null;
+        })()}
     </div>
   );
 }

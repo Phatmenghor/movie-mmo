@@ -1,3 +1,9 @@
 package com.resourcestorage.features.storage.dto.response;
 
-public record CategoryMetrics(long bytes, long count) {}
+import lombok.Value;
+
+@Value
+public class CategoryMetrics {
+    long bytes;
+    long count;
+}

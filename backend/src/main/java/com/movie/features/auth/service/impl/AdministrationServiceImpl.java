@@ -1,58 +1,57 @@
 package com.movie.features.auth.service.impl;
 
-import lombok.RequiredArgsConstructor;
-import com.movie.config.Security;
+import com.movie.features.auth.constant.StaffRoles;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.movie.features.admin.service.AuditLogService;
-import com.movie.features.auth.repository.AccountRepository;
-import com.movie.features.auth.mapper.UserMapper;
+import com.movie.features.auth.dto.request.PasswordChange;
+import com.movie.features.auth.dto.request.ProfileFields;
+import com.movie.features.auth.dto.request.ProfileUpdate;
+import com.movie.features.auth.dto.filter.RoleFilterRequest;
+import com.movie.features.auth.dto.request.RoleRequest;
+import com.movie.features.auth.dto.request.UserCreate;
+import com.movie.features.auth.dto.filter.UserFilterRequest;
+import com.movie.features.auth.dto.request.UserUpdate;
+import com.movie.features.auth.dto.response.PasswordResetResponse;
+import com.movie.features.auth.dto.response.RoleResponse;
+import com.movie.features.auth.dto.response.UserResponse;
 import com.movie.features.auth.mapper.RoleMapper;
+import com.movie.features.auth.mapper.UserResponseAssembler;
+import com.movie.features.auth.models.Role;
+import com.movie.features.auth.repository.AccountRepository;
+import com.movie.features.auth.repository.RoleRepository;
+import com.movie.features.auth.repository.UserRepository;
 import com.movie.features.auth.service.AdministrationService;
 import com.movie.features.auth.service.AuthService;
-import com.movie.features.auth.dto.request.UserFilterRequest;
-import com.movie.features.auth.dto.request.ProfileFields;
-import com.movie.features.auth.dto.request.UserCreate;
-import com.movie.features.auth.dto.request.UserUpdate;
-import com.movie.features.auth.dto.request.ProfileUpdate;
-import com.movie.features.auth.dto.request.PasswordChange;
-import com.movie.features.auth.dto.response.PasswordResetResponse;
-import com.movie.features.auth.dto.response.UserResponse;
-import com.movie.features.auth.dto.request.RoleFilterRequest;
-import com.movie.features.auth.dto.response.RoleResponse;
-import com.movie.features.auth.dto.request.RoleRequest;
-import com.movie.features.auth.repository.UserRepository;
-import com.movie.features.auth.repository.RoleRepository;
-import com.movie.features.auth.specification.UserSpecification;
 import com.movie.features.auth.specification.RoleSpecification;
-import com.movie.shared.mapper.PaginationMapper;
-import org.springframework.data.domain.Sort;
-
+import com.movie.features.auth.specification.UserSpecification;
 import com.movie.features.media.service.MediaReferences;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.shared.pagination.PaginationUtils;
 import com.movie.shared.dto.PaginationResponse;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import com.movie.shared.mapper.PaginationMapper;
+import com.movie.shared.pagination.PaginationUtils;
+import com.movie.shared.security.Security;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
-import com.movie.features.auth.models.Role;
-import com.movie.features.auth.repository.PermissionRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
 @org.springframework.stereotype.Service
 @RequiredArgsConstructor
 public class AdministrationServiceImpl implements AdministrationService {
-    private static final Set<String> RESERVED = Set.of("USER_MANAGE", "ROLE_MANAGE", "PERMISSION_MANAGE");
-    private final PermissionRepository grants;
     private final AccountRepository accounts;
     private final BCryptPasswordEncoder encoder;
     private final AuthService auth;
     private final AuditLogService audit;
-    private final UserMapper userMapper;
+    private final UserResponseAssembler userMapper;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final RoleMapper roleMapper;
@@ -62,13 +61,38 @@ public class AdministrationServiceImpl implements AdministrationService {
 
     @Override
     public PaginationResponse<UserResponse> searchUsers(UserFilterRequest filter) {
-        var sort = Map.of("displayName", "displayName", "email", "email", "role", "role", "roleName", "role",
-                "status", "enabled", "createdAt", "createdAt", "updatedAt", "updatedAt", "lastLoginAt", "lastLoginAt");
-        var page = userRepository.findAll(UserSpecification.filter(filter), PaginationUtils.createPageable(filter, sort, "createdAt", "id"));
-        var ids = page.getContent().stream().map(com.movie.features.auth.models.User::getId).toList();
+        var sort =
+                Map.of(
+                        "displayName",
+                        "displayName",
+                        "email",
+                        "email",
+                        "role",
+                        "role",
+                        "roleName",
+                        "role",
+                        "status",
+                        "enabled",
+                        "createdAt",
+                        "createdAt",
+                        "updatedAt",
+                        "updatedAt",
+                        "lastLoginAt",
+                        "lastLoginAt");
+        var page =
+                userRepository.findAll(
+                        UserSpecification.filter(filter),
+                        PaginationUtils.createPageable(filter, sort, "createdAt", "id"));
+        var ids =
+                page.getContent().stream().map(com.movie.features.auth.models.User::getId).toList();
         var byId = new HashMap<UUID, Map<String, Object>>();
         accounts.byPublicIds(ids).forEach(row -> byId.put((UUID) row.get("public_id"), row));
-        var content = ids.stream().map(byId::get).filter(java.util.Objects::nonNull).map(userMapper::toResponse).toList();
+        var content =
+                ids.stream()
+                        .map(byId::get)
+                        .filter(java.util.Objects::nonNull)
+                        .map(userMapper::toResponse)
+                        .toList();
         return pagination.toPaginationResponse(page, content);
     }
 
@@ -80,17 +104,38 @@ public class AdministrationServiceImpl implements AdministrationService {
     @Transactional
     @Override
     public UserResponse createUser(UserCreate body, Security.Principal actor) {
-        long id = create(body.email(), body.displayName(), body.password(), body.role(), true, body, actor);
+        long id =
+                create(
+                        body.getEmail(),
+                        body.getDisplayName(),
+                        body.getPassword(),
+                        body.getRole(),
+                        true,
+                        body,
+                        actor);
         return userMapper.toResponse(requireUser(id));
     }
 
-    private long create(String email, String name, String password, String role, boolean enabled, ProfileFields profile, Security.Principal actor) {
+    private long create(
+            String email,
+            String name,
+            String password,
+            String role,
+            boolean enabled,
+            ProfileFields profile,
+            Security.Principal actor) {
         if (!Security.validEmail(email)) throw bad("Enter a valid email");
         checkPassword(password);
         lockRoles();
         requireRole(role);
-        return accounts.createAccount(email.toLowerCase(Locale.ROOT), name, encoder.encode(password), role,
-                enabled, profile(profile), actor.getName());
+        return accounts.createAccount(
+                email.toLowerCase(Locale.ROOT),
+                name,
+                encoder.encode(password),
+                role,
+                enabled,
+                profile(profile),
+                actor.getName());
     }
 
     @Transactional
@@ -99,11 +144,14 @@ public class AdministrationServiceImpl implements AdministrationService {
         long id = resolveUser(publicId);
         lockRoles();
         var user = requireLockedUser(id);
-        var role = provided(body.role(), (String) user.get("role"));
-        boolean enabled = body.status() != null ? active(body.status()) : Boolean.TRUE.equals(user.get("enabled"));
+        var role = provided(body.getRole(), (String) user.get("role"));
+        boolean enabled =
+                body.getStatus() != null
+                        ? active(body.getStatus())
+                        : Boolean.TRUE.equals(user.get("enabled"));
         checkAdminStatus(actor, id, user, role, enabled);
         requireRole(role);
-        var name = provided(body.displayName(), (String) user.get("display_name"));
+        var name = provided(body.getDisplayName(), (String) user.get("display_name"));
         if (name != null && name.isBlank()) throw bad("Name is required");
         accounts.updateAccount(id, name, role, enabled, profile(body), actor.getName());
         accountChanged(actor, id, user, role, enabled);
@@ -117,7 +165,7 @@ public class AdministrationServiceImpl implements AdministrationService {
         lockRoles();
         var user = requireLockedUser(id);
         checkAdminStatus(actor, id, user, "", false);
-        if (actor.userId() == id) throw bad("You cannot delete your own account");
+        if (actor.getUserId() == id) throw bad("You cannot delete your own account");
         media.lock();
         media.queueReplaced(profileImages(user), Map.of(), "avatarUrl", "coverUrl");
         accounts.deleteAccount(id, actor.getName());
@@ -130,7 +178,7 @@ public class AdministrationServiceImpl implements AdministrationService {
     public PasswordResetResponse resetPassword(UUID publicId, Security.Principal actor) {
         long id = resolveUser(publicId);
         requireLockedUser(id);
-        if (actor.userId() == id) throw bad("Use the profile page to change your own password");
+        if (actor.getUserId() == id) throw bad("Use the profile page to change your own password");
         String temporary = auth.randomToken();
         accounts.changePassword(id, encoder.encode(temporary), actor.getName());
         auth.revokeOther(id, null);
@@ -148,25 +196,29 @@ public class AdministrationServiceImpl implements AdministrationService {
 
     @Override
     public UserResponse profile(Security.Principal actor) {
-        return userMapper.toResponse(requireUser(actor.userId()));
+        return userMapper.toResponse(requireUser(actor.getUserId()));
     }
 
     @Transactional
     @Override
     public UserResponse updateProfile(ProfileUpdate body, Security.Principal actor) {
-        var account = requireLockedUser(actor.userId());
-        String name = provided(body.displayName(), (String) account.get("display_name"));
+        var account = requireLockedUser(actor.getUserId());
+        String name = provided(body.getDisplayName(), (String) account.get("display_name"));
         if (name != null && name.isBlank()) throw bad("Name is required");
         var changes = readProfile(body);
-        if (body.avatarUrl() != null || body.coverUrl() != null) {
-            boolean addingImage = (body.avatarUrl() != null && !body.avatarUrl().isBlank())
-                    || (body.coverUrl() != null && !body.coverUrl().isBlank());
-            if (addingImage && !accounts.permissions((String) account.get("role")).contains("MEDIA_CREATE")) {
+        if (body.getAvatarUrl() != null || body.getCoverUrl() != null) {
+            boolean addingImage =
+                    (body.getAvatarUrl() != null && !body.getAvatarUrl().isBlank())
+                            || (body.getCoverUrl() != null && !body.getCoverUrl().isBlank());
+            if (addingImage
+                    && !StaffRoles.isStaff((String) account.get("role"))) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
             }
             media.lock();
-            if (body.avatarUrl() != null) changes.put("avatarUrl", media.asset(body.avatarUrl(), "general"));
-            if (body.coverUrl() != null) changes.put("coverUrl", media.asset(body.coverUrl(), "general"));
+            if (body.getAvatarUrl() != null)
+                changes.put("avatarUrl", media.asset(body.getAvatarUrl(), "general"));
+            if (body.getCoverUrl() != null)
+                changes.put("coverUrl", media.asset(body.getCoverUrl(), "general"));
             Map<String, Object> previous = profileImages(account);
             Map<String, Object> current = new HashMap<>(previous);
             for (String field : List.of("avatarUrl", "coverUrl")) {
@@ -174,60 +226,72 @@ public class AdministrationServiceImpl implements AdministrationService {
             }
             media.queueReplaced(previous, current, "avatarUrl", "coverUrl");
         }
-        accounts.updateProfile(actor.userId(), name, changes.toString(), actor.getName());
+        accounts.updateProfile(actor.getUserId(), name, changes.toString(), actor.getName());
         return profile(actor);
     }
 
     @Transactional
     @Override
     public UserResponse changePassword(PasswordChange body, Security.Principal actor) {
-        var user = requireLockedUser(actor.userId());
-        checkPassword(body.newPassword());
-        if (!Security.validPassword(body.currentPassword()) || !encoder.matches(body.currentPassword(), (String) user.get("password_hash"))) {
+        var user = requireLockedUser(actor.getUserId());
+        checkPassword(body.getNewPassword());
+        if (!Security.validPassword(body.getCurrentPassword())
+                || !encoder.matches(
+                        body.getCurrentPassword(), (String) user.get("password_hash"))) {
             throw bad("Current password is incorrect");
         }
-        if (body.currentPassword().equals(body.newPassword())) throw bad("Choose a different password");
-        accounts.changePassword(actor.userId(), encoder.encode(body.newPassword()), actor.getName());
-        auth.revokeOther(actor.userId(), actor.sessionId());
-        return userMapper.toResponse(requireUser(actor.userId()));
+        if (body.getCurrentPassword().equals(body.getNewPassword()))
+            throw bad("Choose a different password");
+        accounts.changePassword(
+                actor.getUserId(), encoder.encode(body.getNewPassword()), actor.getName());
+        auth.revokeOther(actor.getUserId(), actor.getSessionId());
+        return userMapper.toResponse(requireUser(actor.getUserId()));
     }
 
     @Override
     public List<RoleResponse> roles() {
-        return roleRepository.findAll(RoleSpecification.filter(new RoleFilterRequest()), Sort.by("name")).stream().map(this::roleResponse).toList();
+        return roleRepository
+                .findAll(RoleSpecification.filter(new RoleFilterRequest()), Sort.by("name"))
+                .stream()
+                .map(this::roleResponse)
+                .toList();
     }
 
     @Override
     public PaginationResponse<RoleResponse> searchRoles(RoleFilterRequest filter) {
-        var sort = Map.of("name", "name", "code", "code", "createdAt", "createdAt", "updatedAt", "updatedAt", "userCount", "userCount");
-        var page = roleRepository.findAll(RoleSpecification.filter(filter), PaginationUtils.createPageable(filter, sort, "createdAt", "id"));
+        var sort =
+                Map.of(
+                        "name",
+                        "name",
+                        "code",
+                        "code",
+                        "createdAt",
+                        "createdAt",
+                        "updatedAt",
+                        "updatedAt",
+                        "userCount",
+                        "userCount");
+        var page =
+                roleRepository.findAll(
+                        RoleSpecification.filter(filter),
+                        PaginationUtils.createPageable(filter, sort, "createdAt", "id"));
         var content = page.getContent().stream().map(this::roleResponse).toList();
         return pagination.toPaginationResponse(page, content);
     }
 
     private RoleResponse roleResponse(com.movie.features.auth.models.Role role) {
-        return roleMapper.toResponse(role, accounts.permissions(role.getCode()));
-    }
-
-    @Override
-    public List<String> permissions() {
-        return grants.codes();
+        return roleMapper.toResponse(role);
     }
 
     @Transactional
     @Override
     public RoleResponse createRole(RoleRequest request, Security.Principal actor) {
-        if (request.code() == null || !request.code().matches("[A-Za-z][A-Za-z0-9_]{1,49}")) throw bad("Code: letters, digits, underscore (2-50)");
-        String code = request.code().toUpperCase(Locale.ROOT);
+        if (request.getCode() == null || !request.getCode().matches("[A-Za-z][A-Za-z0-9_]{1,49}"))
+            throw bad("Code: letters, digits, underscore (2-50)");
+        String code = request.getCode().toUpperCase(Locale.ROOT);
         lockRoles();
-        var role = new Role();
-        role.setCode(code);
-        role.setName(request.name());
-        role.setDescription(request.description());
-        role.setCreatedBy(actor.getName());
-        role.setUpdatedBy(actor.getName());
+        var role = roleMapper.toEntity(request, code, actor.getName());
         var saved = roleRepository.saveAndFlush(role);
-        assignPermissions(code, request.permissions(), actor);
         return roleResponse(saved);
     }
 
@@ -236,11 +300,8 @@ public class AdministrationServiceImpl implements AdministrationService {
     public RoleResponse updateRole(UUID id, RoleRequest request, Security.Principal actor) {
         lockRoles();
         var role = requireRole(id);
-        role.setName(request.name());
-        role.setDescription(request.description());
-        role.setUpdatedBy(actor.getName());
+        roleMapper.updateEntity(request, actor.getName(), role);
         roleRepository.flush();
-        assignPermissions(role.getCode(), request.permissions(), actor);
         return roleResponse(role);
     }
 
@@ -250,7 +311,7 @@ public class AdministrationServiceImpl implements AdministrationService {
         lockRoles();
         var role = requireRole(id);
         String code = role.getCode();
-        if (Set.of("ADMIN", "EDITOR").contains(code)) throw bad("Built-in roles cannot be deleted");
+        if (StaffRoles.isStaff(code)) throw bad("Built-in roles cannot be deleted");
         if (accounts.countByRole(code) > 0) throw bad("This role still has assigned users");
         role.softDelete(actor.getName());
         role.setUpdatedBy(actor.getName());
@@ -258,28 +319,16 @@ public class AdministrationServiceImpl implements AdministrationService {
         return roleResponse(role);
     }
 
-    private void assignPermissions(String code, Set<String> permissions, Security.Principal actor) {
-        if (permissions == null) return;
-        if (code.equals("ADMIN")) {
-            if (!permissions.equals(Set.copyOf(accounts.permissions(code)))) throw bad("Administrator permissions cannot be changed");
-            return;
-        }
-        if (permissions.stream().anyMatch(RESERVED::contains)) throw bad("Administrative permissions belong to the Administrator role");
-        if (!grants.codes().containsAll(permissions)) throw bad("Unknown permission");
-        grants.removeFromRole(code);
-        for (String permission : permissions) {
-            grants.grant(code, permission);
-        }
-        audit.record(actor.userId(), "UPDATE", "PERMISSION", code);
-    }
-
     private Role requireRole(UUID id) {
-        return roleRepository.findByIdAndIsDeletedFalse(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found"));
+        return roleRepository
+                .findByIdAndIsDeletedFalse(id)
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found"));
     }
 
     private void requireRole(String code) {
-        if (code == null || !roleRepository.existsByCodeAndIsDeletedFalse(code)) throw bad("Unknown role");
+        if (code == null || !roleRepository.existsByCodeAndIsDeletedFalse(code))
+            throw bad("Unknown role");
     }
 
     private Map<String, Object> requireLockedUser(long id) {
@@ -295,31 +344,45 @@ public class AdministrationServiceImpl implements AdministrationService {
 
     private void lockRoles() {
         roleRepository.lockAdminRole().orElseThrow();
-        var actor = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        var actor =
+                org.springframework.security.core.context.SecurityContextHolder.getContext()
+                        .getAuthentication();
         if (actor != null && actor.getPrincipal() instanceof Security.Principal principal) {
-            var user = accounts.get(principal.userId());
-            if (user == null || !Boolean.TRUE.equals(user.get("enabled")) || !"ADMIN".equals(user.get("role"))) {
+            var user = accounts.get(principal.getUserId());
+            if (user == null
+                    || !Boolean.TRUE.equals(user.get("enabled"))
+                    || !StaffRoles.ADMIN.equals(user.get("role"))) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
             }
         }
     }
 
-    private void checkAdminStatus(Security.Principal actor, long id, Map<String, Object> current, String role, boolean enabled) {
-        if (!"ADMIN".equals(current.get("role")) || (enabled && "ADMIN".equals(role))) return;
-        if (actor.userId() == id) throw bad("Your account must remain an enabled administrator");
-        if (Boolean.TRUE.equals(current.get("enabled")) &&
-                accounts.countActiveAdmins() <= 1) {
+    private void checkAdminStatus(
+            Security.Principal actor,
+            long id,
+            Map<String, Object> current,
+            String role,
+            boolean enabled) {
+        if (!StaffRoles.ADMIN.equals(current.get("role")) || (enabled && StaffRoles.ADMIN.equals(role))) return;
+        if (actor.getUserId() == id) throw bad("Your account must remain an enabled administrator");
+        if (Boolean.TRUE.equals(current.get("enabled")) && accounts.countActiveAdmins() <= 1) {
             throw bad("At least one administrator must remain active");
         }
     }
 
-    private void accountChanged(Security.Principal actor, long id, Map<String, Object> previous,
-                                String role, boolean enabled) {
+    private void accountChanged(
+            Security.Principal actor,
+            long id,
+            Map<String, Object> previous,
+            String role,
+            boolean enabled) {
         boolean roleChanged = !role.equals(previous.get("role"));
         boolean statusChanged = enabled != Boolean.TRUE.equals(previous.get("enabled"));
         if (roleChanged || statusChanged) auth.revokeOther(id, null);
-        if (roleChanged) audit.record(actor.userId(), "ROLE_ASSIGN", "USER", Long.toString(id));
-        if (statusChanged) audit.record(actor.userId(), enabled ? "ENABLE" : "DISABLE", "USER", Long.toString(id));
+        if (roleChanged) audit.record(actor.getUserId(), "ROLE_ASSIGN", "USER", Long.toString(id));
+        if (statusChanged)
+            audit.record(
+                    actor.getUserId(), enabled ? "ENABLE" : "DISABLE", "USER", Long.toString(id));
     }
 
     private static boolean active(String status) {
@@ -340,24 +403,29 @@ public class AdministrationServiceImpl implements AdministrationService {
         }
     }
 
-    private String profile(ProfileFields body) { return readProfile(body).toString(); }
+    private String profile(ProfileFields body) {
+        return readProfile(body).toString();
+    }
 
     private com.fasterxml.jackson.databind.node.ObjectNode readProfile(ProfileFields body) {
         var profile = json.createObjectNode();
-        put(profile, "description", body.description());
-        put(profile, "jobTitle", body.jobTitle());
-        put(profile, "location", body.location());
-        var phone = provided(body.phoneNumber(), "");
-        var website = provided(body.website(), "");
-        if (!phone.isBlank() && !phone.matches("[+0-9 ()-]{5,30}")) throw bad("Enter a valid phone number");
-        if (!website.isBlank() && !website.matches("https?://\\S+")) throw bad("Website must start with http:// or https://");
-        put(profile, "phoneNumber", body.phoneNumber());
-        put(profile, "website", body.website());
-        if (body.birthDate() != null) put(profile, "birthDate", body.birthDate().toString());
+        put(profile, "description", body.getDescription());
+        put(profile, "jobTitle", body.getJobTitle());
+        put(profile, "location", body.getLocation());
+        var phone = provided(body.getPhoneNumber(), "");
+        var website = provided(body.getWebsite(), "");
+        if (!phone.isBlank() && !phone.matches("[+0-9 ()-]{5,30}"))
+            throw bad("Enter a valid phone number");
+        if (!website.isBlank() && !website.matches("https?://\\S+"))
+            throw bad("Website must start with http:// or https://");
+        put(profile, "phoneNumber", body.getPhoneNumber());
+        put(profile, "website", body.getWebsite());
+        if (body.getBirthDate() != null) put(profile, "birthDate", body.getBirthDate().toString());
         return profile;
     }
 
-    private static void put(com.fasterxml.jackson.databind.node.ObjectNode profile, String field, String value) {
+    private static void put(
+            com.fasterxml.jackson.databind.node.ObjectNode profile, String field, String value) {
         if (value != null) profile.put(field, value.strip());
     }
 
@@ -366,7 +434,8 @@ public class AdministrationServiceImpl implements AdministrationService {
     }
 
     private static void checkPassword(String password) {
-        if (!Security.validPassword(password)) throw bad("Password must be at least 6 characters and at most 72 UTF-8 bytes");
+        if (!Security.validPassword(password))
+            throw bad("Password must be at least 6 characters and at most 72 UTF-8 bytes");
     }
 
     private static ResponseStatusException bad(String message) {

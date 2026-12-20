@@ -11,19 +11,29 @@ export interface BaseFieldProps<T extends FieldValues = FieldValues> {
   className?: string;
 }
 
-export interface TextFieldProps<T extends FieldValues = FieldValues> extends BaseFieldProps<T> {
-  type?: "text" | "email" | "tel" | "password" | "number" | "datetime-local" | "url";
+export interface TextFieldProps<T extends FieldValues = FieldValues>
+  extends BaseFieldProps<T> {
+  type?:
+    | "text"
+    | "email"
+    | "tel"
+    | "password"
+    | "number"
+    | "datetime-local"
+    | "url";
   placeholder?: string;
 }
 
-export interface PasswordFieldProps<T extends FieldValues = FieldValues> extends BaseFieldProps<T> {
+export interface PasswordFieldProps<T extends FieldValues = FieldValues>
+  extends BaseFieldProps<T> {
   placeholder?: string;
   showPassword?: boolean;
   autoComplete?: string;
   onTogglePassword?: () => void;
 }
 
-export interface SelectFieldProps<T extends FieldValues = FieldValues> extends BaseFieldProps<T> {
+export interface SelectFieldProps<T extends FieldValues = FieldValues>
+  extends BaseFieldProps<T> {
   options: Array<{ value: string; label: string }>;
   placeholder?: string;
   onValueChange?: (value: string) => void;
@@ -42,7 +52,8 @@ export { FormFooter } from "./form-footer";
 export { CancelButton } from "./cancel-button";
 export { SubmitButton } from "./submid-button";
 
-export interface TextareaFieldProps<T extends FieldValues = FieldValues> extends BaseFieldProps<T> {
+export interface TextareaFieldProps<T extends FieldValues = FieldValues>
+  extends BaseFieldProps<T> {
   placeholder?: string;
   rows?: number;
 }

@@ -12,7 +12,6 @@ export interface UserResponseModel {
   birthDate?: string | null;
   role: string;
   roleName?: string;
-  permissions?: string[];
   adminAccess?: boolean;
   status: "ACTIVE" | "INACTIVE";
   lastLoginAt?: string | null;

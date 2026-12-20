@@ -3,7 +3,13 @@
 
 import { useOptionalI18n } from "@/context/i18n-provider";
 import React from "react";
-import { Controller, Control, FieldError, FieldValues, Path } from "react-hook-form";
+import {
+  Controller,
+  Control,
+  FieldError,
+  FieldValues,
+  Path,
+} from "react-hook-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
@@ -47,7 +53,11 @@ export function CheckboxField<T extends FieldValues>({
           </div>
         )}
       />
-      {error && <p className="text-xs text-red-500">{error.message ? t(error.message) : t("validation.correctFields")}</p>}
+      {error && (
+        <p className="text-xs text-red-500">
+          {error.message ? t(error.message) : t("validation.correctFields")}
+        </p>
+      )}
     </div>
   );
 }

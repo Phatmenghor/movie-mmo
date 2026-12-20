@@ -1,3 +1,9 @@
 package com.movie.features.auth.dto.response;
 
-public record PasswordResetResponse(String defaultPassword) {}
+import lombok.ToString;
+import lombok.Value;
+
+@Value
+public class PasswordResetResponse {
+    @ToString.Exclude String defaultPassword;
+}

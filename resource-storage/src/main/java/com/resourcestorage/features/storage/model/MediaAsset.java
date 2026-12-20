@@ -1,13 +1,16 @@
 package com.resourcestorage.features.storage.model;
 
 import com.resourcestorage.shared.domain.BaseUuidEntity;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-import java.time.Instant;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "media_assets")
@@ -25,8 +28,18 @@ public class MediaAsset extends BaseUuidEntity {
     private Integer height;
     private String storageMonth;
 
-    public MediaAsset(UUID id, String project, String category, String filename, String path, String storageMonth,
-                      int width, int height, long decodedBytes, String etag, Instant createdAt) {
+    public MediaAsset(
+            UUID id,
+            String project,
+            String category,
+            String filename,
+            String path,
+            String storageMonth,
+            int width,
+            int height,
+            long decodedBytes,
+            String etag,
+            Instant createdAt) {
         super(id, createdAt);
         this.project = project;
         this.category = category;

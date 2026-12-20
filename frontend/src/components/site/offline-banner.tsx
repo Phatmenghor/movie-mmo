@@ -11,7 +11,10 @@ export function OfflineBanner() {
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    const sync = () => setOffline(typeof navigator !== "undefined" && navigator.onLine === false);
+    const sync = () =>
+      setOffline(
+        typeof navigator !== "undefined" && navigator.onLine === false,
+      );
     sync();
     window.addEventListener("offline", sync);
     window.addEventListener("online", sync);
@@ -33,7 +36,8 @@ export function OfflineBanner() {
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{t("errors.offlineBanner")}</span>
       </span>
-      <AppButton variant="plain"
+      <AppButton
+        variant="plain"
         type="button"
         onClick={() => window.location.reload()}
         className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-current/25 px-2.5 py-0.5 text-xs font-semibold transition-opacity hover:opacity-80"

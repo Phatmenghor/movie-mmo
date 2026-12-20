@@ -145,6 +145,10 @@
     "emailVerified": "Email verified"
   },
   "table": {
+    "entryCount": "{{count}} entry",
+    "entriesCount": "{{count}} entries",
+    "scrollLeft": "Scroll table left",
+    "scrollRight": "Scroll table right",
     "rowsPerPage": "Rows per page",
     "showing": "Showing {{from}}–{{to}} of {{total}}",
     "page": "Page {{page}} of {{pages}}"

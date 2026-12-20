@@ -1,36 +1,37 @@
 package com.movie.features.catalog.service.impl;
 
-import lombok.RequiredArgsConstructor;
+import com.movie.features.catalog.dto.request.Ad;
+import com.movie.features.catalog.dto.filter.AdFilter;
+import com.movie.features.catalog.dto.request.AdsSettingsRequest;
+import com.movie.features.catalog.dto.filter.CatalogFilter;
 import com.movie.features.catalog.dto.request.Genre;
 import com.movie.features.catalog.dto.request.Movie;
-import com.movie.features.catalog.dto.request.Ad;
-import com.movie.features.catalog.dto.request.AdsSettingsRequest;
-import com.movie.features.catalog.dto.response.AdsSettingsResponse;
-import com.movie.features.catalog.dto.request.CatalogFilter;
-import com.movie.features.catalog.dto.request.MovieFilter;
-import com.movie.features.catalog.dto.request.AdFilter;
-import com.movie.features.catalog.dto.response.MovieResponse;
-import com.movie.features.catalog.dto.response.GenreResponse;
+import com.movie.features.catalog.dto.filter.MovieFilter;
 import com.movie.features.catalog.dto.response.AdResponse;
-import com.movie.features.catalog.service.CatalogService;
-import com.movie.features.catalog.repository.CatalogRepository;
+import com.movie.features.catalog.dto.response.AdsSettingsResponse;
+import com.movie.features.catalog.dto.response.GenreResponse;
+import com.movie.features.catalog.dto.response.MovieResponse;
 import com.movie.features.catalog.mapper.CatalogMapper;
+import com.movie.features.catalog.repository.AdRepository;
+import com.movie.features.catalog.repository.CatalogRepository;
+import com.movie.features.catalog.repository.CatalogSettingRepository;
+import com.movie.features.catalog.repository.GenreRepository;
+import com.movie.features.catalog.repository.MovieRepository;
+import com.movie.features.catalog.service.CatalogService;
+import com.movie.features.media.service.MediaReferences;
+import com.movie.features.video.repository.VideoRepository;
 import com.movie.shared.dto.PaginationResponse;
 import com.movie.shared.mapper.PaginationMapper;
-import com.movie.features.media.service.MediaReferences;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
-import org.springframework.http.HttpStatus;
-import com.movie.features.catalog.repository.MovieRepository;
-import com.movie.features.catalog.repository.GenreRepository;
-import com.movie.features.catalog.repository.AdRepository;
-import com.movie.features.catalog.repository.CatalogSettingRepository;
-import com.movie.features.video.repository.VideoRepository;
-import org.springframework.security.core.Authentication;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 @org.springframework.stereotype.Service
 @RequiredArgsConstructor
@@ -69,34 +70,44 @@ public class CatalogServiceImpl implements CatalogService {
 
     private com.movie.features.catalog.models.Movie saveMovie(Long id, Movie request) {
         media.lock();
-        var record = id == null ? new com.movie.features.catalog.models.Movie() : movies.findById(id).orElseThrow(CatalogServiceImpl::missing);
-        String poster = media.asset(request.poster(), "posters");
-        String backdrop = media.asset(request.backdrop(), "banners");
-        String thumbnail = media.asset(request.thumbnail(), "thumbnails");
-        if (request.release_year() == null || request.release_year() < 1888 || request.release_year() > 2200
-                || request.rating() == null || request.rating().compareTo(BigDecimal.ZERO) < 0
-                || request.rating().compareTo(BigDecimal.TEN) > 0) throw bad("Check release year and rating");
-        if (request.published() && id == null) throw bad("Save the movie as a draft, add a video source, then publish it");
-        if (request.published() && !record.isPublished() && !videos.hasEnabledSources(id))
+        var record =
+                id == null
+                        ? new com.movie.features.catalog.models.Movie()
+                        : movies.findById(id).orElseThrow(CatalogServiceImpl::missing);
+        String poster = media.asset(request.getPoster(), "posters");
+        String backdrop = media.asset(request.getBackdrop(), "banners");
+        String thumbnail = media.asset(request.getThumbnail(), "thumbnails");
+        if (request.getRelease_year() == null
+                || request.getRelease_year() < 1888
+                || request.getRelease_year() > 2200
+                || request.getRating() == null
+                || request.getRating().compareTo(BigDecimal.ZERO) < 0
+                || request.getRating().compareTo(BigDecimal.TEN) > 0)
+            throw bad("Check release year and rating");
+        if (request.isPublished() && id == null)
+            throw bad("Save the movie as a draft, add a video source, then publish it");
+        if (request.isPublished() && !record.isPublished() && !videos.hasEnabledSources(id))
             throw bad("Add at least one video source before publishing");
         media.queuePath(record.getPoster(), poster);
         media.queuePath(record.getBackdrop(), backdrop);
         media.queuePath(record.getThumbnail(), thumbnail);
-        record.setTitle(required(request.title(), 200));
-        record.setSynopsis(required(request.synopsis(), 12000));
-        record.setReleaseYear(request.release_year());
-        record.setRating(request.rating());
-        record.setGenre(request.genre_id() == null ? null : genres.getReferenceById(request.genre_id()));
-        record.setFeatured(request.featured());
-        record.setTrending(request.trending());
-        record.setPublished(request.published());
-        record.setPoster(poster);
-        record.setBackdrop(backdrop);
-        record.setThumbnail(thumbnail);
-        record.setTitleKm(translated(request.title_km(), 200, record.getTitleKm()));
-        record.setSynopsisKm(translated(request.synopsis_km(), 12000, record.getSynopsisKm()));
-        record.setSummaryEn(translated(request.summary_en(), 1000, record.getSummaryEn()));
-        record.setSummaryKm(translated(request.summary_km(), 1000, record.getSummaryKm()));
+        var genre =
+                request.getGenre_id() == null
+                        ? null
+                        : genres.getReferenceById(request.getGenre_id());
+        mapper.updateMovie(
+                request,
+                required(request.getTitle(), 200),
+                required(request.getSynopsis(), 12000),
+                genre,
+                poster,
+                backdrop,
+                thumbnail,
+                translated(request.getTitle_km(), 200, record.getTitleKm()),
+                translated(request.getSynopsis_km(), 12000, record.getSynopsisKm()),
+                translated(request.getSummary_en(), 1000, record.getSummaryEn()),
+                translated(request.getSummary_km(), 1000, record.getSummaryKm()),
+                record);
         return movies.saveAndFlush(record);
     }
 
@@ -122,8 +133,8 @@ public class CatalogServiceImpl implements CatalogService {
         return value == null || value.isBlank() ? null : required(value, max);
     }
 
-    private static String translated(String value, int max, Object previous) {
-        return value == null ? (String) previous : translated(value, max);
+    private static String translated(String value, int max, String previous) {
+        return value == null ? previous : translated(value, max);
     }
 
     @Transactional
@@ -141,13 +152,16 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     private GenreResponse saveGenre(com.movie.features.catalog.models.Genre record, Genre request) {
-        if (request.image() != null) {
-            String image = media.asset(request.image(), "genres");
+        String image = record.getImage();
+        if (request.getImage() != null) {
+            image = media.asset(request.getImage(), "genres");
             media.queuePath(record.getImage(), image);
-            record.setImage(image);
         }
-        record.setName(required(request.name(), 80));
-        record.setNameKm(translated(request.name_km(), 80, record.getNameKm()));
+        mapper.updateGenre(
+                required(request.getName(), 80),
+                translated(request.getName_km(), 80, record.getNameKm()),
+                image,
+                record);
         return mapper.genre(genres.saveAndFlush(record));
     }
 
@@ -169,14 +183,19 @@ public class CatalogServiceImpl implements CatalogService {
 
     @Override
     public AdsSettingsResponse settings() {
-        return new AdsSettingsResponse(settings.findById("ads.enabled").map(value -> Boolean.parseBoolean(value.getValue())).orElse(false));
+        return new AdsSettingsResponse(
+                settings.findById("ads.enabled")
+                        .map(value -> Boolean.parseBoolean(value.getValue()))
+                        .orElse(false));
     }
 
     @Override
     @Transactional
     public AdsSettingsResponse updateSettings(AdsSettingsRequest request) {
-        boolean enabled = Boolean.TRUE.equals(request.enabled());
-        settings.findById("ads.enabled").orElseThrow(CatalogServiceImpl::missing).setValue(Boolean.toString(enabled));
+        boolean enabled = Boolean.TRUE.equals(request.getEnabled());
+        settings.findById("ads.enabled")
+                .orElseThrow(CatalogServiceImpl::missing)
+                .setValue(Boolean.toString(enabled));
         return new AdsSettingsResponse(enabled);
     }
 
@@ -194,19 +213,25 @@ public class CatalogServiceImpl implements CatalogService {
 
     private com.movie.features.catalog.models.Ad saveAd(Long id, Ad request) {
         media.lock();
-        String placement = required(request.placement(), 10);
-        if (!List.of("header", "sidebar", "inline").contains(placement)) throw bad("Invalid placement");
-        var record = id == null ? new com.movie.features.catalog.models.Ad() : ads.findById(id).orElseThrow(CatalogServiceImpl::missing);
-        String banner = media.asset(request.banner(), "advertisements");
+        String placement = required(request.getPlacement(), 10);
+        if (!List.of("header", "sidebar", "inline").contains(placement))
+            throw bad("Invalid placement");
+        var record =
+                id == null
+                        ? new com.movie.features.catalog.models.Ad()
+                        : ads.findById(id).orElseThrow(CatalogServiceImpl::missing);
+        String banner = media.asset(request.getBanner(), "advertisements");
         media.queuePath(record.getBanner(), banner);
-        record.setTitle(required(request.title(), 150));
-        record.setTitleKm(translated(request.title_km(), 150, record.getTitleKm()));
-        record.setSlotId(required(request.slot_id(), 100));
-        record.setPlacement(placement);
-        record.setBanner(banner);
-        record.setScriptUrl(https(request.script_url()));
-        record.setTargetUrl(https(request.target_url()));
-        record.setEnabled(request.enabled());
+        mapper.updateAd(
+                required(request.getTitle(), 150),
+                translated(request.getTitle_km(), 150, record.getTitleKm()),
+                required(request.getSlot_id(), 100),
+                placement,
+                banner,
+                https(request.getScript_url()),
+                https(request.getTarget_url()),
+                request.isEnabled(),
+                record);
         return ads.saveAndFlush(record);
     }
 
@@ -230,7 +255,10 @@ public class CatalogServiceImpl implements CatalogService {
     private static URI safeUri(String value) {
         try {
             var uri = URI.create(value);
-            if (value.length() <= 2048 && "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null) return uri;
+            if (value.length() <= 2048
+                    && "https".equalsIgnoreCase(uri.getScheme())
+                    && uri.getHost() != null
+                    && uri.getUserInfo() == null) return uri;
         } catch (IllegalArgumentException ignored) {
             // Invalid URL is handled below.
         }
@@ -243,7 +271,8 @@ public class CatalogServiceImpl implements CatalogService {
 
     private static String required(String value, int max) {
         value = optional(value);
-        if (value == null || value.length() > max) throw bad("Required text exceeds its allowed length or is missing");
+        if (value == null || value.length() > max)
+            throw bad("Required text exceeds its allowed length or is missing");
         return value;
     }
 

@@ -3,10 +3,15 @@
 import { useEffect } from "react";
 import { useAppDispatch } from "@/redux/store";
 import { hasAuthSession } from "@/utils/local-storage/token";
-import { AUTH_ENDED_EVENT, AUTH_REFRESHED_EVENT, refreshAuthSession } from "@/utils/axios";
+import {
+  AUTH_ENDED_EVENT,
+  AUTH_REFRESHED_EVENT,
+  refreshAuthSession,
+} from "@/utils/axios";
 import type { UserAuthResponseModel } from "@/redux/features/auth/store/models/response/auth-response";
 import { showToast } from "@/components/shared/common/show-toast";
-import { isLocale, translator } from "@/i18n";
+import { DEFAULT_LOCALE, translator } from "@/i18n";
+import { isStaffPath } from "@/i18n/locale-scope";
 import { logout, setUser } from "@/redux/features/auth/store/slice/auth-slice";
 
 export function AuthBootstrap() {
@@ -18,9 +23,9 @@ export function AuthBootstrap() {
     };
     const onEnded = () => {
       dispatch(logout());
-      if (window.location.pathname.startsWith("/admin") && window.location.pathname !== "/admin/login") {
-        const locale = document.documentElement.lang;
-        showToast.error(translator(isLocale(locale) ? locale : "en")("errors.sessionExpired"));
+      const pathname = window.location.pathname;
+      if (isStaffPath(pathname) && pathname !== "/admin/login") {
+        showToast.error(translator(DEFAULT_LOCALE)("errors.sessionExpired"));
       }
     };
     const onStorage = (event: StorageEvent) => {

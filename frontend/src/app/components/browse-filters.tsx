@@ -1,7 +1,10 @@
 "use client";
 
 import { startTransition, useOptimistic } from "react";
-import { AppSelect, type AppSelectOption } from "@/components/custom/app-select";
+import {
+  AppSelect,
+  type AppSelectOption,
+} from "@/components/custom/app-select";
 import { useI18n } from "@/context/i18n-provider";
 import { useRouter } from "@/hooks/use-router";
 
@@ -12,7 +15,12 @@ interface BrowseFiltersProps {
   genres: AppSelectOption[];
 }
 
-export function BrowseFilters({ query, genre, sort, genres }: BrowseFiltersProps) {
+export function BrowseFilters({
+  query,
+  genre,
+  sort,
+  genres,
+}: BrowseFiltersProps) {
   const { t } = useI18n();
   const router = useRouter();
   const [filters, setFilters] = useOptimistic({ genre, sort });
@@ -25,18 +33,32 @@ export function BrowseFilters({ query, genre, sort, genres }: BrowseFiltersProps
     if (next.sort !== "latest") params.set("sort", next.sort);
     startTransition(() => {
       setFilters(next);
-      router.replace(params.size ? "/movies?" + params : "/movies", { scroll: false });
+      router.replace(params.size ? "/movies?" + params : "/movies", {
+        scroll: false,
+      });
     });
   }
 
-  return <div className="browse-filters">
-    <AppSelect value={filters.genre} aria-label={t("genres.entity")} onValueChange={value => update("genre", value)}
-      className="min-w-0 max-w-none" options={[{ value: "all", label: t("genres.all") }, ...genres]} />
-    <AppSelect value={filters.sort} aria-label={t("search.sort")} onValueChange={value => update("sort", value)}
-      className="min-w-0 max-w-none" options={[
-        { value: "latest", label: t("search.latest") },
-        { value: "rating", label: t("home.top") },
-        { value: "trending", label: t("movies.trending") },
-      ]} />
-  </div>;
+  return (
+    <div className="browse-filters">
+      <AppSelect
+        value={filters.genre}
+        aria-label={t("genres.entity")}
+        onValueChange={(value) => update("genre", value)}
+        className="min-w-0 max-w-none"
+        options={[{ value: "all", label: t("genres.all") }, ...genres]}
+      />
+      <AppSelect
+        value={filters.sort}
+        aria-label={t("search.sort")}
+        onValueChange={(value) => update("sort", value)}
+        className="min-w-0 max-w-none"
+        options={[
+          { value: "latest", label: t("search.latest") },
+          { value: "rating", label: t("home.top") },
+          { value: "trending", label: t("movies.trending") },
+        ]}
+      />
+    </div>
+  );
 }

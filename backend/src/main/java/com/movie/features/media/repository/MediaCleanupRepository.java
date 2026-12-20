@@ -1,6 +1,7 @@
 package com.movie.features.media.repository;
 
 import com.movie.features.media.models.MediaCleanup;
+
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -10,6 +11,8 @@ public interface MediaCleanupRepository extends Repository<MediaCleanup, String>
     int lockReferences();
 
     @Modifying
-    @Query(value = "INSERT INTO media_cleanup(path) VALUES (:path) ON CONFLICT DO NOTHING", nativeQuery = true)
+    @Query(
+            value = "INSERT INTO media_cleanup(path) VALUES (:path) ON CONFLICT DO NOTHING",
+            nativeQuery = true)
     void queue(String path);
 }

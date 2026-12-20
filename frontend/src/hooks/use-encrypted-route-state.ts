@@ -4,10 +4,20 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { decodeRouteState, encodeRouteState, ROUTE_STATE_PARAM, stateKey, type RouteState } from "@/lib/route-state";
+import {
+  decodeRouteState,
+  encodeRouteState,
+  ROUTE_STATE_PARAM,
+  stateKey,
+  type RouteState,
+} from "@/lib/route-state";
 
 /** `legacyParams`: plain query params the page used before encrypted state (e.g. ?category=); they are removed on the first write. */
-export function useEncryptedRouteState<S extends RouteState>(defaults: S, onExternalChange?: (state: S) => void, options: { legacyParams?: string[] } = {}) {
+export function useEncryptedRouteState<S extends RouteState>(
+  defaults: S,
+  onExternalChange?: (state: S) => void,
+  options: { legacyParams?: string[] } = {},
+) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -40,7 +50,7 @@ export function useEncryptedRouteState<S extends RouteState>(defaults: S, onExte
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [router, pathname]
+    [router, pathname],
   );
 
   // Back / Forward / a pasted link changed ?q= without us writing it

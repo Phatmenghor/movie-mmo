@@ -18,20 +18,50 @@ export interface StatCardProps {
 }
 
 /* Reusable KPI / statistics card for dashboards and overview pages. */
-export function StatCard({ icon, label, value, hint, href, iconClassName, className }: StatCardProps) {
+export function StatCard({
+  icon,
+  label,
+  value,
+  hint,
+  href,
+  iconClassName,
+  className,
+}: StatCardProps) {
   const card = (
-    <AppCard className={cn("h-full", href && "transition-colors hover:border-primary/40 hover:bg-muted/30", className)}>
+    <AppCard
+      className={cn(
+        "h-full",
+        href && "transition-colors hover:border-primary/40 hover:bg-muted/30",
+        className,
+      )}
+    >
       <AppCardContent className="flex items-center gap-4 p-5">
-        <div className={cn("rounded-lg bg-primary/10 p-3 text-primary", iconClassName)}>
+        <div
+          className={cn(
+            "rounded-lg bg-primary/10 p-3 text-primary",
+            iconClassName,
+          )}
+        >
           <AppIcon icon={icon} size="md" />
         </div>
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{label}</p>
           <p className="truncate text-2xl font-bold tabular-nums">{value}</p>
-          {hint && <div className="truncate text-xs text-muted-foreground">{hint}</div>}
+          {hint && (
+            <div className="truncate text-xs text-muted-foreground">{hint}</div>
+          )}
         </div>
       </AppCardContent>
     </AppCard>
   );
-  return href ? <AppLink href={href} className="block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-ring">{card}</AppLink> : card;
+  return href ? (
+    <AppLink
+      href={href}
+      className="block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {card}
+    </AppLink>
+  ) : (
+    card
+  );
 }

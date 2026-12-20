@@ -22,7 +22,9 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div className={cn("space-y-4", className)}>
-      {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
+      {breadcrumbs && breadcrumbs.length > 0 && (
+        <Breadcrumbs items={breadcrumbs} />
+      )}
       <header className="space-y-2">
         <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
           {icon}

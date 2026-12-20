@@ -1,3 +1,9 @@
 package com.movie.features.media.dto.request;
 
-public record ReferenceRequest(String path, String category) {}
+import lombok.Value;
+
+@Value
+public class ReferenceRequest {
+    String path;
+    String category;
+}

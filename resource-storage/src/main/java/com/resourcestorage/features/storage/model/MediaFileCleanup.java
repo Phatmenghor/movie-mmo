@@ -3,6 +3,7 @@ package com.resourcestorage.features.storage.model;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,6 +13,5 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MediaFileCleanup {
-    @Id
-    private String fileKey;
+    @Id private String fileKey;
 }

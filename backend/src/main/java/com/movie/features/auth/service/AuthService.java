@@ -1,15 +1,20 @@
 package com.movie.features.auth.service;
 
-import com.movie.config.Security;
-import com.movie.features.auth.dto.response.LoginResponse;
+import com.movie.features.auth.dto.request.Credentials;
+import com.movie.features.auth.dto.response.IssuedSession;
+import com.movie.shared.security.Security;
+
+import java.util.Optional;
 import java.util.UUID;
 
 public interface AuthService {
-    record Session(LoginResponse response, String refreshToken, long maxAgeSeconds) {}
+    Optional<IssuedSession> login(Credentials credentials, Optional<String> previousRefresh);
 
-    Session login(String email, String password, String previousRefresh);
-    Session refresh(String token);
-    void logout(String token, Security.Principal actor);
+    Optional<IssuedSession> refresh(String token);
+
+    void logout(Optional<String> token, Optional<Security.Principal> actor);
+
     void revokeOther(long userId, UUID keep);
+
     String randomToken();
 }

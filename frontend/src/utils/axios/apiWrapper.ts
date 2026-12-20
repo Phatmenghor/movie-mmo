@@ -2,13 +2,17 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { getErrorMessage } from "@/lib/errors";
 
-export const createApiThunk = <ReturnType, ArgType = void, RawType = ReturnType>(
+export const createApiThunk = <
+  ReturnType,
+  ArgType = void,
+  RawType = ReturnType,
+>(
   typePrefix: string,
   apiCall: (arg: ArgType) => Promise<RawType>,
   options?: {
     transformResponse?: (data: RawType) => ReturnType;
     logError?: boolean;
-  }
+  },
 ) => {
   return createAsyncThunk<ReturnType, ArgType>(
     typePrefix,
@@ -22,6 +26,6 @@ export const createApiThunk = <ReturnType, ArgType = void, RawType = ReturnType>
         // one friendly message for every kind of failure (see lib/errors.ts)
         return rejectWithValue(getErrorMessage(error));
       }
-    }
+    },
   );
 };

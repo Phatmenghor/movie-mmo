@@ -1,78 +1,139 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Project keys · Resource Storage</title>
-  <link rel="stylesheet" href="/projects.css">
-  <script src="/projects.js" defer></script>
-</head>
-<body>
-  <header class="top">
-    <p>Resource Storage</p>
-    <a href="/swagger-ui/index.html">API documentation</a>
-  </header>
-  <main>
-    <div class="intro">
-      <h1>Project keys</h1>
-      <p>Create a project to give an application access to its own storage.</p>
-    </div>
-
-    <form id="unlock" class="panel stack">
-      <h2>Operator access</h2>
-      <label for="operator-key">Storage operator key</label>
-      <p class="hint" id="operator-hint">Use the <code>STORAGE_ADMIN_KEY</code> from the Resource Storage deployment.</p>
-      <div class="fields">
-        <input id="operator-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="operator-hint" required>
-        <button type="submit">Show projects</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Project keys · Resource Storage</title>
+    <link rel="stylesheet" href="/projects.css" />
+    <script src="/projects.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <p>Resource Storage</p>
+      <a href="/swagger-ui/index.html">API documentation</a>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Project keys</h1>
+        <p>
+          Create a project to give an application access to its own storage.
+        </p>
       </div>
-    </form>
 
-    <p id="status" role="status" aria-live="polite"></p>
-
-    <div id="console" hidden>
-      <div class="toolbar">
-        <button id="refresh" type="button" class="secondary">Refresh</button>
-        <button id="lock" type="button" class="secondary">Lock console</button>
-      </div>
-      <form id="create" class="panel stack">
-        <h2>Create project</h2>
-        <label for="code">Project code</label>
-        <p class="hint" id="code-hint">Start with a lowercase letter. Use up to 32 lowercase letters, numbers, or hyphens. The code is the first folder segment.</p>
+      <form id="unlock" class="panel stack">
+        <h2>Operator access</h2>
+        <label for="operator-key">Storage operator key</label>
+        <p class="hint" id="operator-hint">
+          Use the <code>STORAGE_ADMIN_KEY</code> from the Resource Storage
+          deployment.
+        </p>
         <div class="fields">
-          <input id="code" required maxlength="32" pattern="[a-z][a-z0-9\-]{0,31}" placeholder="my-app" aria-describedby="code-hint" autocapitalize="none" spellcheck="false">
-          <button type="submit">Create project</button>
+          <input
+            id="operator-key"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="operator-hint"
+            required
+          />
+          <button type="submit">Show projects</button>
         </div>
       </form>
 
-      <section id="issued" class="panel stack issued" aria-labelledby="issued-title" hidden>
-        <h2 id="issued-title" tabindex="-1">Project key created</h2>
-        <p>Copy the key now and store it in the other project’s server configuration.</p>
-        <dl>
-          <div><dt>Project code</dt><dd id="issued-code"></dd></div>
-          <div><dt>Project UUID</dt><dd id="issued-project-id"></dd></div>
-          <div><dt>Key ID</dt><dd id="issued-id"></dd></div>
-        </dl>
-        <label for="issued-key">API key</label>
-        <div class="fields">
-          <input id="issued-key" readonly autocomplete="off" spellcheck="false">
-          <button id="copy" type="button">Copy key</button>
-          <button id="clear-key" type="button" class="secondary">Dismiss</button>
-        </div>
-      </section>
+      <p id="status" role="status" aria-live="polite"></p>
 
-      <section class="panel stack" aria-labelledby="existing-title">
-        <h2 id="existing-title">Existing projects</h2>
-        <p id="empty" hidden>No projects yet.</p>
-        <div id="records" class="table-scroll" hidden>
-          <table>
-            <thead><tr><th scope="col">Project code</th><th scope="col">Project UUID</th><th scope="col">Key ID</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-            <tbody id="projects"></tbody>
-          </table>
+      <div id="console" hidden>
+        <div class="toolbar">
+          <button id="refresh" type="button" class="secondary">Refresh</button>
+          <button id="lock" type="button" class="secondary">
+            Lock console
+          </button>
         </div>
-      </section>
-    </div>
-  </main>
-</body>
+        <form id="create" class="panel stack">
+          <h2>Create project</h2>
+          <label for="code">Project code</label>
+          <p class="hint" id="code-hint">
+            Start with a lowercase letter. Use up to 32 lowercase letters,
+            numbers, or hyphens. The code is the first folder segment.
+          </p>
+          <div class="fields">
+            <input
+              id="code"
+              required
+              maxlength="32"
+              pattern="[a-z][a-z0-9\-]{0,31}"
+              placeholder="my-app"
+              aria-describedby="code-hint"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <button type="submit">Create project</button>
+          </div>
+        </form>
+
+        <section
+          id="issued"
+          class="panel stack issued"
+          aria-labelledby="issued-title"
+          hidden
+        >
+          <h2 id="issued-title" tabindex="-1">Project key created</h2>
+          <p>
+            Copy the key now and store it in the other project’s server
+            configuration.
+          </p>
+          <dl>
+            <div>
+              <dt>Project code</dt>
+              <dd id="issued-code"></dd>
+            </div>
+            <div>
+              <dt>Project UUID</dt>
+              <dd id="issued-project-id"></dd>
+            </div>
+            <div>
+              <dt>Key ID</dt>
+              <dd id="issued-id"></dd>
+            </div>
+          </dl>
+          <label for="issued-key">API key</label>
+          <div class="fields">
+            <input
+              id="issued-key"
+              readonly
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="copy" type="button">Copy key</button>
+            <button id="clear-key" type="button" class="secondary">
+              Dismiss
+            </button>
+          </div>
+        </section>
+
+        <section class="panel stack" aria-labelledby="existing-title">
+          <h2 id="existing-title">Existing projects</h2>
+          <p id="empty" hidden>No projects yet.</p>
+          <div id="records" class="table-scroll" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Project code</th>
+                  <th scope="col">Project UUID</th>
+                  <th scope="col">Key ID</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="projects"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
 </html>

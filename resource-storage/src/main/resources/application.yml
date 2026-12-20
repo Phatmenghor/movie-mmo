@@ -1,34 +1,31 @@
 server:
   port: 8081
+
 spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
   autoconfigure:
     exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
-  datasource:
-    url: ${STORAGE_DB_URL:jdbc:postgresql://localhost:5432/resource_storage}
-    username: ${STORAGE_DB_USER:resource_storage}
-    password: ${STORAGE_DB_PASSWORD}
-  flyway:
-    enabled: ${STORAGE_MANAGE_SCHEMA:true}
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  flyway:
+    enabled: ${STORAGE_MANAGE_SCHEMA:true}
   servlet:
     multipart:
       file-size-threshold: 1MB
-      max-file-size: 32MB
-      max-request-size: 128MB
+
 app:
   media:
     project: ${MEDIA_PROJECT:movie}
-    storage: ${MEDIA_STORAGE_MODE:FILE}
     root: ${MEDIA_STORAGE_ROOT:storage}
-    max-upload-mb: ${IMAGE_MAX_SIZE_MB:16}
     max-batch: ${IMAGE_MAX_BATCH:8}
     max-pixels: ${IMAGE_MAX_PIXELS:40000000}
+
 springdoc:
   api-docs:
-    enabled: ${SWAGGER_ENABLED:false}
+    enabled: ${SWAGGER_ENABLED:${deployment.swagger-default:false}}
   swagger-ui:
-    enabled: ${SWAGGER_ENABLED:false}
+    enabled: ${springdoc.api-docs.enabled}
     persist-authorization: false

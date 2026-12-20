@@ -1,3 +1,6 @@
 package com.resourcestorage.features.storage.enums;
 
-public enum StorageMode { FILE, DATABASE }
+public enum StorageMode {
+    FILE,
+    DATABASE
+}

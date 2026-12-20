@@ -1,9 +1,11 @@
 package com.movie.features.auth.models;
 
 import jakarta.persistence.*;
+
+import lombok.*;
+
 import java.time.Instant;
 import java.util.UUID;
-import lombok.*;
 
 @Entity
 @Table(name = "auth_sessions")
@@ -11,8 +13,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AuthSession {
-    @Id
-    private UUID id;
+    @Id private UUID id;
     private long userId;
     private Instant expiresAt;
     private Instant revokedAt;

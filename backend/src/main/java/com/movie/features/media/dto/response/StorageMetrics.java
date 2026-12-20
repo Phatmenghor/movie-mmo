@@ -1,5 +1,14 @@
 package com.movie.features.media.dto.response;
 
+import lombok.Value;
+
 import java.util.Map;
 
-public record StorageMetrics(Map<String, CategoryMetrics> images, long totalImages, String encoding, long availableBytes, long totalBytes) {}
+@Value
+public class StorageMetrics {
+    Map<String, CategoryMetrics> images;
+    long totalImages;
+    String encoding;
+    long availableBytes;
+    long totalBytes;
+}

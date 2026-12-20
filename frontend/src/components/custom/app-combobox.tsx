@@ -6,7 +6,11 @@ import { AppInput } from "@/components/custom/app-input";
 import { AppButton } from "@/components/custom/app-button";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 export interface ComboboxOption {
@@ -102,7 +106,10 @@ export function AppCombobox({
     if (!q) return options;
     const terms = q.split(/\s+/).filter(Boolean);
     return options.filter((o) => {
-      const haystack = (o.searchText ?? `${o.label} ${o.value} ${o.description ?? ""} ${o.hint ?? ""}`).toLowerCase();
+      const haystack = (
+        o.searchText ??
+        `${o.label} ${o.value} ${o.description ?? ""} ${o.hint ?? ""}`
+      ).toLowerCase();
       return terms.every((t) => haystack.includes(t));
     });
   }, [options, query, onSearchChange]);
@@ -117,7 +124,8 @@ export function AppCombobox({
   return (
     <Popover open={isOpen} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <AppButton variant="plain"
+        <AppButton
+          variant="plain"
           id={id}
           type="button"
           role="combobox"
@@ -143,18 +151,26 @@ export function AppCombobox({
           )}
         >
           <span className="flex min-w-0 flex-1 items-center gap-2">
-            {leadingIcon && <span className="shrink-0 text-muted-foreground/80">{leadingIcon}</span>}
+            {leadingIcon && (
+              <span className="shrink-0 text-muted-foreground/80">
+                {leadingIcon}
+              </span>
+            )}
             {selected ? (
               <span className="flex min-w-0 flex-1 items-baseline gap-2">
                 <span className="truncate font-medium">{selected.label}</span>
                 {isField && selected.description && (
-                  <span className="hidden truncate text-xs text-muted-foreground sm:inline">{selected.description}</span>
+                  <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+                    {selected.description}
+                  </span>
                 )}
               </span>
             ) : value ? (
               <span className="truncate font-medium">{value}</span>
             ) : (
-              <span className="truncate text-muted-foreground">{placeholder}</span>
+              <span className="truncate text-muted-foreground">
+                {placeholder}
+              </span>
             )}
           </span>
           {clearable && value ? (
@@ -173,7 +189,9 @@ export function AppCombobox({
             <ChevronDown
               className={cn(
                 "h-4 w-4 shrink-0 transition-transform",
-                isField ? "text-muted-foreground/70 duration-200" : "text-muted-foreground",
+                isField
+                  ? "text-muted-foreground/70 duration-200"
+                  : "text-muted-foreground",
                 isOpen && "rotate-180",
               )}
               aria-hidden="true"
@@ -211,19 +229,32 @@ export function AppCombobox({
                 : "h-10 rounded-full bg-muted/70 pl-9 pr-9 text-sm focus:bg-muted",
             )}
           />
-          {loading && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
+          {loading && (
+            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+          )}
         </div>
 
-        {headerSlot && !query.trim() && <div className="mt-1.5">{headerSlot}</div>}
+        {headerSlot && !query.trim() && (
+          <div className="mt-1.5">{headerSlot}</div>
+        )}
 
-        <div role="listbox" className={cn("max-h-64 space-y-0.5 overflow-y-auto", isField ? "mt-1.5 pr-0.5" : "mt-2")}>
+        <div
+          role="listbox"
+          className={cn(
+            "max-h-64 space-y-0.5 overflow-y-auto",
+            isField ? "mt-1.5 pr-0.5" : "mt-2",
+          )}
+        >
           {clearLabel && !query && (
-            <AppButton variant="plain"
+            <AppButton
+              variant="plain"
               type="button"
               onClick={() => pick("")}
               className={cn(
                 "flex w-full items-center gap-3 text-left transition-colors hover:bg-accent",
-                isField ? "rounded-xl px-2.5 py-2 text-xs" : "rounded-2xl px-3 py-2.5 text-sm",
+                isField
+                  ? "rounded-xl px-2.5 py-2 text-xs"
+                  : "rounded-2xl px-3 py-2.5 text-sm",
                 !value && "bg-primary/10 font-semibold text-primary",
               )}
             >
@@ -232,12 +263,20 @@ export function AppCombobox({
             </AppButton>
           )}
           {visible.length === 0 && !loading ? (
-            <p className={cn("py-6 text-center text-muted-foreground", isField ? "text-xs" : "text-sm")}>{emptyText}</p>
+            <p
+              className={cn(
+                "py-6 text-center text-muted-foreground",
+                isField ? "text-xs" : "text-sm",
+              )}
+            >
+              {emptyText}
+            </p>
           ) : (
             visible.map((o) => {
               const active = o.value.toLowerCase() === normValue;
               return (
-                <AppButton variant="plain"
+                <AppButton
+                  variant="plain"
                   key={o.value}
                   type="button"
                   role="option"
@@ -246,20 +285,40 @@ export function AppCombobox({
                   onClick={() => pick(o.value)}
                   className={cn(
                     "flex w-full items-center justify-between gap-2 text-left transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50",
-                    isField ? "rounded-xl px-2.5 py-2 text-xs" : "rounded-2xl px-3 py-2.5 text-sm",
+                    isField
+                      ? "rounded-xl px-2.5 py-2 text-xs"
+                      : "rounded-2xl px-3 py-2.5 text-sm",
                     active && "bg-primary/10 font-semibold text-primary",
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     {o.icon}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium text-foreground">{o.label}</div>
-                      {o.description && <div className="truncate text-[11px] font-normal text-muted-foreground">{o.description}</div>}
+                      <div className="truncate font-medium text-foreground">
+                        {o.label}
+                      </div>
+                      {o.description && (
+                        <div className="truncate text-[11px] font-normal text-muted-foreground">
+                          {o.description}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {o.hint && <span className="font-mono text-xs tabular-nums text-muted-foreground">{o.hint}</span>}
-                    {active && <Check className={cn("shrink-0 text-primary", isField ? "h-3.5 w-3.5" : "h-4 w-4")} aria-hidden="true" />}
+                    {o.hint && (
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                        {o.hint}
+                      </span>
+                    )}
+                    {active && (
+                      <Check
+                        className={cn(
+                          "shrink-0 text-primary",
+                          isField ? "h-3.5 w-3.5" : "h-4 w-4",
+                        )}
+                        aria-hidden="true"
+                      />
+                    )}
                   </div>
                 </AppButton>
               );

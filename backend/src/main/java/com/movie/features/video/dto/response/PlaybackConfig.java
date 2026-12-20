@@ -1,3 +1,9 @@
 package com.movie.features.video.dto.response;
 
-public record PlaybackConfig(int readinessTimeoutMs, int maxRetries) {}
+import lombok.Value;
+
+@Value
+public class PlaybackConfig {
+    int readinessTimeoutMs;
+    int maxRetries;
+}

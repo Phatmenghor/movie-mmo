@@ -47,7 +47,7 @@ export default function DashboardLayout({
         ref={contentRef}
         className={cn(
           "dashboard-content flex min-w-0 flex-1 flex-col transition-all duration-300",
-          isMobile ? "w-full" : collapsed ? "ml-16" : "ml-60"
+          isMobile ? "w-full" : collapsed ? "ml-16" : "ml-60",
         )}
       >
         <AdminNavbar onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />

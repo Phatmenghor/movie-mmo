@@ -2,7 +2,13 @@
 
 import { useOptionalI18n } from "@/context/i18n-provider";
 import React from "react";
-import { Control, Controller, FieldError, FieldValues, Path } from "react-hook-form";
+import {
+  Control,
+  Controller,
+  FieldError,
+  FieldValues,
+  Path,
+} from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -13,7 +19,15 @@ interface TextFieldProps<T extends FieldValues = FieldValues> {
   error?: FieldError;
   disabled?: boolean;
   required?: boolean;
-  type?: "text" | "email" | "tel" | "password" | "number" | "datetime-local" | "date" | "url";
+  type?:
+    | "text"
+    | "email"
+    | "tel"
+    | "password"
+    | "number"
+    | "datetime-local"
+    | "date"
+    | "url";
   placeholder?: string;
   autoComplete?: string;
   className?: string;
@@ -35,7 +49,10 @@ export function TextField<T extends FieldValues = FieldValues>({
   const resolvedPlaceholder = placeholder ?? (label || undefined);
   return (
     <div className={`space-y-2 ${className}`}>
-      <Label htmlFor={name} className="text-xs font-medium text-muted-foreground">
+      <Label
+        htmlFor={name}
+        className="text-xs font-medium text-muted-foreground"
+      >
         {label} {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Controller
@@ -56,7 +73,11 @@ export function TextField<T extends FieldValues = FieldValues>({
           />
         )}
       />
-      {error && <p className="text-xs text-destructive">{error.message ? t(error.message) : t("validation.correctFields")}</p>}
+      {error && (
+        <p className="text-xs text-destructive">
+          {error.message ? t(error.message) : t("validation.correctFields")}
+        </p>
+      )}
     </div>
   );
 }

@@ -17,8 +17,17 @@ import { USER_DEFAULT_FILTERS } from "@/redux/features/users/store/slice/users-s
 import { useCrudListPage } from "@/redux/store/use-crud-list-page";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { useUsersState } from "@/redux/features/users/store/state/users-state";
-import { deleteUserService, fetchAllUsersService } from "@/redux/features/users/store/thunks/users-thunks";
-import { hydrateFilters, setFilters, setPageNo, setPageSize, setSearchFilter } from "@/redux/features/users/store/slice/users-slice";
+import {
+  deleteUserService,
+  fetchAllUsersService,
+} from "@/redux/features/users/store/thunks/users-thunks";
+import {
+  hydrateFilters,
+  setFilters,
+  setPageNo,
+  setPageSize,
+  setSearchFilter,
+} from "@/redux/features/users/store/slice/users-slice";
 import { usersTableColumns } from "@/components/tables/users-table";
 import { AdminUserResponseModel } from "@/redux/features/users/store/models/response/users-response";
 import { UserFilters } from "@/redux/features/users/store/models/type/users-type";
@@ -27,14 +36,25 @@ import { ResetPasswordModal } from "@/redux/features/users/components/reset-pass
 import { UserDetailModal } from "@/redux/features/users/components/user-detail-modal";
 
 export default function UsersPage() {
-  const { data, content, isLoading, filters, operations, pagination, dispatch } = useUsersState();
+  const {
+    data,
+    content,
+    isLoading,
+    filters,
+    operations,
+    pagination,
+    dispatch,
+  } = useUsersState();
   const { currentUser } = useAuthState();
   const { roleFilterOptions } = useRoles();
   const { t, formatDate } = useI18n();
-  const authOptions = useMemo(() => [
-    { value: "ALL", label: t("signIn.filterAll") },
-    { value: "LOCAL", label: t("signIn.email") },
-  ], [t]);
+  const authOptions = useMemo(
+    () => [
+      { value: "ALL", label: t("signIn.filterAll") },
+      { value: "LOCAL", label: t("signIn.email") },
+    ],
+    [t],
+  );
 
   const page = useCrudListPage<AdminUserResponseModel, UserFilters>({
     filters,
@@ -56,19 +76,37 @@ export default function UsersPage() {
           status: f.status === "ALL" ? undefined : f.status,
           authProvider: f.authProvider === "ALL" ? undefined : f.authProvider,
           ...sort,
-        })
+        }),
       ),
     remove: (id) => dispatch(deleteUserService(id)).unwrap(),
     itemLabel: (u) => u.displayName,
     entityName: t("common.user"),
   });
 
-  const viewing = page.ui.action === "view" ? content.find((u) => u.id === page.ui.id) ?? null : null;
-  const resetting = page.ui.action === "resetPassword" ? content.find((u) => u.id === page.ui.id) ?? null : null;
+  const viewing =
+    page.ui.action === "view"
+      ? (content.find((u) => u.id === page.ui.id) ?? null)
+      : null;
+  const resetting =
+    page.ui.action === "resetPassword"
+      ? (content.find((u) => u.id === page.ui.id) ?? null)
+      : null;
 
   const columns = useMemo(
-    () => usersTableColumns({ data, t, formatDate, currentUserId: currentUser?.id, handlers: { handleEdit: page.handlers.openEdit, handleDelete: page.handlers.openDelete, handleResetPassword: (u) => page.handlers.openAction("resetPassword", u.id) } }),
-    [data, currentUser?.id, page.handlers, t, formatDate]
+    () =>
+      usersTableColumns({
+        data,
+        t,
+        formatDate,
+        currentUserId: currentUser?.id,
+        handlers: {
+          handleEdit: page.handlers.openEdit,
+          handleDelete: page.handlers.openDelete,
+          handleResetPassword: (u) =>
+            page.handlers.openAction("resetPassword", u.id),
+        },
+      }),
+    [data, currentUser?.id, page.handlers, t, formatDate],
   );
 
   const initialLoading = useInitialLoading(isLoading);
@@ -78,7 +116,10 @@ export default function UsersPage() {
     <div className="flex flex-1 flex-col gap-4 px-2">
       <div className="space-y-4">
         <CardHeaderSection
-          breadcrumbs={[{ label: t("navigation.dashboard"), href: ROUTES.DASHBOARD.INDEX }, { label: t("users.title"), href: "" }]}
+          breadcrumbs={[
+            { label: t("navigation.dashboard"), href: ROUTES.DASHBOARD.INDEX },
+            { label: t("users.title"), href: "" },
+          ]}
           title={t("users.title")}
           searchValue={filters.search}
           searchPlaceholder={t("users.search")}
@@ -90,9 +131,33 @@ export default function UsersPage() {
           openModal={page.handlers.openCreate}
           customSelect={
             <>
-              <CustomSelect label={t("roles.role")} options={roleFilterOptions} value={filters.role} onValueChange={(v) => dispatch(setFilters({ role: v }))} />
-              <CustomSelect label={t("common.status")} options={STATUS_FILTER.map(option => ({ ...option, label: t(option.value === "ALL" ? "users.allStatuses" : option.value === "ACTIVE" ? "common.active" : "common.inactive") }))} value={filters.status} onValueChange={(v) => dispatch(setFilters({ status: v }))} />
-              <CustomSelect label={t("signIn.filterLabel")} options={authOptions} value={filters.authProvider} onValueChange={(v) => dispatch(setFilters({ authProvider: v }))} />
+              <CustomSelect
+                label={t("roles.role")}
+                options={roleFilterOptions}
+                value={filters.role}
+                onValueChange={(v) => dispatch(setFilters({ role: v }))}
+              />
+              <CustomSelect
+                label={t("common.status")}
+                options={STATUS_FILTER.map((option) => ({
+                  ...option,
+                  label: t(
+                    option.value === "ALL"
+                      ? "users.allStatuses"
+                      : option.value === "ACTIVE"
+                        ? "common.active"
+                        : "common.inactive",
+                  ),
+                }))}
+                value={filters.status}
+                onValueChange={(v) => dispatch(setFilters({ status: v }))}
+              />
+              <CustomSelect
+                label={t("signIn.filterLabel")}
+                options={authOptions}
+                value={filters.authProvider}
+                onValueChange={(v) => dispatch(setFilters({ authProvider: v }))}
+              />
             </>
           }
         />
@@ -114,9 +179,21 @@ export default function UsersPage() {
         />
       </div>
 
-      <UserDetailModal user={viewing} onClose={page.handlers.closeAction} onEdit={(u) => page.handlers.openEdit(u)} />
-      <ResetPasswordModal user={resetting} onClose={page.handlers.closeAction} />
-      <UserModal isOpen={page.modal.isOpen} onClose={page.handlers.closeModal} userId={page.modal.id} mode={page.modal.mode} />
+      <UserDetailModal
+        user={viewing}
+        onClose={page.handlers.closeAction}
+        onEdit={(u) => page.handlers.openEdit(u)}
+      />
+      <ResetPasswordModal
+        user={resetting}
+        onClose={page.handlers.closeAction}
+      />
+      <UserModal
+        isOpen={page.modal.isOpen}
+        onClose={page.handlers.closeModal}
+        userId={page.modal.id}
+        mode={page.modal.mode}
+      />
       <DeleteConfirmationModal
         isOpen={page.del.isOpen}
         onClose={page.handlers.closeDelete}

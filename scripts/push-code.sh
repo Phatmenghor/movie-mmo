@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-if (( $# > 1 )); then
+if (($# > 1)); then
   echo "Usage: $0 [\"commit message\"]" >&2
   exit 1
 fi

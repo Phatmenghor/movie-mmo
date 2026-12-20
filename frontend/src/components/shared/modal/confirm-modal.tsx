@@ -8,13 +8,31 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AlertTriangle, Info, ShieldQuestion, Trash2 } from "lucide-react";
 import { AppButton } from "@/components/custom/app-button";
 import { AppInput } from "@/components/custom/app-input";
-import { AppModal, AppModalBody, AppModalFooter, AppModalHeader, AppModalIcon, type AppModalSize, type AppModalTone } from "@/components/custom/app-modal";
+import {
+  AppModal,
+  AppModalBody,
+  AppModalFooter,
+  AppModalHeader,
+  AppModalIcon,
+  type AppModalSize,
+  type AppModalTone,
+} from "@/components/custom/app-modal";
 import { Label } from "@/components/ui/label";
 
 export type ConfirmVariant = "danger" | "warning" | "info" | "default";
 
-const TONE: Record<ConfirmVariant, AppModalTone> = { danger: "danger", warning: "warning", info: "info", default: "primary" };
-const ICON: Record<ConfirmVariant, ReactNode> = { danger: <Trash2 />, warning: <AlertTriangle />, info: <Info />, default: <ShieldQuestion /> };
+const TONE: Record<ConfirmVariant, AppModalTone> = {
+  danger: "danger",
+  warning: "warning",
+  info: "info",
+  default: "primary",
+};
+const ICON: Record<ConfirmVariant, ReactNode> = {
+  danger: <Trash2 />,
+  warning: <AlertTriangle />,
+  info: <Info />,
+  default: <ShieldQuestion />,
+};
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -78,43 +96,88 @@ export function ConfirmModal({
     try {
       await onConfirm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : typeof err === "string" ? err : t("errors.requestFailed"));
+      setError(
+        err instanceof Error
+          ? err.message
+          : typeof err === "string"
+            ? err
+            : t("errors.requestFailed"),
+      );
     } finally {
       setBusy(false);
     }
   };
 
   const loading = busy || isSubmitting;
-  const blocked = loading || (requireConfirmation && typed !== confirmationText);
+  const blocked =
+    loading || (requireConfirmation && typed !== confirmationText);
   const red = destructive ?? variant === "danger";
 
   return (
     <AppModal open={isOpen} onClose={() => !loading && onClose()} size={size}>
-      <AppModalHeader title={title} leading={<AppModalIcon tone={TONE[variant]}>{ICON[variant]}</AppModalIcon>} description={typeof description === "string" ? description : undefined} />
+      <AppModalHeader
+        title={title}
+        leading={
+          <AppModalIcon tone={TONE[variant]}>{ICON[variant]}</AppModalIcon>
+        }
+        description={typeof description === "string" ? description : undefined}
+      />
       <AppModalBody error={error || errorMessage}>
         <div className="space-y-4">
-          {description && typeof description !== "string" && <div className="text-sm leading-relaxed text-muted-foreground">{description}</div>}
+          {description && typeof description !== "string" && (
+            <div className="text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </div>
+          )}
           {itemName && (
-            <div data-testid="confirm-item" className="rounded-xl border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm font-medium text-foreground">
+            <div
+              data-testid="confirm-item"
+              className="rounded-xl border border-border/70 bg-muted/40 px-3.5 py-2.5 text-sm font-medium text-foreground"
+            >
               {itemName}
             </div>
           )}
           {requireConfirmation && (
             <div className="space-y-2">
               <Label htmlFor="confirm-typed" className="text-sm font-medium">
-                Type <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-destructive">{confirmationText}</code> to confirm:
+                Type{" "}
+                <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-destructive">
+                  {confirmationText}
+                </code>{" "}
+                to confirm:
               </Label>
-              <AppInput id="confirm-typed" value={typed} onChange={(e) => setTyped(e.target.value)} className="font-mono" autoComplete="off" disabled={loading} placeholder="Type to confirm" />
+              <AppInput
+                id="confirm-typed"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                className="font-mono"
+                autoComplete="off"
+                disabled={loading}
+                placeholder="Type to confirm"
+              />
             </div>
           )}
           {children}
         </div>
       </AppModalBody>
       <AppModalFooter>
-        <AppButton type="button" variant="outline" onClick={onClose} disabled={loading}>
+        <AppButton
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={loading}
+        >
           {cancelLabel ?? t("common.cancel")}
         </AppButton>
-        <AppButton type="button" variant={red ? "destructive" : "default"} onClick={run} disabled={blocked} loading={loading} loadingText={loadingText} leftIcon={confirmIcon}>
+        <AppButton
+          type="button"
+          variant={red ? "destructive" : "default"}
+          onClick={run}
+          disabled={blocked}
+          loading={loading}
+          loadingText={loadingText}
+          leftIcon={confirmIcon}
+        >
           {confirmLabel ?? t("dialogs.confirm")}
         </AppButton>
       </AppModalFooter>

@@ -84,49 +84,56 @@ const VARIANT_CONFIG: Record<StatusPageVariant, VariantConfig> = {
     code: "404",
     icon: SearchX,
     badgeIcon: Compass,
-    toneBg: "from-primary/15 via-primary/10 to-primary/5 ring-primary/25 text-primary",
+    toneBg:
+      "from-primary/15 via-primary/10 to-primary/5 ring-primary/25 text-primary",
     toneText: "text-primary",
   },
   error: {
     code: "500",
     icon: ServerCrash,
     badgeIcon: AlertCircle,
-    toneBg: "from-destructive/15 via-destructive/10 to-destructive/5 ring-destructive/25 text-destructive",
+    toneBg:
+      "from-destructive/15 via-destructive/10 to-destructive/5 ring-destructive/25 text-destructive",
     toneText: "text-destructive",
   },
   maintenance: {
     code: "503",
     icon: Wrench,
     badgeIcon: Clock,
-    toneBg: "from-amber-500/20 via-amber-500/10 to-amber-500/5 ring-amber-500/30 text-amber-700 dark:text-amber-400",
+    toneBg:
+      "from-amber-500/20 via-amber-500/10 to-amber-500/5 ring-amber-500/30 text-amber-700 dark:text-amber-400",
     toneText: "text-amber-700 dark:text-amber-400",
   },
   forbidden: {
     code: "403",
     icon: ShieldAlert,
     badgeIcon: Lock,
-    toneBg: "from-amber-500/20 via-amber-500/10 to-amber-500/5 ring-amber-500/30 text-amber-700 dark:text-amber-400",
+    toneBg:
+      "from-amber-500/20 via-amber-500/10 to-amber-500/5 ring-amber-500/30 text-amber-700 dark:text-amber-400",
     toneText: "text-amber-700 dark:text-amber-400",
   },
   unauthorized: {
     code: "401",
     icon: LockKeyhole,
     badgeIcon: KeyRound,
-    toneBg: "from-blue-500/15 via-blue-500/10 to-blue-500/5 ring-blue-500/25 text-blue-700 dark:text-blue-400",
+    toneBg:
+      "from-blue-500/15 via-blue-500/10 to-blue-500/5 ring-blue-500/25 text-blue-700 dark:text-blue-400",
     toneText: "text-blue-700 dark:text-blue-400",
   },
   offline: {
     code: "OFFLINE",
     icon: WifiOff,
     badgeIcon: CloudOff,
-    toneBg: "from-muted via-muted/80 to-muted/40 ring-border text-muted-foreground",
+    toneBg:
+      "from-muted via-muted/80 to-muted/40 ring-border text-muted-foreground",
     toneText: "text-muted-foreground",
   },
   rateLimited: {
     code: "429",
     icon: Timer,
     badgeIcon: Gauge,
-    toneBg: "from-violet-500/15 via-violet-500/10 to-violet-500/5 ring-violet-500/25 text-violet-700 dark:text-violet-400",
+    toneBg:
+      "from-violet-500/15 via-violet-500/10 to-violet-500/5 ring-violet-500/25 text-violet-700 dark:text-violet-400",
     toneText: "text-violet-700 dark:text-violet-400",
   },
 };
@@ -155,12 +162,21 @@ export function AppStatusPage({
   const resolvedCode = code ?? cfg.code;
   const resolvedHomeHref =
     homeHref ??
-    (area === "admin" ? ROUTES.DASHBOARD.INDEX : area === "account" ? ROUTES.DASHBOARD.PROFILE : ROUTES.PUBLIC.HOME);
+    (area === "admin"
+      ? ROUTES.DASHBOARD.INDEX
+      : area === "account"
+        ? ROUTES.DASHBOARD.PROFILE
+        : ROUTES.PUBLIC.HOME);
 
-  const homeLabel = area === "admin" ? t("errors.backToDashboard") : t("nav.home");
-  const HomeIcon = area === "admin" ? LayoutDashboard : area === "account" ? User : Home;
+  const homeLabel =
+    area === "admin" ? t("errors.backToDashboard") : t("nav.home");
+  const HomeIcon =
+    area === "admin" ? LayoutDashboard : area === "account" ? User : Home;
 
-  const copyMap: Record<StatusPageVariant, { codeLabel: string; title: string; description: string }> = {
+  const copyMap: Record<
+    StatusPageVariant,
+    { codeLabel: string; title: string; description: string }
+  > = {
     notFound: {
       codeLabel: t("errors.codeLabels.notFound"),
       title: t("errors.notFoundTitle"),
@@ -199,26 +215,44 @@ export function AppStatusPage({
   };
 
   const copy = copyMap[variant];
-  const displayQuickLinks = showQuickLinks ?? (variant === "notFound" || variant === "error" || variant === "forbidden");
+  const displayQuickLinks =
+    showQuickLinks ??
+    (variant === "notFound" || variant === "error" || variant === "forbidden");
 
   const quickLinks =
     area === "admin"
       ? [
-          { href: ROUTES.DASHBOARD.INDEX, label: "Dashboard", icon: LayoutDashboard },
+          {
+            href: ROUTES.DASHBOARD.INDEX,
+            label: "Dashboard",
+            icon: LayoutDashboard,
+          },
           { href: ROUTES.DASHBOARD.USERS, label: "Users", icon: Users },
           { href: "/admin/movies", label: t("movies.title"), icon: Wrench },
-          { href: ROUTES.DASHBOARD.SETTINGS, label: "Settings", icon: Settings },
+          {
+            href: ROUTES.DASHBOARD.SETTINGS,
+            label: "Settings",
+            icon: Settings,
+          },
         ]
       : area === "account"
         ? [
             { href: ROUTES.DASHBOARD.PROFILE, label: "Profile", icon: User },
-            { href: ROUTES.DASHBOARD.INDEX, label: t("nav.history"), icon: History },
+            {
+              href: ROUTES.DASHBOARD.INDEX,
+              label: t("nav.history"),
+              icon: History,
+            },
             { href: ROUTES.PUBLIC.HOME, label: t("home.browse"), icon: Star },
           ]
         : [
             { href: ROUTES.PUBLIC.HOME, label: t("nav.home"), icon: Home },
             { href: "/movies", label: t("home.browse"), icon: Compass },
-            { href: "/movies#search", label: t("nav.categories"), icon: FolderTree },
+            {
+              href: "/movies#search",
+              label: t("nav.categories"),
+              icon: FolderTree,
+            },
           ];
 
   const handleCheckAgain = () => {
@@ -237,7 +271,7 @@ export function AppStatusPage({
       className={cn(
         "flex w-full items-center justify-center px-4 py-10",
         compact ? "min-h-[60vh]" : "min-h-[75vh]",
-        className
+        className,
       )}
     >
       <div className="w-full max-w-xl rounded-3xl border border-border/80 bg-card p-6 text-center shadow-sm sm:p-10">
@@ -246,21 +280,36 @@ export function AppStatusPage({
           <div
             className={cn(
               "flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ring-1 ring-inset",
-              cfg.toneBg
+              cfg.toneBg,
             )}
           >
-            {icon ?? <MainIcon className="h-9 w-9" strokeWidth={1.7} aria-hidden="true" />}
+            {icon ?? (
+              <MainIcon
+                className="h-9 w-9"
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+            )}
           </div>
           <span
             aria-hidden="true"
             className="absolute bottom-1 right-1 flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card shadow-sm"
           >
-            <BadgeIcon className={cn("h-4 w-4", cfg.toneText)} strokeWidth={2} />
+            <BadgeIcon
+              className={cn("h-4 w-4", cfg.toneText)}
+              strokeWidth={2}
+            />
           </span>
         </div>
 
         {/* Status eyebrow (text-only condition color) */}
-        <p data-testid="status-code" className={cn("text-xs font-bold uppercase tracking-widest", cfg.toneText)}>
+        <p
+          data-testid="status-code"
+          className={cn(
+            "text-xs font-bold uppercase tracking-widest",
+            cfg.toneText,
+          )}
+        >
           {resolvedCode} · {copy.codeLabel}
         </p>
 
@@ -276,21 +325,30 @@ export function AppStatusPage({
         {variant === "maintenance" && (
           <dl className="mx-auto mt-6 grid max-w-md grid-cols-1 gap-3 rounded-2xl bg-muted/40 p-4 text-left ring-1 ring-border/50 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium text-muted-foreground">{t("errors.maintenanceStatus")}</dt>
+              <dt className="text-xs font-medium text-muted-foreground">
+                {t("errors.maintenanceStatus")}
+              </dt>
               <dd className="mt-0.5 text-sm font-semibold text-amber-700 dark:text-amber-400">
                 {t("errors.maintenanceStatusValue")}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-muted-foreground">{t("errors.maintenanceEta")}</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-foreground">{t("errors.maintenanceEtaValue")}</dd>
+              <dt className="text-xs font-medium text-muted-foreground">
+                {t("errors.maintenanceEta")}
+              </dt>
+              <dd className="mt-0.5 text-sm font-semibold text-foreground">
+                {t("errors.maintenanceEtaValue")}
+              </dd>
             </div>
           </dl>
         )}
 
         {/* Next.js error digest reference */}
         {digest && (
-          <p data-testid="error-digest" className="mt-4 font-mono text-xs text-muted-foreground">
+          <p
+            data-testid="error-digest"
+            className="mt-4 font-mono text-xs text-muted-foreground"
+          >
             {t("errors.referenceId")}: {digest}
           </p>
         )}
@@ -301,10 +359,21 @@ export function AppStatusPage({
 
           {variant === "maintenance" ? (
             <>
-              <AppButton type="button" variant="ghost" size="lg" onClick={() => router.back()} leftIcon={<ArrowLeft />}>
+              <AppButton
+                type="button"
+                variant="ghost"
+                size="lg"
+                onClick={() => router.back()}
+                leftIcon={<ArrowLeft />}
+              >
                 {t("errors.goBack")}
               </AppButton>
-              <AppButton type="button" size="lg" onClick={handleCheckAgain} leftIcon={<RefreshCw />}>
+              <AppButton
+                type="button"
+                size="lg"
+                onClick={handleCheckAgain}
+                leftIcon={<RefreshCw />}
+              >
                 {t("errors.checkAgain")}
               </AppButton>
             </>
@@ -325,7 +394,13 @@ export function AppStatusPage({
             </>
           ) : (
             <>
-              <AppButton type="button" size="lg" variant="ghost" onClick={() => router.back()} leftIcon={<ArrowLeft />}>
+              <AppButton
+                type="button"
+                size="lg"
+                variant="ghost"
+                onClick={() => router.back()}
+                leftIcon={<ArrowLeft />}
+              >
                 {t("errors.goBack")}
               </AppButton>
               {variant === "notFound" && area === "public" && (
@@ -336,7 +411,9 @@ export function AppStatusPage({
                   </Link>
                 </AppButton>
               )}
-              {(onRetry || variant === "offline" || variant === "rateLimited") && (
+              {(onRetry ||
+                variant === "offline" ||
+                variant === "rateLimited") && (
                 <AppButton asChild size="lg" variant="secondary">
                   <Link href={resolvedHomeHref}>
                     <HomeIcon />
@@ -345,11 +422,21 @@ export function AppStatusPage({
                 </AppButton>
               )}
               {onRetry ? (
-                <AppButton type="button" size="lg" onClick={onRetry} leftIcon={<RotateCcw />}>
+                <AppButton
+                  type="button"
+                  size="lg"
+                  onClick={onRetry}
+                  leftIcon={<RotateCcw />}
+                >
                   {t("common.retry")}
                 </AppButton>
               ) : variant === "offline" || variant === "rateLimited" ? (
-                <AppButton type="button" size="lg" onClick={handleCheckAgain} leftIcon={<RotateCcw />}>
+                <AppButton
+                  type="button"
+                  size="lg"
+                  onClick={handleCheckAgain}
+                  leftIcon={<RotateCcw />}
+                >
                   {t("common.retry")}
                 </AppButton>
               ) : (
@@ -365,7 +452,11 @@ export function AppStatusPage({
         </div>
 
         {/* Recovery hint on unexpected errors */}
-        {variant === "error" && <p className="mt-5 text-xs text-muted-foreground">{t("errors.stillStuck")}</p>}
+        {variant === "error" && (
+          <p className="mt-5 text-xs text-muted-foreground">
+            {t("errors.stillStuck")}
+          </p>
+        )}
 
         {/* Quick navigation footer */}
         {displayQuickLinks && (

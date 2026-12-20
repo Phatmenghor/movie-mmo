@@ -9,10 +9,18 @@ export interface AppButtonProps extends ButtonProps {
 
 /* Application-level Button wrapping shadcn Button with loading state, icon slots, and Khmer-safe padding. */
 export const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
-  ({ className, leftIcon, rightIcon, children, loading, asChild, ...props }, ref) => {
+  (
+    { className, leftIcon, rightIcon, children, loading, asChild, ...props },
+    ref,
+  ) => {
     if (asChild) {
       return (
-        <Button ref={ref} asChild className={cn("leading-normal", className)} {...props}>
+        <Button
+          ref={ref}
+          asChild
+          className={cn("leading-normal", className)}
+          {...props}
+        >
           {children}
         </Button>
       );
@@ -30,6 +38,6 @@ export const AppButton = React.forwardRef<HTMLButtonElement, AppButtonProps>(
         {!loading && rightIcon}
       </Button>
     );
-  }
+  },
 );
 AppButton.displayName = "AppButton";

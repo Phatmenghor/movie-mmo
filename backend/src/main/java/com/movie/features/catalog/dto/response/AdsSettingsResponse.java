@@ -1,3 +1,8 @@
 package com.movie.features.catalog.dto.response;
 
-public record AdsSettingsResponse(boolean enabled) {}
+import lombok.Value;
+
+@Value
+public class AdsSettingsResponse {
+    boolean enabled;
+}

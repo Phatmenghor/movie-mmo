@@ -2,4 +2,9 @@ package com.movie.features.catalog.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 
-public record AdsSettingsRequest(@NotNull Boolean enabled) {}
+import lombok.Value;
+
+@Value
+public class AdsSettingsRequest {
+    @NotNull Boolean enabled;
+}

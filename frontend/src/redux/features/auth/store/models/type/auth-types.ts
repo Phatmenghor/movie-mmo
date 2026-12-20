@@ -1,4 +1,7 @@
-import { UserAuthResponseModel, UserResponseModel } from "../response/auth-response";
+import {
+  UserAuthResponseModel,
+  UserResponseModel,
+} from "../response/auth-response";
 
 export interface AuthState {
   isAuthenticated: boolean;

@@ -2,15 +2,25 @@ import { z } from "zod";
 import { passwordSchema } from "@/lib/password-schema";
 
 export const createUserSchema = z.object({
-  email: z.string().min(1, "validation.emailRequired").email("validation.emailInvalid"),
+  email: z
+    .string()
+    .min(1, "validation.emailRequired")
+    .email("validation.emailInvalid"),
   displayName: z.string().min(1, "validation.nameRequired").max(120),
   password: passwordSchema,
   role: z.string().min(1, "validation.chooseRole"),
   description: z.string().max(500, "validation.correctFields").optional(),
   jobTitle: z.string().max(120).optional(),
   location: z.string().max(120).optional(),
-  phoneNumber: z.string().regex(/^$|^[+0-9 ()-]{5,30}$/, "validation.phone").optional(),
-  website: z.string().regex(/^$|^https?:\/\/\S+$/, "validation.website").max(255).optional(),
+  phoneNumber: z
+    .string()
+    .regex(/^$|^[+0-9 ()-]{5,30}$/, "validation.phone")
+    .optional(),
+  website: z
+    .string()
+    .regex(/^$|^https?:\/\/\S+$/, "validation.website")
+    .max(255)
+    .optional(),
   birthDate: z.string().optional(),
 });
 
@@ -23,8 +33,15 @@ export const updateUserSchema = z.object({
   description: z.string().max(500, "validation.correctFields").optional(),
   jobTitle: z.string().max(120).optional(),
   location: z.string().max(120).optional(),
-  phoneNumber: z.string().regex(/^$|^[+0-9 ()-]{5,30}$/, "validation.phone").optional(),
-  website: z.string().regex(/^$|^https?:\/\/\S+$/, "validation.website").max(255).optional(),
+  phoneNumber: z
+    .string()
+    .regex(/^$|^[+0-9 ()-]{5,30}$/, "validation.phone")
+    .optional(),
+  website: z
+    .string()
+    .regex(/^$|^https?:\/\/\S+$/, "validation.website")
+    .max(255)
+    .optional(),
   birthDate: z.string().optional(),
 });
 

@@ -15,7 +15,7 @@ import { DEFAULT_LOCALE, type Locale } from "@/i18n";
 
 interface ClientProvidersProps {
   children: ReactNode;
-  initialLocale?: Locale;
+  initialPublicLocale?: Locale;
 }
 
 function ThemedToasters() {
@@ -39,11 +39,14 @@ function ThemedToasters() {
   );
 }
 
-export function ClientProviders({ children, initialLocale = DEFAULT_LOCALE }: ClientProvidersProps) {
+export function ClientProviders({
+  children,
+  initialPublicLocale = DEFAULT_LOCALE,
+}: ClientProvidersProps) {
   return (
     <Provider store={store}>
       <ThemeProvider>
-        <I18nProvider initialLocale={initialLocale}>
+        <I18nProvider initialPublicLocale={initialPublicLocale}>
           <AuthBootstrap />
           <OfflineBanner />
           <TooltipProvider>{children}</TooltipProvider>

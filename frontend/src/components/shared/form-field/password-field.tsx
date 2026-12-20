@@ -23,10 +23,14 @@ export function PasswordField<T extends FieldValues = FieldValues>({
   className = "",
 }: PasswordFieldProps<T>) {
   const { t } = useOptionalI18n();
-  const resolvedPlaceholder = placeholder ?? (label || t("authentication.enterPassword"));
+  const resolvedPlaceholder =
+    placeholder ?? (label || t("authentication.enterPassword"));
   return (
     <div className={`space-y-2 ${className}`}>
-      <Label htmlFor={name} className="text-xs font-medium text-muted-foreground">
+      <Label
+        htmlFor={name}
+        className="text-xs font-medium text-muted-foreground"
+      >
         {label} {required && <span className="text-red-500">*</span>}
       </Label>
       <div className="relative">
@@ -49,10 +53,15 @@ export function PasswordField<T extends FieldValues = FieldValues>({
           )}
         />
         {onTogglePassword && (
-          <AppButton variant="plain"
+          <AppButton
+            variant="plain"
             type="button"
             onClick={onTogglePassword}
-            aria-label={showPassword ? t("authentication.hidePassword") : t("authentication.showPassword")}
+            aria-label={
+              showPassword
+                ? t("authentication.hidePassword")
+                : t("authentication.showPassword")
+            }
             className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-colors"
           >
             {showPassword ? (
@@ -63,7 +72,11 @@ export function PasswordField<T extends FieldValues = FieldValues>({
           </AppButton>
         )}
       </div>
-      {error && <p className="text-sm text-destructive">{error.message ? t(error.message) : t("validation.correctFields")}</p>}
+      {error && (
+        <p className="text-sm text-destructive">
+          {error.message ? t(error.message) : t("validation.correctFields")}
+        </p>
+      )}
     </div>
   );
 }

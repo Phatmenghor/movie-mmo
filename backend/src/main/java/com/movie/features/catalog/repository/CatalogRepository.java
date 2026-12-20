@@ -5,8 +5,9 @@ import com.movie.features.catalog.dto.response.*;
 import com.movie.features.catalog.mapper.CatalogMapper;
 import com.movie.features.catalog.models.Movie;
 import com.movie.features.catalog.specification.CatalogSpecification;
-import java.util.List;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -15,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @Repository
 @RequiredArgsConstructor
@@ -29,13 +32,17 @@ public class CatalogRepository {
     private final CatalogMapper mapper;
 
     public List<MovieResponse> movies(MovieQuery query) {
-        Sort sort = switch (query.sort()) {
-            case "rating" -> RATING;
-            case "trending" -> Sort.by(Sort.Direction.DESC, "trending", "id");
-            default -> LATEST;
-        };
-        return movies.findAll(CatalogSpecification.publicMovies(query), PageRequest.of(query.page(), 24, sort))
-                .map(mapper::movie).getContent();
+        Sort sort =
+                switch (query.getSort()) {
+                    case "rating" -> RATING;
+                    case "trending" -> Sort.by(Sort.Direction.DESC, "trending", "id");
+                    default -> LATEST;
+                };
+        return movies.findAll(
+                        CatalogSpecification.publicMovies(query),
+                        PageRequest.of(query.getPage(), 24, sort))
+                .map(mapper::movie)
+                .getContent();
     }
 
     public HomeResponse home() {
@@ -47,11 +54,17 @@ public class CatalogRepository {
     }
 
     private List<MovieResponse> movieRows(Specification<Movie> filter, int size, Sort sort) {
-        return movies.findAll(CatalogSpecification.published().and(filter), PageRequest.of(0, size, sort)).map(mapper::movie).getContent();
+        return movies.findAll(
+                        CatalogSpecification.published().and(filter), PageRequest.of(0, size, sort))
+                .map(mapper::movie)
+                .getContent();
     }
 
     public MovieResponse movie(long id) {
-        return movies.findById(id).filter(Movie::isPublished).map(mapper::movie).orElseThrow(CatalogRepository::missing);
+        return movies.findById(id)
+                .filter(Movie::isPublished)
+                .map(mapper::movie)
+                .orElseThrow(CatalogRepository::missing);
     }
 
     public MovieResponse adminMovie(long id) {
@@ -63,16 +76,20 @@ public class CatalogRepository {
     }
 
     public List<AdResponse> ads() {
-        return settings.findById("ads.enabled").filter(value -> "true".equals(value.getValue()))
-                .map(value -> ads.findByEnabledTrueOrderByIdAsc().stream().map(mapper::ad).toList()).orElseGet(List::of);
+        return settings.findById("ads.enabled")
+                .filter(value -> "true".equals(value.getValue()))
+                .map(value -> ads.findByEnabledTrueOrderByIdAsc().stream().map(mapper::ad).toList())
+                .orElseGet(List::of);
     }
 
     public Page<MovieResponse> searchMovies(MovieFilter filter) {
-        return movies.findAll(CatalogSpecification.adminMovies(filter), page(filter)).map(mapper::movie);
+        return movies.findAll(CatalogSpecification.adminMovies(filter), page(filter))
+                .map(mapper::movie);
     }
 
     public Page<GenreResponse> searchGenres(CatalogFilter filter) {
-        return genres.findAll(CatalogSpecification.adminGenres(filter), page(filter)).map(mapper::genre);
+        return genres.findAll(CatalogSpecification.adminGenres(filter), page(filter))
+                .map(mapper::genre);
     }
 
     public Page<AdResponse> searchAds(AdFilter filter) {
@@ -80,7 +97,8 @@ public class CatalogRepository {
     }
 
     private static PageRequest page(CatalogFilter filter) {
-        return PageRequest.of(filter.getPageNo() == null ? 0 : filter.getPageNo() - 1,
+        return PageRequest.of(
+                filter.getPageNo() == null ? 0 : filter.getPageNo() - 1,
                 filter.getPageSize() == null ? 15 : filter.getPageSize());
     }
 

@@ -145,6 +145,10 @@
     "emailVerified": "អ៊ីមែលបានផ្ទៀងផ្ទាត់"
   },
   "table": {
+    "entryCount": "សរុប {{count}} ជួរ",
+    "entriesCount": "សរុប {{count}} ជួរ",
+    "scrollLeft": "រមូរតារាងទៅឆ្វេង",
+    "scrollRight": "រមូរតារាងទៅស្ដាំ",
     "rowsPerPage": "ជួរក្នុងមួយទំព័រ",
     "showing": "បង្ហាញ {{from}}–{{to}} ក្នុងចំណោម {{total}}",
     "page": "ទំព័រ {{page}} នៃ {{pages}}"

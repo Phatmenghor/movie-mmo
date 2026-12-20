@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
@@ -17,7 +25,9 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 function applyTheme(mode: ThemeMode): ResolvedTheme {
@@ -35,8 +45,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
-    const initial: ThemeMode = saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+    const saved = window.localStorage.getItem(
+      THEME_STORAGE_KEY,
+    ) as ThemeMode | null;
+    const initial: ThemeMode =
+      saved === "light" || saved === "dark" || saved === "system"
+        ? saved
+        : "system";
     setThemeState(initial);
     setResolvedTheme(applyTheme(initial));
   }, []);
@@ -55,9 +70,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setResolvedTheme(applyTheme(next));
   }, []);
 
-  const value = useMemo(() => ({ theme, resolvedTheme, setTheme }), [theme, resolvedTheme, setTheme]);
+  const value = useMemo(
+    () => ({ theme, resolvedTheme, setTheme }),
+    [theme, resolvedTheme, setTheme],
+  );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
 }
 
 export function useTheme(): ThemeContextValue {

@@ -1,21 +1,23 @@
 package com.movie.features.catalog.controller;
 
-import lombok.RequiredArgsConstructor;
-import com.movie.features.catalog.dto.request.Movie;
-import com.movie.features.catalog.dto.request.MovieQuery;
-import com.movie.features.catalog.dto.response.MovieResponse;
-import com.movie.features.catalog.dto.response.GenreResponse;
+import com.movie.features.catalog.dto.filter.MovieQuery;
 import com.movie.features.catalog.dto.response.AdResponse;
+import com.movie.features.catalog.dto.response.GenreResponse;
 import com.movie.features.catalog.dto.response.HomeResponse;
+import com.movie.features.catalog.dto.response.MovieResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.features.catalog.service.PublicCatalogService;
 import com.movie.shared.dto.ApiResponse;
+
 import jakarta.validation.Valid;
-import java.util.List;
+
+import lombok.RequiredArgsConstructor;
+
 import org.springframework.web.bind.annotation.*;
 
-@RestController
+import java.util.List;
 
+@RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class PublicCatalog {
@@ -28,7 +30,9 @@ public class PublicCatalog {
     }
 
     @GetMapping("/movies/home")
-    public ApiResponse<HomeResponse> home() { return ApiResponse.success("Home retrieved successfully", catalog.home()); }
+    public ApiResponse<HomeResponse> home() {
+        return ApiResponse.success("Home retrieved successfully", catalog.home());
+    }
 
     @GetMapping("/movies/{id}")
     public ApiResponse<MovieResponse> movie(@PathVariable long id) {

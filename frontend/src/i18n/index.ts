@@ -26,7 +26,13 @@ export function toIntlLocale(locale: Locale): string {
 function lookup(bundle: unknown, key: string): unknown {
   return key
     .split(".")
-    .reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), bundle);
+    .reduce<unknown>(
+      (o, k) =>
+        o && typeof o === "object"
+          ? (o as Record<string, unknown>)[k]
+          : undefined,
+      bundle,
+    );
 }
 
 /** Dot-path lookup with English fallback and {{var}} interpolation. */
@@ -35,16 +41,29 @@ export function translator(locale: Locale) {
     const raw = lookup(BUNDLES[locale], key) ?? lookup(BUNDLES.en, key);
     if (typeof raw !== "string") return key;
     if (!vars) return raw;
-    return raw.replace(/\{\{(\w+)\}\}/g, (_, k: string) => (k in vars ? String(vars[k]) : `{{${k}}}`));
+    return raw.replace(/\{\{(\w+)\}\}/g, (_, k: string) =>
+      k in vars ? String(vars[k]) : `{{${k}}}`,
+    );
   };
 }
 
-export function formatLocalizedDate(date: string | number | Date, locale: Locale, options?: Intl.DateTimeFormatOptions): string {
+export function formatLocalizedDate(
+  date: string | number | Date,
+  locale: Locale,
+  options?: Intl.DateTimeFormatOptions,
+): string {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat(toIntlLocale(locale), options ?? { dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(
+    toIntlLocale(locale),
+    options ?? { dateStyle: "medium" },
+  ).format(d);
 }
 
-export function formatLocalizedNumber(value: number, locale: Locale, options?: Intl.NumberFormatOptions): string {
+export function formatLocalizedNumber(
+  value: number,
+  locale: Locale,
+  options?: Intl.NumberFormatOptions,
+): string {
   return new Intl.NumberFormat(toIntlLocale(locale), options).format(value);
 }

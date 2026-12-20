@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:movie}
+    username: ${DB_USER:movie}
+    password: ${DB_PASSWORD:shadowmovies-local-postgres}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:shadowmovies-local-redis}
+  servlet:
+    multipart:
+      max-file-size: ${VIDEO_UPLOAD_MAX_SIZE:10MB}
+      max-request-size: ${VIDEO_UPLOAD_MAX_REQUEST:82MB}
+
+deployment:
+  swagger-default: true
+
+APP_ADMIN_EMAIL: admin@movie.local
+
+APP_ADMIN_PASSWORD: shadowmovies-local-admin
+
+MEDIA_KEY: shadowmovies-local-project-key-development-only
+
+jwt:
+  secret: ${JWT_SECRET:shadowmovies-local-development-jwt-signing-only}
+
+PUBLIC_SITE_URL: http://localhost:3300

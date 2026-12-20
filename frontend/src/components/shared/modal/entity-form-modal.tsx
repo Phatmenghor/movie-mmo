@@ -5,7 +5,14 @@ import { useOptionalI18n } from "@/context/i18n-provider";
 import React from "react";
 import { Pencil, Plus } from "lucide-react";
 import { AppButton } from "@/components/custom/app-button";
-import { AppModal, AppModalBody, AppModalFooter, AppModalHeader, AppModalIcon, type AppModalSize } from "@/components/custom/app-modal";
+import {
+  AppModal,
+  AppModalBody,
+  AppModalFooter,
+  AppModalHeader,
+  AppModalIcon,
+  type AppModalSize,
+} from "@/components/custom/app-modal";
 import { AppSkeleton } from "@/components/custom/app-skeleton";
 
 interface EntityFormModalProps {
@@ -60,14 +67,42 @@ export function EntityFormModal({
   const canSubmit = !isSubmitting && (isCreate || isDirty);
   const hint = isSubmitting
     ? t(isCreate ? "dialogs.creating" : "dialogs.updating")
-    : isDirty ? t("dialogs.unsaved") : isCreate ? undefined : t("dialogs.unchanged");
+    : isDirty
+      ? t("dialogs.unsaved")
+      : isCreate
+        ? undefined
+        : t("dialogs.unchanged");
   return (
     <AppModal open={isOpen} onClose={onClose} size={size} className={className}>
       <AppModalHeader
-        title={title ?? (isCreate ? t("dialogs.createTitle", { entity: entityName }) : t("dialogs.update", { entity: entityName }))}
-        description={description ?? (isCreate ? t("dialogs.createHelp", { entity: entityName }) : t("dialogs.updateHelp", { entity: entityName }))}
-        leading={icon ?? <AppModalIcon tone={isCreate ? "primary" : "edit"}>{isCreate ? <Plus /> : <Pencil />}</AppModalIcon>}
-        badge={badge ?? <span className={`shrink-0 text-xs font-semibold uppercase tracking-wide ${isCreate ? "text-primary" : "text-amber-700 dark:text-amber-400"}`}>{t(isCreate ? "common.new" : "dialogs.editing")}</span>}
+        title={
+          title ??
+          (isCreate
+            ? t("dialogs.createTitle", { entity: entityName })
+            : t("dialogs.update", { entity: entityName }))
+        }
+        description={
+          description ??
+          (isCreate
+            ? t("dialogs.createHelp", { entity: entityName })
+            : t("dialogs.updateHelp", { entity: entityName }))
+        }
+        leading={
+          icon ?? (
+            <AppModalIcon tone={isCreate ? "primary" : "edit"}>
+              {isCreate ? <Plus /> : <Pencil />}
+            </AppModalIcon>
+          )
+        }
+        badge={
+          badge ?? (
+            <span
+              className={`shrink-0 text-xs font-semibold uppercase tracking-wide ${isCreate ? "text-primary" : "text-amber-700 dark:text-amber-400"}`}
+            >
+              {t(isCreate ? "common.new" : "dialogs.editing")}
+            </span>
+          )
+        }
       />
       {!isCreate && isFetchingDetail ? (
         <AppModalBody>
@@ -78,14 +113,33 @@ export function EntityFormModal({
           </div>
         </AppModalBody>
       ) : (
-        <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
+        <form
+          onSubmit={onSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+          noValidate
+        >
           <AppModalBody error={error}>{children}</AppModalBody>
           <AppModalFooter hint={hint}>
-            <AppButton type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+            <AppButton
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
               {cancelLabel ?? t("common.cancel")}
             </AppButton>
-            <AppButton type="submit" loading={isSubmitting} loadingText={t(isCreate ? "dialogs.creating" : "dialogs.updating")} disabled={!canSubmit}>
-              {submitLabel ?? (isCreate ? t("dialogs.create", { entity: entityName }) : t("dialogs.update", { entity: entityName }))}
+            <AppButton
+              type="submit"
+              loading={isSubmitting}
+              loadingText={t(
+                isCreate ? "dialogs.creating" : "dialogs.updating",
+              )}
+              disabled={!canSubmit}
+            >
+              {submitLabel ??
+                (isCreate
+                  ? t("dialogs.create", { entity: entityName })
+                  : t("dialogs.update", { entity: entityName }))}
             </AppButton>
           </AppModalFooter>
         </form>

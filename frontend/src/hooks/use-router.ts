@@ -14,11 +14,14 @@ export function useRouter() {
         if (isRouteChange(href)) startProgress();
         router.push(href, options);
       },
-      replace: (href: string, options?: Parameters<typeof router.replace>[1]) => {
+      replace: (
+        href: string,
+        options?: Parameters<typeof router.replace>[1],
+      ) => {
         if (isRouteChange(href)) startProgress();
         router.replace(href, options);
       },
     }),
-    [router]
+    [router],
   );
 }

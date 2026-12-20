@@ -1,7 +1,20 @@
 package com.movie.features.media.dto.response;
 
+import lombok.Value;
+
 import java.time.Instant;
 import java.util.UUID;
 
-public record AssetResponse(UUID id, String path, String project, String category, String filename,
-                            String storageMonth, Instant modified, long bytes, Integer width, Integer height) {}
+@Value
+public class AssetResponse {
+    UUID id;
+    String path;
+    String project;
+    String category;
+    String filename;
+    String storageMonth;
+    Instant modified;
+    long bytes;
+    Integer width;
+    Integer height;
+}

@@ -1,11 +1,13 @@
 package com.movie.features.catalog.repository;
 
 import com.movie.features.catalog.models.Movie;
+
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.EntityGraph;
 
-public interface MovieRepository extends JpaRepository<Movie, Long>, JpaSpecificationExecutor<Movie> {
+public interface MovieRepository
+        extends JpaRepository<Movie, Long>, JpaSpecificationExecutor<Movie> {
     @Override
     @EntityGraph(attributePaths = "genre")
     org.springframework.data.domain.Page<Movie> findAll(
@@ -15,5 +17,4 @@ public interface MovieRepository extends JpaRepository<Movie, Long>, JpaSpecific
     @Override
     @EntityGraph(attributePaths = "genre")
     java.util.Optional<Movie> findById(Long id);
-
 }

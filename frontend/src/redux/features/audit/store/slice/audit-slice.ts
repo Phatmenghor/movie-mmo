@@ -6,7 +6,13 @@ import { AuditLogResponseModel } from "../models/response/audit-response";
 import { AuditFilters } from "../models/type/audit-type";
 import { fetchAllAuditLogService } from "../thunks/audit-thunks";
 
-export const AUDIT_DEFAULT_FILTERS: AuditFilters = { search: "", pageNo: 1, pageSize: 15, action: "ALL", entityType: "ALL" };
+export const AUDIT_DEFAULT_FILTERS: AuditFilters = {
+  search: "",
+  pageNo: 1,
+  pageSize: 15,
+  action: "ALL",
+  entityType: "ALL",
+};
 
 const auditSlice = createCrudSlice<AuditLogResponseModel, AuditFilters>({
   name: "audit",
@@ -14,5 +20,14 @@ const auditSlice = createCrudSlice<AuditLogResponseModel, AuditFilters>({
   thunks: { fetchAll: fetchAllAuditLogService },
 });
 
-export const { setSearchFilter, setPageNo, setFilters, clearError, setPageSize, hydrateFilters, resetFilters, resetState } = auditSlice.actions;
+export const {
+  setSearchFilter,
+  setPageNo,
+  setFilters,
+  clearError,
+  setPageSize,
+  hydrateFilters,
+  resetFilters,
+  resetState,
+} = auditSlice.actions;
 export default auditSlice.reducer;

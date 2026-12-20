@@ -1,3 +1,10 @@
 package com.movie.features.video.dto.response;
 
-public record ProviderTestResponse(boolean ok, String code, ProviderResponse provider) {}
+import lombok.Value;
+
+@Value
+public class ProviderTestResponse {
+    boolean ok;
+    String code;
+    ProviderResponse provider;
+}

@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useRouter } from "@/hooks/use-router";
 import { AppButton } from "@/components/custom";
 import { useI18n } from "@/context/i18n-provider";
-import { LocaleSwitcher } from "@/components/site/locale-switcher";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { AdminProfile } from "@/components/profile/admin-profile";
 import { getAdminBreadcrumbs } from "@/constants/app-routes/routes";
@@ -40,14 +39,23 @@ export function AdminNavbar({ onMenuClick }: AdminNavbarProps) {
           </span>
         )}
 
-        <nav aria-label={t("navigation.breadcrumb")} className="hidden min-w-0 items-center gap-1.5 text-sm sm:flex">
+        <nav
+          aria-label={t("navigation.breadcrumb")}
+          className="hidden min-w-0 items-center gap-1.5 text-sm sm:flex"
+        >
           {breadcrumbs.map((crumb, index) => {
             const isLast = index === breadcrumbs.length - 1;
             return (
-              <div key={`${t(crumb.label)}-${index}`} className="flex min-w-0 items-center gap-1.5">
-                {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />}
+              <div
+                key={`${t(crumb.label)}-${index}`}
+                className="flex min-w-0 items-center gap-1.5"
+              >
+                {index > 0 && (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
+                )}
                 {crumb.href && !isLast ? (
-                  <AppButton variant="plain"
+                  <AppButton
+                    variant="plain"
                     type="button"
                     onClick={() => router.push(crumb.href!)}
                     className="truncate text-muted-foreground transition-colors hover:text-foreground"
@@ -55,7 +63,9 @@ export function AdminNavbar({ onMenuClick }: AdminNavbarProps) {
                     {t(crumb.label)}
                   </AppButton>
                 ) : (
-                  <span className="truncate font-semibold text-foreground">{t(crumb.label)}</span>
+                  <span className="truncate font-semibold text-foreground">
+                    {t(crumb.label)}
+                  </span>
                 )}
               </div>
             );
@@ -64,7 +74,6 @@ export function AdminNavbar({ onMenuClick }: AdminNavbarProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <LocaleSwitcher />
         <ThemeToggle />
         <AdminProfile />
       </div>

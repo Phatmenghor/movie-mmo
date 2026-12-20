@@ -11,7 +11,6 @@ export interface RoleModel {
   name: string;
   description: string;
   userCount: number;
-  permissions?: string[];
   createdAt?: string;
   updatedAt?: string;
   createdBy?: string | null;
@@ -22,7 +21,6 @@ export interface RolePayload {
   code?: string;
   name: string;
   description?: string;
-  permissions?: string[];
 }
 
 const BASE = "/api/v1/admin/roles";
@@ -57,8 +55,29 @@ export function useRoles() {
     await refresh();
   };
 
-  const roleOptions = useMemo(() => roles.map((r) => ({ value: r.code, label: ["ADMIN", "EDITOR"].includes(r.code) ? t("roles.builtin." + r.code) : r.name })), [roles, t]);
-  const roleFilterOptions = useMemo(() => [{ value: "ALL", label: t("roles.all") }, ...roleOptions], [roleOptions, t]);
+  const roleOptions = useMemo(
+    () =>
+      roles.map((r) => ({
+        value: r.code,
+        label: ["ADMIN", "EDITOR"].includes(r.code)
+          ? t("roles.builtin." + r.code)
+          : r.name,
+      })),
+    [roles, t],
+  );
+  const roleFilterOptions = useMemo(
+    () => [{ value: "ALL", label: t("roles.all") }, ...roleOptions],
+    [roleOptions, t],
+  );
 
-  return { roles, roleOptions, roleFilterOptions, isLoading, refresh, createRole, updateRole, deleteRole };
+  return {
+    roles,
+    roleOptions,
+    roleFilterOptions,
+    isLoading,
+    refresh,
+    createRole,
+    updateRole,
+    deleteRole,
+  };
 }

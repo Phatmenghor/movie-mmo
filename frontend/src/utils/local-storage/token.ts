@@ -16,10 +16,17 @@ export function storeToken(token: string | undefined) {
 
 export function clearToken() {
   accessToken = undefined;
-  try { localStorage.removeItem(SESSION_MARKER); } catch { /* Storage disabled */ }
+  try {
+    localStorage.removeItem(SESSION_MARKER);
+  } catch {
+    /* Storage disabled */
+  }
 }
 
 export function hasAuthSession() {
-  try { return Boolean(accessToken || localStorage.getItem(SESSION_MARKER)); }
-  catch { return Boolean(accessToken); }
+  try {
+    return Boolean(accessToken || localStorage.getItem(SESSION_MARKER));
+  } catch {
+    return Boolean(accessToken);
+  }
 }

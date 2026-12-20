@@ -9,6 +9,6 @@ mkdir "backups/$name"
 tar xf "$source_dir/storage.tar" -C "backups/$name"
 dc=deploy/scripts/compose.sh
 "$dc" exec -T postgres createdb -U movie "$name"
-"$dc" exec -T postgres pg_restore -U movie --exit-on-error -d "$name" < "$source_dir/movie.dump"
+"$dc" exec -T postgres pg_restore -U movie --exit-on-error -d "$name" <"$source_dir/movie.dump"
 "$dc" exec -T postgres psql -U movie -d "$name" -c 'select version,success from flyway_schema_history'
 echo "Restored to $name and backups/$name"

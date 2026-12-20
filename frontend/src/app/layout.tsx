@@ -6,29 +6,37 @@ import { TopLoader } from "@/components/shared/common/top-loader";
 import { ClientProviders } from "@/context/client-provider";
 import { ScrollToTopOnRouteChange } from "@/components/shared/common/scroll-to-top-on-route-change";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-import { getT } from "@/i18n/server";
+import { getLocaleContext, getT } from "@/i18n/server";
 import { toHtmlLang } from "@/i18n";
 import { notoSansKhmer, plusJakartaSans } from "@/i18n/fonts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   return {
-  metadataBase: new URL(SITE_URL),
-  title: { template: `%s | ${SITE_NAME}`, default: `${SITE_NAME}` },
-  description: t("home.description"),
-  applicationName: SITE_NAME,
-  openGraph: { type: "website", siteName: SITE_NAME, url: SITE_URL },
-  twitter: { card: "summary_large_image" },
+    metadataBase: new URL(SITE_URL),
+    title: { template: `%s | ${SITE_NAME}`, default: `${SITE_NAME}` },
+    description: t("home.description"),
+    applicationName: SITE_NAME,
+    openGraph: { type: "website", siteName: SITE_NAME, url: SITE_URL },
+    twitter: { card: "summary_large_image" },
   };
 }
 
 // Zooming is never disabled: pinch-zoom is an accessibility requirement.
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { locale, t } = await getT();
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { locale, publicLocale, t } = await getLocaleContext();
   return (
-    <html lang={toHtmlLang(locale)} className={`${plusJakartaSans.variable} ${notoSansKhmer.variable}`} suppressHydrationWarning>
+    <html
+      lang={toHtmlLang(locale)}
+      className={`${plusJakartaSans.variable} ${notoSansKhmer.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -36,15 +44,21 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           }}
         />
       </head>
-      <body id="main" className="min-h-screen bg-background font-sans antialiased text-foreground selection:bg-primary/20 overflow-x-hidden transition-colors duration-200">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
+      <body
+        id="main"
+        className="min-h-screen bg-background font-sans antialiased text-foreground selection:bg-primary/20 overflow-x-hidden transition-colors duration-200"
+      >
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+        >
           {t("navigation.skip")}
         </a>
         <Suspense fallback={null}>
           <TopLoader />
         </Suspense>
         <ScrollToTopOnRouteChange />
-        <ClientProviders initialLocale={locale}>
+        <ClientProviders initialPublicLocale={publicLocale}>
           {children}
         </ClientProviders>
       </body>

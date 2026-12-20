@@ -1,10 +1,23 @@
 package com.resourcestorage.features.projectkey.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.Value;
+
 import java.time.Instant;
 import java.util.UUID;
 
-public record Project(UUID id, String code, Instant createdAt, UUID keyId, Instant deletionRequestedAt, boolean deploymentManaged) {
+@Value
+public class Project {
+    UUID id;
+    String code;
+    Instant createdAt;
+    UUID keyId;
+    Instant deletionRequestedAt;
+    boolean deploymentManaged;
+
     @JsonProperty("keyActive")
-    public boolean keyActive() { return keyId != null && deletionRequestedAt == null; }
+    public boolean keyActive() {
+        return keyId != null && deletionRequestedAt == null;
+    }
 }

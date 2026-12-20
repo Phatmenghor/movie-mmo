@@ -40,7 +40,9 @@ export function DeleteConfirmationModal({
       onClose={onClose}
       onConfirm={onDelete}
       title={title}
-      description={critical ? description + " " + t("dialogs.cannotUndo") : description}
+      description={
+        critical ? description + " " + t("dialogs.cannotUndo") : description
+      }
       itemName={itemName}
       variant={critical ? "danger" : "warning"}
       destructive

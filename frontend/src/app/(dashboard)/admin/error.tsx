@@ -14,6 +14,15 @@ export default function AdminError({
     console.warn("Admin route error:", error?.digest || error?.message);
   }, [error]);
 
-  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-  return <ErrorState variant={offline ? "offline" : "error"} area="admin" compact digest={error?.digest} onRetry={reset} />;
+  const offline =
+    typeof navigator !== "undefined" && navigator.onLine === false;
+  return (
+    <ErrorState
+      variant={offline ? "offline" : "error"}
+      area="admin"
+      compact
+      digest={error?.digest}
+      onRetry={reset}
+    />
+  );
 }

@@ -4,16 +4,25 @@ cd "$(dirname "$0")/../.."
 docker info >/dev/null
 dc=deploy/scripts/compose.sh
 "$dc" config -q
-port=$(sed -n 's/^FRONTEND_PORT=//p' .env | head -1)
+env_file=${MOVIE_ENV_FILE:-.env}
+configured_port() {
+  local key=$1
+  if [[ -n ${!key:-} ]]; then
+    printf '%s\n' "${!key}"
+  elif [[ -f "$env_file" ]]; then
+    sed -n "s/^$key=//p" "$env_file" | head -1
+  fi
+}
+port=$(configured_port FRONTEND_PORT)
 if command -v lsof >/dev/null; then
   for spec in frontend:3300 backend:8381 media-storage:8390; do
     service=${spec%:*}
     case $service in
-      backend) key=BACKEND_PORT ;;
-      media-storage) key=MEDIA_PORT ;;
-      frontend) key=FRONTEND_PORT ;;
+    backend) key=BACKEND_PORT ;;
+    media-storage) key=MEDIA_PORT ;;
+    frontend) key=FRONTEND_PORT ;;
     esac
-    value=$(sed -n "s/^$key=//p" .env | head -1)
+    value=$(configured_port "$key")
     value=${value:-${spec#*:}}
     if lsof -nPiTCP:"$value" -sTCP:LISTEN >/dev/null && [ -z "$("$dc" ps -q "$service")" ]; then
       echo "Port $value is already occupied" >&2

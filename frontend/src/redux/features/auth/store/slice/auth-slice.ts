@@ -2,7 +2,12 @@
  * Auth Feature - Redux Slice
  */
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { clearToken, getToken, hasAuthSession, storeToken } from "@/utils/local-storage/token";
+import {
+  clearToken,
+  getToken,
+  hasAuthSession,
+  storeToken,
+} from "@/utils/local-storage/token";
 import { UserAuthResponseModel } from "../models/response/auth-response";
 import { AuthState } from "../models/type/auth-types";
 import {
@@ -125,5 +130,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { setUser, logout, clearError, resetAuthState } = authSlice.actions;
+export const { setUser, logout, clearError, resetAuthState } =
+  authSlice.actions;
 export default authSlice.reducer;

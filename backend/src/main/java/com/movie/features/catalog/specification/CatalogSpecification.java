@@ -1,22 +1,25 @@
 package com.movie.features.catalog.specification;
 
-import com.movie.features.catalog.dto.request.AdFilter;
-import com.movie.features.catalog.dto.request.CatalogFilter;
-import com.movie.features.catalog.dto.request.MovieFilter;
-import com.movie.features.catalog.dto.request.MovieQuery;
+import com.movie.features.catalog.dto.filter.AdFilter;
+import com.movie.features.catalog.dto.filter.CatalogFilter;
+import com.movie.features.catalog.dto.filter.MovieFilter;
+import com.movie.features.catalog.dto.filter.MovieQuery;
 import com.movie.features.catalog.models.Ad;
 import com.movie.features.catalog.models.Genre;
 import com.movie.features.catalog.models.Movie;
 import com.movie.shared.specification.BaseSpecification;
+
 import jakarta.persistence.criteria.Expression;
+
 import org.springframework.data.jpa.domain.Specification;
 
 public final class CatalogSpecification extends BaseSpecification {
     private CatalogSpecification() {}
 
     public static Specification<Movie> publicMovies(MovieQuery query) {
-        return published().and(containsText(query.q(), "title", "titleKm"))
-                .and(equalIfPresent("genre.id", query.genre()));
+        return published()
+                .and(containsText(query.getQ(), "title", "titleKm"))
+                .and(equalIfPresent("genre.id", query.getGenre()));
     }
 
     public static Specification<Movie> published() {
@@ -24,7 +27,8 @@ public final class CatalogSpecification extends BaseSpecification {
     }
 
     public static Specification<Movie> adminMovies(MovieFilter filter) {
-        Boolean published = filter.getStatus() == null ? null : "PUBLISHED".equals(filter.getStatus());
+        Boolean published =
+                filter.getStatus() == null ? null : "PUBLISHED".equals(filter.getStatus());
         return CatalogSpecification.<Movie>containsText(filter.getSearch(), "title", "titleKm")
                 .and(equalIfPresent("genre.id", filter.getGenreId()))
                 .and(equalIfPresent("published", published))
@@ -49,9 +53,13 @@ public final class CatalogSpecification extends BaseSpecification {
                 boolean ascending = "ASC".equalsIgnoreCase(filter.getSortDirection());
                 Expression<?> field;
                 if ("id".equals(filter.getSortBy())) field = root.get("id");
-                else if ("km".equals(filter.getLocale())) field = cb.coalesce(cb.nullif(root.<String>get(name + "Km"), ""), root.get(name));
+                else if ("km".equals(filter.getLocale()))
+                    field =
+                            cb.coalesce(
+                                    cb.nullif(root.<String>get(name + "Km"), ""), root.get(name));
                 else field = root.get(name);
-                query.orderBy(ascending ? cb.asc(field) : cb.desc(field),
+                query.orderBy(
+                        ascending ? cb.asc(field) : cb.desc(field),
                         ascending ? cb.asc(root.get("id")) : cb.desc(root.get("id")));
             }
             return cb.conjunction();

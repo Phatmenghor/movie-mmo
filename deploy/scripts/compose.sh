@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/../.."
-exec docker compose --env-file .env -f deploy/docker-compose.yml "$@"
+env_file=${MOVIE_ENV_FILE:-.env}
+if [ -e "$env_file" ]; then
+  exec docker compose --env-file "$env_file" -f deploy/docker-compose.yml "$@"
+fi
+exec docker compose --env-file /dev/null -f deploy/docker-compose.yml "$@"

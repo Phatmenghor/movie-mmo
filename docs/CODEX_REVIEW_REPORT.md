@@ -21,9 +21,9 @@ Backend permissions control administrative routes, and the sidebar and actions r
 
 ### English and Khmer
 
-English and Khmer use the reference locale provider and switcher with a ShadowMovies cookie, server-side detection, and English fallback. The locale persists through navigation and authentication. The stable public routes support alternate language query links and localized metadata. Bilingual forms store nullable Khmer movie titles, descriptions and summaries, genre names, and advertisement titles. Existing text supplies English fallback.
+The public site uses the reference English/Khmer provider and switcher with a ShadowMovies cookie, server-side detection, and English fallback. Staff sign-in, admin navigation, and staff API messages use English. The public preference persists through staff navigation and authentication. The stable public routes support alternate language query links and localized metadata. Bilingual forms store nullable Khmer movie titles, descriptions and summaries, genre names, and advertisement titles. Existing text supplies English fallback.
 
-The dictionary check passed for **593 equivalent keys**, including UTF-8 decoding, syntax, duplicate keys, placeholder parity and static translation references. Chromium verified Khmer rendering, the loaded local font, search by Khmer title, localized metadata, mobile navigation, validation and token recovery. Full translation coverage of all possible backend messages and shared-component edge states was not independently verified.
+The dictionary check passed for **603 equivalent keys**, including UTF-8 decoding, syntax, duplicate keys, placeholder parity and static translation references. Chromium verified Khmer rendering, the loaded local font, search by Khmer title, localized metadata, mobile navigation, validation and token recovery. Full translation coverage of all possible backend messages and shared-component edge states was not independently verified.
 
 ## Browser comparison
 
@@ -40,9 +40,9 @@ Chromium captured 24 screenshots per app across light and dark themes. Desktop c
 | Mobile filters | [Reference](evidence/reference/dark-mobile-filters.png) | [Target](evidence/target/dark-mobile-filters.png) |
 | Pagination | [Reference](evidence/reference/light-pagination.png) | [Target](evidence/target/light-pagination.png) |
 | Confirmation | [Reference](evidence/reference/light-confirmation.png) | [Target](evidence/target/light-confirmation.png) |
-| Khmer mobile and playback | — | [Sidebar](evidence/khmer-mobile-sidebar.png), [Users](evidence/khmer-users.png), [Watch](evidence/khmer-watch.png) |
+| Public Khmer playback and English admin | — | [Watch](evidence/khmer-watch.png), [Users](evidence/english-admin-users.png), [Mobile sidebar](evidence/english-admin-mobile-sidebar.png) |
 
-Intentional differences include the logo, localized language switcher, movie navigation, dashboard data, available roles and account providers. The reference Google/registration/account-recovery flows were outside the existing ShadowMovies staff-account model. The comparison found unnamed icon-only controls, now labeled while retaining their reference styling.
+Intentional differences include the logo, public-only language switcher, movie navigation, dashboard data, available roles and account providers. The reference Google/registration/account-recovery flows were outside the existing ShadowMovies staff-account model. The comparison found unnamed icon-only controls, now labeled while retaining their reference styling.
 
 ## Verification
 
@@ -90,4 +90,50 @@ Flyway V10 extends the media index with project, filename, category, dimensions 
 
 Administrators create projects and rotate or revoke their keys through Swagger. A project key is scoped to its own namespace, and only its digest is persisted. Listing images uses the shared pagination contract and a database specification. Single and bulk deletion queue background cleanup. Catalog and profile mutations enqueue cleanup in the same transaction as the changed reference. The worker checks for remaining references and removes indexed records, database payloads and file variants as applicable. Audit events include the project code without the key or uploaded content.
 
-The file-mode integration suite passed 8 stages, including JPEG delivery, batch upload, key isolation and rotation, bulk cleanup, shared image references, restart persistence and Chromium workflows. The independent development-profile test passed PostgreSQL writes, legacy URL delivery, Swagger coverage and profile cleanup. Authentication and Redis suites passed. The main deployment now runs four healthy services with media in Spring Boot.
+The file-mode integration suite passed 8 stages, including JPEG delivery, batch upload, key isolation and rotation, bulk cleanup, shared image references, restart persistence and Chromium workflows. The independent development-profile test passed PostgreSQL writes, legacy URL delivery, Swagger coverage and profile cleanup. Authentication and Redis suites passed. The deployment runs five services, including the standalone Spring Boot Resource Storage service.
+
+## Shared backend structure
+
+Movie and Resource Storage are separate Spring Boot applications. Each keeps global HTTP error handling in `shared/error` and request security in `shared/security`. Feature packages own controllers, DTOs, repositories, specifications and service interfaces, with concrete services under `service/impl`. The Movie media gateway validates typed requests and delegates image persistence and asset specifications to Resource Storage. Resource Storage logs controller outcomes and service duration through AOP without logging request content or keys.
+
+## Lombok DTOs and MapStruct
+
+Movie and Resource Storage now use ordinary Lombok classes for HTTP and internal value objects. Immutable DTOs retain constructor binding, field validation and the existing JSON names. Both Maven and Docker builds load the constructor metadata configuration. Passwords and tokens are excluded from generated string output. Multipart uploads, query filters and configuration properties still bind through Spring.
+
+MapStruct now handles account and native video projections, catalog writes, role writes and audit event mapping. Existing catalog, role, audit, project and media response mappers remain in use. Validation, publication rules, permission assignments and image cleanup decisions stay in feature services. Native queries still return maps at the repository boundary, where existing PostgreSQL scalar types are converted explicitly.
+
+
+Both Maven builds and both backend Docker images built successfully. The Movie Maven suite passed 8 tests. Resource Storage has no separate Maven test cases, and its contracts were exercised by the live-stack suite. The full Docker run passed 8 integration stages and 5 authentication groups, including Chromium refresh after four simultaneous expired requests, Redis restart and recovery, and PostgreSQL-backed media uploads. The five services started successfully in the main deployment.
+
+Before the public-only locale change, the shared table gained translated record counts and scroll control labels. Chromium captured the former [Khmer admin users table](evidence/khmer-users.png). The current frontend build, TypeScript check, 1 Vitest test and 603-key dictionary check passed. ESLint reported 0 errors and 41 warnings.
+
+
+## Environment profiles and public-only localization
+
+Both Spring services keep common settings in `application.yml` and have separate `application-local.yml`, `application-dev.yml`, and `application-prod.yml`. Local and dev enable Swagger by default. Resource Storage uses PostgreSQL bytes in dev and file storage in local and prod. Bundled Compose defaults both services to local. Production gets explicit host settings from the deployment environment, and Swagger defaults to off.
+
+The server and client enforce English on staff routes. The stored public choice remains available to catalog, search, metadata, and playback. Admin can still edit Khmer movie and genre content for customers.
+
+Java was formatted with google-java-format in AOSP mode, web source and YAML with Prettier, Maven XML with xmllint, and shell scripts with shfmt. The reference global stylesheet, Tailwind configuration, dependency lockfiles, and applied Flyway migrations were preserved.
+
+The local Docker profile passed all eight integration stages and all five authentication groups. The dev profile passed PostgreSQL-backed image writes, variant delivery, legacy image URLs, and cleanup. Separate production and default profile checks started both Spring services and confirmed that OpenAPI returned HTTP 404. The deployed local profile returned HTTP 200 for OpenAPI on both services.
+
+Chromium verified the English staff login and admin pages while the browser retained a Khmer public preference. The public catalog returned to Khmer after logout. The test covered desktop and mobile admin navigation, CRUD and token refresh. Four simultaneous expired API responses shared one refresh. The final production build, Maven tests, TypeScript check, 603-key dictionary validation and the frontend unit test passed. ESLint reported 41 existing warnings and zero errors. All five ShadowMovies services remain healthy, and the verification containers were stopped.
+
+
+### Earlier profile imports
+
+An earlier layout loaded connection and deployment settings through profile imports. The direct profile fields below replace those imports. Compose still passes optional environment overrides through to Spring.
+
+Docker smoke tests verified both applications with the default and production profiles and confirmed that Swagger is disabled in both. Setting `SWAGGER_ENABLED=true` enabled OpenAPI and Swagger UI in the isolated production stack. The rebuilt local deployment served both OpenAPI documents and the staff login page.
+
+The deployment-settings refactor passed 8 Maven tests, all 8 live-stack stages, and all 5 authentication groups. The live-stack run also verified Redis recovery, Chromium's shared refresh request, and PostgreSQL image storage under the dev profile. All five services in the main ShadowMovies deployment are healthy. Temporary verification containers were removed.
+
+
+### Visible connections and upload defaults
+
+Each Spring profile file declares its PostgreSQL connection and upload limits directly. Movie profiles also list their Redis connections. The main YAML selects `local` unless the environment selects another profile and contains shared settings. Both services default to 10 MB per file and 82 MB per multipart request. Application-level provider uploads use the configured servlet limit by default, and image storage uses the same per-image default as its multipart parser.
+
+The live stack accepted a 10 MB upload through the Movie gateway and a two-image batch totaling 12 MB. A file one byte over 10 MB returned HTTP 413 from both services in local, production, and default profile checks. All eight browser and live-stack stages and eight Maven tests passed. The five main services are healthy.
+
+The follow-up run passed all five authentication groups, Redis restart recovery, and dev-profile PostgreSQL image storage. Both temporary verification stacks were stopped.
