@@ -1,5 +1,7 @@
 > Historical architecture before the migration. See [the current review](docs/CODEX_REVIEW_REPORT.md).
 
+This is a historical deployment report. The current stack uses [Spring Boot media middleware](deploy/README.md).
+
 # ShadowMovies: Architecture and Service Report
 
 Movie catalog and streaming site with an admin panel, ad placements, and a standalone disk-backed media service.

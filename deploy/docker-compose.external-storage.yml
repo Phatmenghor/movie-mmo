@@ -1,0 +1,9 @@
+services:
+  media-storage:
+    profiles: [bundled-storage]
+  backend:
+    environment:
+      MEDIA_MIDDLEWARE_URL: ${MEDIA_MIDDLEWARE_URL:?set MEDIA_MIDDLEWARE_URL}
+  frontend:
+    environment:
+      MEDIA_MIDDLEWARE_URL: ${MEDIA_MIDDLEWARE_URL:?set MEDIA_MIDDLEWARE_URL}

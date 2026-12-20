@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server';
+import type { ApiFailure } from './api-contract';
 
 const requestHeaders = ['authorization', 'content-type', 'range', 'if-none-match', 'origin', 'x-requested-with', 'accept-language'];
 const responseHeaders = ['content-type', 'content-length', 'content-range', 'accept-ranges', 'cache-control', 'etag', 'content-disposition', 'content-security-policy', 'cross-origin-resource-policy'];
@@ -30,6 +31,12 @@ export async function proxy(request: NextRequest, target: string): Promise<Respo
     if (auth) for (const cookie of upstream.headers.getSetCookie()) returned.append('set-cookie', cookie);
     return new Response(upstream.body, { status: upstream.status, headers: returned });
   } catch {
-    return Response.json({ message: 'Service unavailable' }, { status: 503 });
+    const error: ApiFailure = {
+      success: false,
+      message: 'Service unavailable',
+      data: { errorCode: 'SERVICE_UNAVAILABLE' },
+      timestamp: new Date().toISOString(),
+    };
+    return Response.json(error, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

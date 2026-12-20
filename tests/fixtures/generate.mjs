@@ -1,8 +1,7 @@
 // Deterministic, original test images (no third-party artwork). Run: node tests/fixtures/generate.mjs
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-const sharp = createRequire(new URL('../../media-storage/package.json', import.meta.url))('sharp');
+import sharp from 'sharp';
 
 const out = fileURLToPath(new URL('./images/', import.meta.url));
 await mkdir(out, { recursive: true });

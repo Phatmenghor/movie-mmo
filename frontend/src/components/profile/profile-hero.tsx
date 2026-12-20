@@ -5,12 +5,13 @@
 import { AppInput } from "@/components/custom/app-input";
 import { AppButton } from "@/components/custom/app-button";
 import { useOptionalI18n } from "@/context/i18n-provider";
-import { useRef } from "react";
-import { Camera, Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Camera, Loader2, Trash2 } from "lucide-react";
 import { AppImage } from "@/components/custom/app-image";
 import { AppProgress } from "@/components/custom/app-progress";
 import { ProfileAvatar } from "@/components/profile/profile-parts";
-import { useProfileImages } from "@/components/profile/use-profile-images";
+import { DeleteConfirmationModal } from "@/components/shared/modal/delete-confirmation-modal";
+import { useProfileImages, type ProfileImageKind } from "@/components/profile/use-profile-images";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,8 @@ function coverFallback(seed: string) {
 export function ProfileHero({ rounded = "bottom", className }: { rounded?: "bottom" | "all"; className?: string }) {
   const { t } = useOptionalI18n();
   const { currentUser } = useAuthState();
-  const { busy, progress, change } = useProfileImages();
+  const { busy, progress, change, remove } = useProfileImages();
+  const [removing, setRemoving] = useState<ProfileImageKind>();
   const coverInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   if (!currentUser) return null;
@@ -34,6 +36,10 @@ export function ProfileHero({ rounded = "bottom", className }: { rounded?: "bott
 
   return (
     <div className={className}>
+      {removing && <DeleteConfirmationModal isOpen onClose={() => setRemoving(undefined)}
+        title={t(removing === "avatarUrl" ? "profile.removePhoto" : "profile.removeCover")}
+        description={t("dialogs.deleteRecord")} isSubmitting={busy === removing}
+        onDelete={async () => { await remove(removing); setRemoving(undefined); }} />}
       {/* cover photo */}
       <div
         className={cn("relative h-40 w-full overflow-hidden bg-muted sm:h-72", rounded === "all" ? "rounded-3xl" : "sm:rounded-b-3xl")}
@@ -58,6 +64,9 @@ export function ProfileHero({ rounded = "bottom", className }: { rounded?: "bott
             {busy === "coverUrl" ? `${progress}%` : currentUser.coverUrl ? t("profile.editCover") : t("profile.addCover")}
           </span>
         </AppButton>
+        {currentUser.coverUrl && <AppButton type="button" size="icon" variant="outline"
+          aria-label={t("profile.removeCover")} onClick={() => setRemoving("coverUrl")} disabled={Boolean(busy)}
+          className="absolute bottom-3 left-3 z-10 bg-background"><Trash2 aria-hidden="true" /></AppButton>}
         <AppInput ref={coverInput} type="file" accept="image/*" hidden onChange={(e) => { change("coverUrl", e.target.files?.[0]); e.target.value = ""; }} />
       </div>
 
@@ -74,6 +83,9 @@ export function ProfileHero({ rounded = "bottom", className }: { rounded?: "bott
           >
             {busy === "avatarUrl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
           </AppButton>
+          {currentUser.avatarUrl && <AppButton type="button" size="icon" variant="outline"
+            aria-label={t("profile.removePhoto")} onClick={() => setRemoving("avatarUrl")} disabled={Boolean(busy)}
+            className="absolute bottom-1 left-1 rounded-full bg-background"><Trash2 aria-hidden="true" /></AppButton>}
           <AppInput ref={avatarInput} type="file" accept="image/*" hidden onChange={(e) => { change("avatarUrl", e.target.files?.[0]); e.target.value = ""; }} />
         </div>
         <div className="min-w-0 pb-2">

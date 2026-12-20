@@ -1,5 +1,6 @@
 package com.movie.security;
 
+import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.dao.DataAccessException;
@@ -9,6 +10,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class LoginLimiter {
     private static final int LIMIT = 20;
     private static final DefaultRedisScript<Long> COUNT = new DefaultRedisScript<>("""
@@ -18,8 +20,6 @@ public class LoginLimiter {
             """, Long.class);
     private final StringRedisTemplate redis;
     private final ConcurrentHashMap<String, Integer> attempts = new ConcurrentHashMap<>();
-
-    public LoginLimiter(StringRedisTemplate redis) { this.redis = redis; }
 
     public boolean allowed(String address) {
         int local = attempts.merge(address, 1, Integer::sum);

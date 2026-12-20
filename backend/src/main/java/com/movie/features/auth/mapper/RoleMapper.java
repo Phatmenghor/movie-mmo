@@ -1,21 +1,21 @@
 package com.movie.features.auth.mapper;
 
-import com.movie.features.auth.dto.RoleDtos.RoleResponse;
+import com.movie.features.auth.dto.response.RoleResponse;
 import com.movie.features.auth.models.Role;
-import com.movie.features.auth.repository.AccountRepository;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import org.springframework.stereotype.Component;
+import java.util.List;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.ReportingPolicy;
 
-@Component
-public class RoleMapper {
-    private final AccountRepository accounts;
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+public interface RoleMapper {
+    @Mapping(target = "permissions", source = "permissions")
+    RoleResponse toResponse(Role role, List<String> permissions);
 
-    public RoleMapper(AccountRepository accounts) { this.accounts = accounts; }
-
-    public RoleResponse toResponse(Role role) {
-        return new RoleResponse(role.getId(), role.getCode(), role.getName(), role.getDescription(),
-                role.getUserCount(), accounts.permissions(role.getCode()), role.getCreatedAt().toInstant(ZoneOffset.UTC),
-                role.getUpdatedAt() == null ? null : role.getUpdatedAt().toInstant(ZoneOffset.UTC),
-                role.getCreatedBy(), role.getUpdatedBy());
+    default Instant toInstant(LocalDateTime time) {
+        return time == null ? null : time.toInstant(ZoneOffset.UTC);
     }
 }

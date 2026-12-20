@@ -2,8 +2,8 @@ package com.movie.features.video.service.impl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.features.video.dto.VideoDtos.UploadedVideo;
-import com.movie.features.video.dto.VideoDtos.UploadRequest;
+import com.movie.features.video.dto.response.UploadedVideo;
+import com.movie.features.video.dto.request.UploadRequest;
 import com.movie.features.video.repository.VideoRepository;
 import com.movie.features.video.service.ProviderUploadService;
 import java.io.IOException;
@@ -30,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+
 public class ProviderUploadServiceImpl implements ProviderUploadService {
     private final VideoRepository repository;
     private final ObjectMapper json;

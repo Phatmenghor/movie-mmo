@@ -6,7 +6,7 @@ import { useState } from "react";
 import { showToast } from "@/components/shared/common/show-toast";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { updateProfileService } from "@/redux/features/auth/store/thunks/auth-thunks";
-import { upload } from "@/components/catalog-admin/client";
+import { upload } from "@/lib/media-client";
 
 export type ProfileImageKind = "avatarUrl" | "coverUrl";
 
@@ -21,7 +21,7 @@ export function useProfileImages() {
     setBusy(kind);
     setProgress(1);
     try {
-      const url = await upload(file, "general", (pct) => setProgress(Math.min(95, pct)));
+      const url = await upload(file, "general", (pct) => setProgress(Math.min(95, pct)), kind === "avatarUrl" ? "SMALL" : "BOTH");
       await dispatch(updateProfileService({ [kind]: url })).unwrap();
       setProgress(100);
       showToast.success(t(kind === "avatarUrl" ? "profile.photoUpdated" : "profile.coverUpdated"));
@@ -33,5 +33,17 @@ export function useProfileImages() {
     }
   };
 
-  return { busy, progress, change };
+  const remove = async (kind: ProfileImageKind) => {
+    setBusy(kind);
+    try {
+      await dispatch(updateProfileService({ [kind]: "" })).unwrap();
+      showToast.success(t("notifications.deleted"));
+    } catch (error) {
+      showToast.error(error instanceof Error ? error.message : t("errors.requestFailed"));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return { busy, progress, change, remove };
 }

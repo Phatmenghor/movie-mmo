@@ -1,7 +1,10 @@
 package com.movie.features.auth.controller;
 
-import com.movie.Security;
-import com.movie.features.auth.dto.RoleDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.config.Security;
+import com.movie.features.auth.dto.request.RoleFilterRequest;
+import com.movie.features.auth.dto.response.RoleResponse;
+import com.movie.features.auth.dto.request.RoleRequest;
 import com.movie.features.auth.service.AdministrationService;
 import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
@@ -15,12 +18,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1/admin/roles")
 @PreAuthorize("hasAuthority('ROLE_MANAGE')")
+@RequiredArgsConstructor
 public class AdminRoleController {
     private final AdministrationService service;
-
-    public AdminRoleController(AdministrationService service) { this.service = service; }
 
     @GetMapping
     public ApiResponse<List<RoleResponse>> list() { return ApiResponse.success("Roles retrieved successfully", service.roles()); }

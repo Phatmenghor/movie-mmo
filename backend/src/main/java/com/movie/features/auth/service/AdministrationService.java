@@ -1,8 +1,16 @@
 package com.movie.features.auth.service;
 
-import com.movie.Security;
-import com.movie.features.auth.dto.UserDtos.*;
-import com.movie.features.auth.dto.RoleDtos.*;
+import com.movie.config.Security;
+import com.movie.features.auth.dto.request.UserFilterRequest;
+import com.movie.features.auth.dto.request.UserCreate;
+import com.movie.features.auth.dto.request.UserUpdate;
+import com.movie.features.auth.dto.request.ProfileUpdate;
+import com.movie.features.auth.dto.request.PasswordChange;
+import com.movie.features.auth.dto.response.PasswordResetResponse;
+import com.movie.features.auth.dto.response.UserResponse;
+import com.movie.features.auth.dto.request.RoleFilterRequest;
+import com.movie.features.auth.dto.response.RoleResponse;
+import com.movie.features.auth.dto.request.RoleRequest;
 import com.movie.shared.dto.PaginationResponse;
 import java.util.List;
 import java.util.UUID;

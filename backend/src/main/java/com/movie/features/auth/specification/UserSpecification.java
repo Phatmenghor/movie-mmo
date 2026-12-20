@@ -1,6 +1,6 @@
 package com.movie.features.auth.specification;
 
-import com.movie.features.auth.dto.UserDtos.UserFilterRequest;
+import com.movie.features.auth.dto.request.UserFilterRequest;
 import com.movie.features.auth.models.User;
 import com.movie.shared.specification.BaseSpecification;
 import org.springframework.data.jpa.domain.Specification;

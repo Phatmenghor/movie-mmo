@@ -1,47 +1,53 @@
 package com.movie.features.catalog.service.impl;
 
-import com.movie.features.catalog.dto.CatalogDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.features.catalog.dto.request.Genre;
+import com.movie.features.catalog.dto.request.Movie;
+import com.movie.features.catalog.dto.request.Ad;
+import com.movie.features.catalog.dto.request.AdsSettingsRequest;
+import com.movie.features.catalog.dto.response.AdsSettingsResponse;
+import com.movie.features.catalog.dto.request.CatalogFilter;
+import com.movie.features.catalog.dto.request.MovieFilter;
+import com.movie.features.catalog.dto.request.AdFilter;
+import com.movie.features.catalog.dto.response.MovieResponse;
+import com.movie.features.catalog.dto.response.GenreResponse;
+import com.movie.features.catalog.dto.response.AdResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.features.catalog.repository.CatalogRepository;
 import com.movie.features.catalog.mapper.CatalogMapper;
 import com.movie.shared.dto.PaginationResponse;
 import com.movie.shared.mapper.PaginationMapper;
-import com.movie.features.media.service.MediaService;
+import com.movie.features.media.service.MediaReferences;
 import java.math.BigDecimal;
 import java.net.URI;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.movie.features.catalog.repository.MovieRepository;
+import com.movie.features.catalog.repository.GenreRepository;
+import com.movie.features.catalog.repository.AdRepository;
+import com.movie.features.catalog.repository.CatalogSettingRepository;
+import com.movie.features.video.repository.VideoRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @org.springframework.stereotype.Service
+@RequiredArgsConstructor
 public class CatalogServiceImpl implements CatalogService {
-    private final JdbcTemplate db;
-    private final MediaService media;
+    private final MovieRepository movies;
+    private final GenreRepository genres;
+    private final AdRepository ads;
+    private final CatalogSettingRepository settings;
+    private final VideoRepository videos;
+    private final MediaReferences media;
     private final CatalogRepository repository;
     private final CatalogMapper mapper;
     private final PaginationMapper pagination;
 
-    public CatalogServiceImpl(JdbcTemplate db, MediaService media, CatalogRepository repository, CatalogMapper mapper, PaginationMapper pagination) {
-        this.db = db;
-        this.media = media;
-        this.repository = repository;
-        this.mapper = mapper;
-        this.pagination = pagination;
-    }
-
     @Override
     public void event(long id, String event) {
-        String counter = event.equals("click") ? "clicks" : "impressions";
-        changed(db.update("UPDATE ads SET " + counter + "=" + counter + """
-                +1 WHERE id=? AND enabled
-                AND EXISTS (SELECT 1 FROM settings WHERE key='ads.enabled' AND value='true')
-                """, id));
+        changed(event.equals("click") ? ads.countClick(id) : ads.countImpression(id));
     }
 
     @Override
@@ -52,56 +58,57 @@ public class CatalogServiceImpl implements CatalogService {
     @Transactional
     @Override
     public MovieResponse createMovie(Movie movie) {
-        var created = saveMovie(null, movie);
-        return repository.adminMovie(((Number) created.get("id")).longValue());
+        return mapper.movie(saveMovie(null, movie));
     }
 
     @Transactional
     @Override
     public MovieResponse updateMovie(long id, Movie movie) {
-        saveMovie(id, movie);
-        return repository.adminMovie(id);
+        return mapper.movie(saveMovie(id, movie));
     }
 
-    private Map<String, Object> saveMovie(Long id, Movie movie) {
+    private com.movie.features.catalog.models.Movie saveMovie(Long id, Movie request) {
         media.lock();
-        var old = id == null ? Map.<String,Object>of() : one("SELECT * FROM movies WHERE id=?", id);
-        String poster = media.asset(movie.poster(), "posters");
-        String backdrop = media.asset(movie.backdrop(), "banners");
-        String thumbnail = media.asset(movie.thumbnail(), "thumbnails");
-        if (movie.release_year() == null || movie.release_year() < 1888 || movie.release_year() > 2200
-                || movie.rating() == null || movie.rating().compareTo(BigDecimal.ZERO) < 0
-                || movie.rating().compareTo(BigDecimal.TEN) > 0) throw bad("Check release year and rating");
-        if (movie.published() && !Boolean.TRUE.equals(old.get("published")) && id != null && db.queryForObject(
-                "SELECT count(*) FROM movie_video_sources WHERE movie_id=? AND enabled", Long.class, id) == 0) {
+        var record = id == null ? new com.movie.features.catalog.models.Movie() : movies.findById(id).orElseThrow(CatalogServiceImpl::missing);
+        String poster = media.asset(request.poster(), "posters");
+        String backdrop = media.asset(request.backdrop(), "banners");
+        String thumbnail = media.asset(request.thumbnail(), "thumbnails");
+        if (request.release_year() == null || request.release_year() < 1888 || request.release_year() > 2200
+                || request.rating() == null || request.rating().compareTo(BigDecimal.ZERO) < 0
+                || request.rating().compareTo(BigDecimal.TEN) > 0) throw bad("Check release year and rating");
+        if (request.published() && id == null) throw bad("Save the movie as a draft, add a video source, then publish it");
+        if (request.published() && !record.isPublished() && !videos.hasEnabledSources(id))
             throw bad("Add at least one video source before publishing");
-        }
-        var values = new Object[]{required(movie.title(), 200), required(movie.synopsis(), 12000), movie.release_year(),
-                movie.rating(), movie.genre_id(), movie.featured(), movie.trending(), movie.published(),
-                poster, backdrop, thumbnail, translated(movie.title_km(), 200, old.get("title_km")), translated(movie.synopsis_km(), 12000, old.get("synopsis_km")),
-                translated(movie.summary_en(), 1000, old.get("summary_en")), translated(movie.summary_km(), 1000, old.get("summary_km"))};
-        if (id == null) {
-            if (movie.published()) throw bad("Save the movie as a draft, add a video source, then publish it");
-            return db.queryForMap("""
-                    INSERT INTO movies(title,synopsis,release_year,rating,genre_id,featured,trending,published,
-                    poster,backdrop,thumbnail,title_km,synopsis_km,summary_en,summary_km) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING *
-                    """, values);
-        }
-        var args = Arrays.copyOf(values, values.length + 1);
-        args[values.length] = id;
-        var saved = db.queryForMap("""
-                UPDATE movies SET (title,synopsis,release_year,rating,genre_id,featured,trending,published,
-                poster,backdrop,thumbnail,title_km,synopsis_km,summary_en,summary_km)=(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?), updated_at=now() WHERE id=? RETURNING *
-                """, args);
-        media.queueReplaced(old, saved, "poster", "backdrop", "thumbnail");
-        return saved;
+        media.queuePath(record.getPoster(), poster);
+        media.queuePath(record.getBackdrop(), backdrop);
+        media.queuePath(record.getThumbnail(), thumbnail);
+        record.setTitle(required(request.title(), 200));
+        record.setSynopsis(required(request.synopsis(), 12000));
+        record.setReleaseYear(request.release_year());
+        record.setRating(request.rating());
+        record.setGenre(request.genre_id() == null ? null : genres.getReferenceById(request.genre_id()));
+        record.setFeatured(request.featured());
+        record.setTrending(request.trending());
+        record.setPublished(request.published());
+        record.setPoster(poster);
+        record.setBackdrop(backdrop);
+        record.setThumbnail(thumbnail);
+        record.setTitleKm(translated(request.title_km(), 200, record.getTitleKm()));
+        record.setSynopsisKm(translated(request.synopsis_km(), 12000, record.getSynopsisKm()));
+        record.setSummaryEn(translated(request.summary_en(), 1000, record.getSummaryEn()));
+        record.setSummaryKm(translated(request.summary_km(), 1000, record.getSummaryKm()));
+        return movies.saveAndFlush(record);
     }
 
     @Transactional
     @Override
     public void deleteMovie(long id) {
         media.lock();
-        media.queueReplaced(one("DELETE FROM movies WHERE id=? RETURNING *", id), Map.of(), "poster", "backdrop", "thumbnail");
+        var movie = movies.findById(id).orElseThrow(CatalogServiceImpl::missing);
+        media.queuePath(movie.getPoster(), null);
+        media.queuePath(movie.getBackdrop(), null);
+        media.queuePath(movie.getThumbnail(), null);
+        movies.delete(movie);
     }
 
     @Override
@@ -121,29 +128,34 @@ public class CatalogServiceImpl implements CatalogService {
     @Override
     public GenreResponse createGenre(Genre genre) {
         media.lock();
-        return mapper.genre(db.queryForMap("INSERT INTO genres(name,name_km,image) VALUES (?,?,?) RETURNING *",
-                required(genre.name(), 80), translated(genre.name_km(), 80), media.asset(genre.image(), "genres")));
+        return saveGenre(new com.movie.features.catalog.models.Genre(), genre);
     }
 
     @Transactional
     @Override
     public GenreResponse updateGenre(long id, Genre genre) {
         media.lock();
-        var old = one("SELECT * FROM genres WHERE id=?", id);
-        var saved = one("""
-                UPDATE genres SET name=?,name_km=CASE WHEN ? THEN name_km ELSE ? END,
-                image=CASE WHEN ? THEN image ELSE ? END,updated_at=now() WHERE id=? RETURNING *
-                """, required(genre.name(), 80), genre.name_km() == null, translated(genre.name_km(), 80),
-                genre.image() == null, media.asset(genre.image(), "genres"), id);
-        media.queueReplaced(old, saved, "image");
-        return mapper.genre(saved);
+        return saveGenre(genres.findById(id).orElseThrow(CatalogServiceImpl::missing), genre);
+    }
+
+    private GenreResponse saveGenre(com.movie.features.catalog.models.Genre record, Genre request) {
+        if (request.image() != null) {
+            String image = media.asset(request.image(), "genres");
+            media.queuePath(record.getImage(), image);
+            record.setImage(image);
+        }
+        record.setName(required(request.name(), 80));
+        record.setNameKm(translated(request.name_km(), 80, record.getNameKm()));
+        return mapper.genre(genres.saveAndFlush(record));
     }
 
     @Transactional
     @Override
     public void deleteGenre(long id) {
         media.lock();
-        media.queueReplaced(one("DELETE FROM genres WHERE id=? RETURNING *", id), Map.of(), "image");
+        var genre = genres.findById(id).orElseThrow(CatalogServiceImpl::missing);
+        media.queuePath(genre.getImage(), null);
+        genres.delete(genre);
     }
 
     @Override
@@ -153,13 +165,14 @@ public class CatalogServiceImpl implements CatalogService {
 
     @Override
     public AdsSettingsResponse settings() {
-        return new AdsSettingsResponse(Boolean.parseBoolean(db.queryForObject("SELECT value FROM settings WHERE key='ads.enabled'", String.class)));
+        return new AdsSettingsResponse(settings.findById("ads.enabled").map(value -> Boolean.parseBoolean(value.getValue())).orElse(false));
     }
 
     @Override
-    public AdsSettingsResponse updateSettings(AdsSettingsRequest settings) {
-        boolean enabled = Boolean.TRUE.equals(settings.enabled());
-        db.update("UPDATE settings SET value=? WHERE key='ads.enabled'", Boolean.toString(enabled));
+    @Transactional
+    public AdsSettingsResponse updateSettings(AdsSettingsRequest request) {
+        boolean enabled = Boolean.TRUE.equals(request.enabled());
+        settings.findById("ads.enabled").orElseThrow(CatalogServiceImpl::missing).setValue(Boolean.toString(enabled));
         return new AdsSettingsResponse(enabled);
     }
 
@@ -175,31 +188,31 @@ public class CatalogServiceImpl implements CatalogService {
         return mapper.ad(saveAd(id, ad));
     }
 
-    private Map<String, Object> saveAd(Long id, Ad ad) {
+    private com.movie.features.catalog.models.Ad saveAd(Long id, Ad request) {
         media.lock();
-        String placement = required(ad.placement(), 10);
+        String placement = required(request.placement(), 10);
         if (!List.of("header", "sidebar", "inline").contains(placement)) throw bad("Invalid placement");
-        String banner = media.asset(ad.banner(), "advertisements");
-        String script = https(ad.script_url());
-        String target = https(ad.target_url());
-        String title = required(ad.title(), 150);
-        String slot = required(ad.slot_id(), 100);
-        if (id == null) return db.queryForMap("""
-                INSERT INTO ads(title,slot_id,placement,banner,script_url,target_url,enabled,title_km)
-                VALUES (?,?,?,?,?,?,?,?) RETURNING *
-                """, title, slot, placement, banner, script, target, ad.enabled(), translated(ad.title_km(), 150));
-        var old = one("SELECT * FROM ads WHERE id=?", id);
-        var saved = one("UPDATE ads SET (title,slot_id,placement,banner,script_url,target_url,enabled,title_km)=(?,?,?,?,?,?,?,?), updated_at=now() WHERE id=? RETURNING *",
-                title, slot, placement, banner, script, target, ad.enabled(), translated(ad.title_km(), 150, old.get("title_km")), id);
-        media.queueReplaced(old, saved, "banner");
-        return saved;
+        var record = id == null ? new com.movie.features.catalog.models.Ad() : ads.findById(id).orElseThrow(CatalogServiceImpl::missing);
+        String banner = media.asset(request.banner(), "advertisements");
+        media.queuePath(record.getBanner(), banner);
+        record.setTitle(required(request.title(), 150));
+        record.setTitleKm(translated(request.title_km(), 150, record.getTitleKm()));
+        record.setSlotId(required(request.slot_id(), 100));
+        record.setPlacement(placement);
+        record.setBanner(banner);
+        record.setScriptUrl(https(request.script_url()));
+        record.setTargetUrl(https(request.target_url()));
+        record.setEnabled(request.enabled());
+        return ads.saveAndFlush(record);
     }
 
     @Transactional
     @Override
     public void deleteAd(long id) {
         media.lock();
-        media.queueReplaced(one("DELETE FROM ads WHERE id=? RETURNING *", id), Map.of(), "banner");
+        var ad = ads.findById(id).orElseThrow(CatalogServiceImpl::missing);
+        media.queuePath(ad.getBanner(), null);
+        ads.delete(ad);
     }
 
     private static String https(String value) {
@@ -228,10 +241,8 @@ public class CatalogServiceImpl implements CatalogService {
         return value;
     }
 
-    private Map<String, Object> one(String sql, Object... args) {
-        var rows = db.queryForList(sql, args);
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
-        return rows.getFirst();
+    private static ResponseStatusException missing() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
     }
 
     private static void changed(int count) {

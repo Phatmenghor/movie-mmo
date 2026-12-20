@@ -1,6 +1,11 @@
 package com.movie.features.catalog.controller;
 
-import com.movie.features.catalog.dto.CatalogDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.features.catalog.dto.request.Ad;
+import com.movie.features.catalog.dto.request.AdsSettingsRequest;
+import com.movie.features.catalog.dto.response.AdsSettingsResponse;
+import com.movie.features.catalog.dto.request.AdFilter;
+import com.movie.features.catalog.dto.response.AdResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
@@ -11,11 +16,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1/admin/ads")
+@RequiredArgsConstructor
 public class AdminAdController {
     private final CatalogService service;
-
-    public AdminAdController(CatalogService service) { this.service = service; }
 
     @PostMapping("/all")
     @PreAuthorize("hasAuthority('ADVERTISEMENT_VIEW')")

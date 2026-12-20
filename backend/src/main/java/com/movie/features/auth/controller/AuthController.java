@@ -1,8 +1,8 @@
 package com.movie.features.auth.controller;
-import com.movie.Security;
-import com.movie.Errors;
+import com.movie.config.Security;
+import com.movie.shared.error.Errors;
 import com.movie.features.auth.service.AuthService;
-import com.movie.features.auth.dto.AuthDtos.Credentials;
+import com.movie.features.auth.dto.request.Credentials;
 
 import com.movie.security.LoginLimiter;
 import com.movie.shared.dto.ApiResponse;
@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private static final String COOKIE = "sm-refresh";

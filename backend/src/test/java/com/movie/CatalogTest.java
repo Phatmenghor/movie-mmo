@@ -1,5 +1,7 @@
 package com.movie;
 
+import com.movie.config.Security;
+
 import static org.junit.jupiter.api.Assertions.*;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

@@ -1,0 +1,5 @@
+target/*
+!target/resource-storage.jar
+storage/
+
+storage

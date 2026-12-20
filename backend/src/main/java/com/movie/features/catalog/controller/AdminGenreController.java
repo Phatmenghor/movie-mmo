@@ -1,6 +1,9 @@
 package com.movie.features.catalog.controller;
 
-import com.movie.features.catalog.dto.CatalogDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.features.catalog.dto.request.Genre;
+import com.movie.features.catalog.dto.request.CatalogFilter;
+import com.movie.features.catalog.dto.response.GenreResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
@@ -11,11 +14,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1/admin/genres")
+@RequiredArgsConstructor
 public class AdminGenreController {
     private final CatalogService service;
-
-    public AdminGenreController(CatalogService service) { this.service = service; }
 
     @PostMapping("/all")
     @PreAuthorize("hasAuthority('GENRE_VIEW')")

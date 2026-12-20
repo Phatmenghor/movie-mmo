@@ -1,7 +1,7 @@
 package com.movie.features.admin.service.impl;
 
-import com.movie.features.admin.dto.AuditDtos.AuditFilterRequest;
-import com.movie.features.admin.dto.AuditDtos.AuditLogResponse;
+import com.movie.features.admin.dto.request.AuditFilterRequest;
+import com.movie.features.admin.dto.response.AuditLogResponse;
 import com.movie.features.admin.mapper.AuditLogMapper;
 import com.movie.features.admin.repository.AuditLogRepository;
 import com.movie.features.admin.service.AuditLogService;
@@ -12,7 +12,11 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import com.movie.shared.pagination.PaginationUtils;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.movie.features.auth.repository.AuthSessionRepository;
+import com.movie.features.admin.models.AuditLog;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -20,15 +24,15 @@ import org.springframework.stereotype.Service;
 public class AuditLogServiceImpl implements AuditLogService {
     private static final Map<String, String> SORT_FIELDS = Map.of(
             "createdAt", "createdAt", "actorEmail", "actorId", "action", "action", "entityType", "entityType");
-    private final JdbcTemplate db;
+    private final AuthSessionRepository sessions;
     private final AuditLogRepository repository;
     private final AuditLogMapper mapper;
     private final PaginationMapper pagination;
     private final int retentionDays;
 
-    public AuditLogServiceImpl(JdbcTemplate db, AuditLogRepository repository, AuditLogMapper mapper, PaginationMapper pagination,
+    public AuditLogServiceImpl(AuthSessionRepository sessions, AuditLogRepository repository, AuditLogMapper mapper, PaginationMapper pagination,
                                @Value("${AUDIT_RETENTION_DAYS:90}") int retentionDays) {
-        this.db = db;
+        this.sessions = sessions;
         this.repository = repository;
         this.mapper = mapper;
         this.pagination = pagination;
@@ -37,13 +41,18 @@ public class AuditLogServiceImpl implements AuditLogService {
 
     @Override
     public void record(Long actor, String action, String entity, String id) {
-        db.update("INSERT INTO audit_logs(actor_id,action,entity_type,entity_id) VALUES (?,?,?,?)", actor, action, entity, id);
+        var entry = new AuditLog();
+        entry.setActorId(actor);
+        entry.setAction(action);
+        entry.setEntityType(entity);
+        entry.setEntityId(id);
+        repository.save(entry);
     }
 
     @Scheduled(fixedDelay = 3600000)
     public void prune() {
-        db.update("DELETE FROM audit_logs WHERE created_at < now() - (? * interval '1 day')", retentionDays);
-        db.update("DELETE FROM auth_sessions WHERE expires_at <= now()");
+        repository.prune(LocalDateTime.now(ZoneOffset.UTC).minusDays(retentionDays));
+        sessions.prune(Instant.now());
     }
 
     @Override

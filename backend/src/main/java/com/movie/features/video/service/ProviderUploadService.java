@@ -1,7 +1,7 @@
 package com.movie.features.video.service;
 
-import com.movie.features.video.dto.VideoDtos.UploadedVideo;
-import com.movie.features.video.dto.VideoDtos.UploadRequest;
+import com.movie.features.video.dto.response.UploadedVideo;
+import com.movie.features.video.dto.request.UploadRequest;
 
 public interface ProviderUploadService {
     boolean configured(String provider);

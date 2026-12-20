@@ -21,6 +21,18 @@ if command -v lsof >/dev/null; then
     fi
   done
 fi
-"$dc" up --build -d --wait --wait-timeout 180
+"$dc" build backend media-storage frontend
+storage=$(bash deploy/scripts/storage-root.sh)
+legacy="$PWD/media-storage/storage"
+if [[ "$storage" == "$PWD/backend/storage" && -d "$legacy" ]]; then
+  if [[ -e "$storage" ]] && ! rmdir "$storage"; then
+    echo "Both storage directories exist. Merge them before starting to avoid overwriting images." >&2
+    exit 1
+  fi
+  "$dc" stop frontend backend media-storage
+  mv "$legacy" "$storage"
+fi
+mkdir -p "$storage"
+"$dc" up --no-build --remove-orphans -d --wait --wait-timeout 180
 "$dc" ps
 echo "Open http://localhost:${FRONTEND_PORT:-${port:-3300}}"

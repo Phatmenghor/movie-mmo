@@ -19,8 +19,8 @@ export type Ad = {
   banner: string | null; script_url: string | null; target_url: string | null;
   enabled: boolean; impressions: number; clicks: number;
 };
+export const mediaMiddleware = () => process.env.MEDIA_MIDDLEWARE_URL || 'http://127.0.0.1:8390';
 export const backend = () => process.env.BACKEND_API_URL || 'http://127.0.0.1:8081';
-export const media = () => process.env.MEDIA_INTERNAL_URL || 'http://127.0.0.1:8090';
 
 export async function get<T>(path: string): Promise<T> {
   const res = await fetch(backend() + '/api/v1' + path, { cache: 'no-store', signal: AbortSignal.timeout(5000) });

@@ -1,3 +1,12 @@
+export interface ApiErrorDetails {
+  errorCode: string;
+  fields?: Record<string, string>;
+}
+
+export interface ApiFailure extends ApiResponse<ApiErrorDetails> {
+  success: false;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message: string;

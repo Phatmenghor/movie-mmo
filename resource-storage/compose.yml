@@ -1,0 +1,40 @@
+name: resource-storage
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: resource_storage
+      POSTGRES_USER: resource_storage
+      POSTGRES_PASSWORD: ${STORAGE_DB_PASSWORD:?set STORAGE_DB_PASSWORD}
+    volumes:
+      - storage-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "resource_storage", "-d", "resource_storage"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  storage:
+    build:
+      context: .
+      args:
+        PACKAGE_STAGE: ${PACKAGE_STAGE:-build}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      STORAGE_DB_URL: jdbc:postgresql://postgres:5432/resource_storage
+      STORAGE_DB_PASSWORD: ${STORAGE_DB_PASSWORD:?set STORAGE_DB_PASSWORD}
+      STORAGE_ADMIN_KEY: ${STORAGE_ADMIN_KEY:?set STORAGE_ADMIN_KEY}
+      MEDIA_PROJECT: ${MEDIA_PROJECT:-movie}
+      STORAGE_BOOTSTRAP_PROJECT_KEY: ${STORAGE_BOOTSTRAP_PROJECT_KEY:-}
+      MEDIA_STORAGE_ROOT: /app/storage
+      MEDIA_STORAGE_MODE: ${MEDIA_STORAGE_MODE:-FILE}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+    volumes:
+      - ${STORAGE_DIRECTORY:-./storage}:/app/storage
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-8490}:8081"
+volumes:
+  storage-db:

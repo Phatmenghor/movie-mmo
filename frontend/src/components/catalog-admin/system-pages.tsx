@@ -60,7 +60,7 @@ export function Dashboard() {
   </div>;
 }
 
-type Media = { path: string; bytes: number; modified: string };
+type Media = { path: string; filename?: string; category: string; bytes: number; modified: string };
 type Storage = { metrics: { totalImages: number; availableBytes: number }; pendingCleanup: number };
 
 export function MediaPage() {
@@ -90,8 +90,8 @@ export function MediaPage() {
     <DataTableWithPagination data={list.items} loading={list.loading} getRowKey={image => image.path} viewable={false}
       emptyMessage={t("common.empty")} totalElements={list.totalElements}
       columns={[
-        { key: "path", sortable: true, label: t("media.image"), render: image => <a className="text-primary hover:underline" href={image.path} target="_blank" rel="noreferrer">{image.path.split("/").pop()}</a> },
-        { key: "category", label: t("media.category"), render: image => t("media.categories." + image.path.split("/")[3]) },
+        { key: "path", sortable: true, label: t("media.image"), render: image => <a className="text-primary hover:underline" href={image.path + "?size=large"} target="_blank" rel="noreferrer">{image.filename || image.path.split("/").pop()}</a> },
+        { key: "category", label: t("media.category"), render: image => t("media.categories." + image.category) },
         { key: "size", sortable: true, label: t("media.size"), render: image => size(image.bytes) },
         { key: "modified", sortable: true, label: t("common.updated"), render: image => formatDate(image.modified) },
       ]} currentPage={list.page} onPageChange={list.setPage} totalPages={list.totalPages}

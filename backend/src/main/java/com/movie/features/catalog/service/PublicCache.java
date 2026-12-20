@@ -6,20 +6,20 @@ import java.time.Duration;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.movie.features.catalog.repository.CacheRevisionRepository;
 import org.springframework.stereotype.Service;
 
 @Service
 public class PublicCache {
-    private final JdbcTemplate db;
+    private final CacheRevisionRepository revisions;
     private final StringRedisTemplate redis;
     private final ObjectMapper mapper;
     private final Duration ttl;
     private volatile long retryAfter;
 
-    public PublicCache(JdbcTemplate db, StringRedisTemplate redis, ObjectMapper mapper,
+    public PublicCache(CacheRevisionRepository revisions, StringRedisTemplate redis, ObjectMapper mapper,
                        @Value("${CACHE_TTL_SECONDS:90}") long seconds) {
-        this.db = db;
+        this.revisions = revisions;
         this.redis = redis;
         this.mapper = mapper;
         this.ttl = Duration.ofSeconds(seconds);
@@ -28,7 +28,7 @@ public class PublicCache {
     public <T> T read(String name, TypeReference<T> type, Supplier<T> loader) {
         if (ttl.isNegative() || ttl.isZero() || System.currentTimeMillis() < retryAfter)
             return loader.get();
-        String revision = db.queryForObject("SELECT revision::text FROM public_cache_revision", String.class);
+        var revision = revisions.revision();
         String key = "shadowmovies:v2:" + revision + ":" + name;
         try {
             String value = redis.opsForValue().get(key);

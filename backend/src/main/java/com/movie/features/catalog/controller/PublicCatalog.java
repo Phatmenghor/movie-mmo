@@ -1,6 +1,12 @@
 package com.movie.features.catalog.controller;
 
-import com.movie.features.catalog.dto.CatalogDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.features.catalog.dto.request.Movie;
+import com.movie.features.catalog.dto.request.MovieQuery;
+import com.movie.features.catalog.dto.response.MovieResponse;
+import com.movie.features.catalog.dto.response.GenreResponse;
+import com.movie.features.catalog.dto.response.AdResponse;
+import com.movie.features.catalog.dto.response.HomeResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.features.catalog.service.PublicCatalogService;
 import com.movie.shared.dto.ApiResponse;
@@ -9,15 +15,12 @@ import java.util.List;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1")
+@RequiredArgsConstructor
 public class PublicCatalog {
     private final PublicCatalogService catalog;
     private final CatalogService mutations;
-
-    public PublicCatalog(PublicCatalogService catalog, CatalogService mutations) {
-        this.catalog = catalog;
-        this.mutations = mutations;
-    }
 
     @GetMapping("/movies")
     public ApiResponse<List<MovieResponse>> movies(@Valid @ModelAttribute MovieQuery query) {

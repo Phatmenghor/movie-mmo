@@ -1,6 +1,20 @@
 package com.movie.features.video.service.impl;
 
-import com.movie.features.video.dto.VideoDtos.*;
+import com.movie.features.video.dto.Parsed;
+import com.movie.features.video.dto.request.ProviderUpdate;
+import com.movie.features.video.dto.request.SourceInput;
+import com.movie.features.video.dto.request.SourceUpdate;
+import com.movie.features.video.dto.request.Validate;
+import com.movie.features.video.dto.request.PlaybackEvent;
+import com.movie.features.video.dto.response.ProviderResponse;
+import com.movie.features.video.dto.response.ProviderHealthResponse;
+import com.movie.features.video.dto.response.ProviderTestResponse;
+import com.movie.features.video.dto.response.SourceResponse;
+import com.movie.features.video.dto.response.ValidationResponse;
+import com.movie.features.video.dto.response.SourceVerificationResponse;
+import com.movie.features.video.dto.response.PlaybackSource;
+import com.movie.features.video.dto.response.PlaybackConfig;
+import com.movie.features.video.dto.response.PlaybackResponse;
 import com.movie.features.video.service.VideoService;
 import com.movie.features.video.repository.VideoRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,7 +40,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.movie.features.video.repository.VideoQueries;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +48,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** Dailymotion, Rumble and PeerTube: provider configuration, per-movie sources, health and playback events. */
 @org.springframework.stereotype.Service
+
 public class VideoServiceImpl implements VideoService {
     private final com.movie.features.catalog.service.PublicCache cache;
     static final List<String> CODES = List.of("DAILYMOTION", "RUMBLE", "PEERTUBE");
@@ -42,7 +57,7 @@ public class VideoServiceImpl implements VideoService {
     private static final Pattern PEERTUBE_ID = Pattern.compile("[A-Za-z0-9-]{8,40}");
     private static final Set<String> EVENTS = Set.of("ready", "playing", "error", "failover", "unavailable");
 
-    private final JdbcTemplate db;
+    private final VideoQueries queries;
     private final VideoRepository repository;
     private final com.movie.features.video.service.ProviderUploadService uploads;
     private final ObjectMapper mapper;
@@ -56,7 +71,7 @@ public class VideoServiceImpl implements VideoService {
             .followRedirects(HttpClient.Redirect.NEVER).build();
     private final Map<String, Integer> eventRate = new ConcurrentHashMap<>();
 
-    public VideoServiceImpl(JdbcTemplate db, VideoRepository repository, com.movie.features.video.service.ProviderUploadService uploads, ObjectMapper mapper, com.movie.features.catalog.service.PublicCache cache,
+    public VideoServiceImpl(VideoQueries queries, VideoRepository repository, com.movie.features.video.service.ProviderUploadService uploads, ObjectMapper mapper, com.movie.features.catalog.service.PublicCache cache,
           @Value("${PEERTUBE_INSTANCE_URL:}") String peertubeInstance,
           @Value("${PEERTUBE_ALLOWED_ORIGINS:}") String peertubeOrigins,
           @Value("${DAILYMOTION_CLIENT_ID:}") String dailymotionClientId,
@@ -64,7 +79,7 @@ public class VideoServiceImpl implements VideoService {
           @Value("${DAILYMOTION_PLAYER_ID:}") String dailymotionPlayerId,
           @Value("${PLAYBACK_READINESS_TIMEOUT_MS:15000}") int readinessTimeoutMs,
           @Value("${PLAYBACK_MAX_RETRIES:1}") int maxRetries) {
-        this.db = db;
+        this.queries = queries;
         this.repository = repository;
         this.uploads = uploads;
         this.cache = cache;
@@ -199,9 +214,7 @@ public class VideoServiceImpl implements VideoService {
 
     private Set<String> approvedOrigins() {
         var origins = new LinkedHashSet<String>();
-        for (String value : (envOrigins + "," + db.queryForObject(
-                "SELECT COALESCE((SELECT string_agg(o, ',') FROM video_providers p, jsonb_array_elements_text(p.configuration->'allowed_origins') o WHERE p.provider_code='PEERTUBE'),'')",
-                String.class)).split(",")) {
+        for (String value : (envOrigins + "," + queries.approvedOrigins()).split(",")) {
             if (value.isBlank()) continue;
             try { origins.add(normalizeOrigin(value)); } catch (ResponseStatusException ignored) { /* skip invalid configured value */ }
         }
@@ -255,12 +268,7 @@ public class VideoServiceImpl implements VideoService {
 
     @Override
     public List<ProviderHealthResponse> health() {
-        return db.queryForList("""
-                SELECT p.id AS provider_id, p.provider_code, p.enabled, COALESCE(h.health_status,'UNKNOWN') AS health_status,
-                COALESCE(h.failure_count,0) AS failure_count, h.last_error_code, h.last_checked_at,
-                (SELECT count(*) FROM movie_video_sources s WHERE s.provider_id=p.id) AS sources,
-                (SELECT count(*) FROM movie_video_sources s WHERE s.provider_id=p.id AND s.status='BROKEN') AS broken_sources
-                FROM video_providers p LEFT JOIN video_provider_health h ON h.provider_id=p.id ORDER BY p.priority, p.id""").stream().map(row -> mapper.convertValue(row, ProviderHealthResponse.class)).toList();
+        return queries.health().stream().map(row -> mapper.convertValue(row, ProviderHealthResponse.class)).toList();
     }
 
     @Transactional
@@ -283,10 +291,7 @@ public class VideoServiceImpl implements VideoService {
                 throw bad("Invalid origins");
             }
         }
-        db.update("""
-                UPDATE video_providers SET enabled=COALESCE(?,enabled), priority=COALESCE(?,priority), display_name=COALESCE(?,display_name),
-                manual_upload_enabled=COALESCE(?,manual_upload_enabled), configuration=COALESCE(?::jsonb,configuration), updated_at=now()
-                WHERE id=?""", update.enabled(), update.priority(), name, update.manual_upload_enabled(), config, id);
+        queries.updateProvider(id, update.enabled(), update.priority(), name, update.manual_upload_enabled(), config);
         return providerResponse(repository.provider(id));
     }
 
@@ -295,7 +300,7 @@ public class VideoServiceImpl implements VideoService {
         var row = repository.provider(id);
         Probe probe = probe((String) row.get("provider_code"));
         recordHealth(id, probe);
-        db.update("UPDATE video_providers SET connection_status=?, last_verified_at=now() WHERE id=?", probe.up() ? "OK" : "FAILED", id);
+        queries.updateConnection(id, probe.up() ? "OK" : "FAILED");
         return new ProviderTestResponse(probe.up(), probe.code(), providerResponse(repository.provider(id)));
     }
 
@@ -335,27 +340,19 @@ public class VideoServiceImpl implements VideoService {
     private void recordHealth(long providerId, Probe probe) {
         if ("no_instance_configured".equals(probe.code())) {
             // Nothing to monitor yet: not an outage.
-            db.update("""
-                    INSERT INTO video_provider_health(provider_id,health_status,failure_count,last_error_code,last_checked_at,updated_at)
-                    VALUES (?,'UNKNOWN',0,?,now(),now()) ON CONFLICT(provider_id) DO UPDATE SET health_status='UNKNOWN', failure_count=0,
-                    last_error_code=EXCLUDED.last_error_code, last_checked_at=now(), updated_at=now()""", providerId, probe.code());
+            queries.saveHealth(providerId, "UNKNOWN", 0, probe.code());
             return;
         }
-        int previous = db.queryForObject("SELECT COALESCE((SELECT failure_count FROM video_provider_health WHERE provider_id=?),0)", Integer.class, providerId);
-        int failures = probe.up() ? 0 : previous + 1;
+        int failures = probe.up() ? 0 : queries.failureCount(providerId) + 1;
         String status = probe.up() ? "UP" : failures >= 3 ? "DOWN" : "DEGRADED";
-        db.update("""
-                INSERT INTO video_provider_health(provider_id,health_status,failure_count,last_error_code,last_checked_at,updated_at)
-                VALUES (?,?,?,?,now(),now()) ON CONFLICT(provider_id) DO UPDATE SET health_status=EXCLUDED.health_status,
-                failure_count=EXCLUDED.failure_count, last_error_code=EXCLUDED.last_error_code, last_checked_at=now(), updated_at=now()""",
-                providerId, status, failures, probe.up() ? null : probe.code());
+        queries.saveHealth(providerId, status, failures, probe.up() ? null : probe.code());
     }
 
     /** Scheduled provider-level monitoring: one lightweight request per enabled provider per interval. */
     @Scheduled(fixedDelayString = "${PROVIDER_HEALTH_INTERVAL_MS:300000}", initialDelay = 20000)
     void checkHealth() {
-        for (var row : db.queryForList("SELECT id, provider_code FROM video_providers WHERE enabled ORDER BY id")) {
-            recordHealth(((Number) row.get("id")).longValue(), probe((String) row.get("provider_code")));
+        for (var provider : queries.findByEnabledTrueOrderById()) {
+            recordHealth(provider.getId(), probe(provider.getProviderCode()));
         }
     }
 
@@ -473,26 +470,24 @@ public class VideoServiceImpl implements VideoService {
 
     @Override
     public List<SourceResponse> adminSources(long id) {
-        one("SELECT id FROM movies WHERE id=?", id);
+        if (!repository.movieExists(id)) throw missing();
         return withEmbeds(repository.movieSources(id)).stream().map(this::sourceResponse).toList();
     }
 
     @Transactional
     @Override
     public SourceResponse addSource(long id, SourceInput input) {
-        one("SELECT id FROM movies WHERE id=?", id);
+        if (!repository.movieExists(id)) throw missing();
         Parsed parsed = parse(input.provider(), input.url(), approvedOrigins());
-        var provider = one("SELECT id, priority, display_name FROM video_providers WHERE provider_code=?", parsed.provider());
-        if (!db.queryForList("SELECT 1 FROM movie_video_sources WHERE movie_id=? AND embed_url=?", id, parsed.embedUrl()).isEmpty()) {
+        var provider = repository.findProvider(parsed.provider());
+        if (queries.sourceExists(id, parsed.embedUrl())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This video source is already added to the movie");
         }
-        int priority = input.priority() == null ? ((Number) provider.get("priority")).intValue() : input.priority();
+        int priority = input.priority() == null ? provider.getPriority() : input.priority();
         if (priority < 1 || priority > 1000) throw bad("Priority must be between 1 and 1000");
-        String name = input.display_name() == null || input.display_name().isBlank() ? provider.get("display_name").toString() : input.display_name().strip();
+        String name = input.display_name() == null || input.display_name().isBlank() ? provider.getDisplayName() : input.display_name().strip();
         if (name.length() > 80) throw bad("Display name is too long");
-        long created = db.queryForObject("""
-                INSERT INTO movie_video_sources(movie_id,provider_id,external_video_id,source_url,embed_url,display_name,priority,enabled)
-                VALUES (?,?,?,?,?,?,?,?) RETURNING id""", Long.class, id, provider.get("id"), parsed.externalId(), parsed.sourceUrl(),
+        long created = queries.createSource(id, provider.getId(), parsed.externalId(), parsed.sourceUrl(),
                 parsed.embedUrl(), name, priority, input.enabled() == null || input.enabled());
         return sourceResponse(repository.source(created));
     }
@@ -500,12 +495,11 @@ public class VideoServiceImpl implements VideoService {
     @Transactional
     @Override
     public SourceResponse updateSource(long id, long sourceId, SourceUpdate input) {
-        one("SELECT id FROM movie_video_sources WHERE id=? AND movie_id=?", sourceId, id);
+        repository.source(id, sourceId);
         if (input.priority() != null && (input.priority() < 1 || input.priority() > 1000)) throw bad("Priority must be between 1 and 1000");
         String name = input.display_name() == null ? null : input.display_name().strip();
         if (name != null && (name.isEmpty() || name.length() > 80)) throw bad("Display name must be 1 to 80 characters");
-        db.update("UPDATE movie_video_sources SET display_name=COALESCE(?,display_name), priority=COALESCE(?,priority), enabled=COALESCE(?,enabled), updated_at=now() WHERE id=?",
-                name, input.priority(), input.enabled(), sourceId);
+        queries.updateSource(sourceId, name, input.priority(), input.enabled());
         return sourceResponse(repository.source(sourceId));
     }
 
@@ -515,8 +509,7 @@ public class VideoServiceImpl implements VideoService {
         Parsed parsed = parse((String) source.get("provider"), (String) source.get("source_url"), approvedOrigins());
         var check = remoteCheck(parsed);
         Object verified = check.get("verified");
-        db.update("UPDATE movie_video_sources SET last_checked_at=now(), status=CASE WHEN ?::text='true' THEN 'ACTIVE' WHEN ?::text='false' THEN 'BROKEN' ELSE status END, duration_seconds=COALESCE(?,duration_seconds) WHERE id=?",
-                String.valueOf(verified), String.valueOf(verified), check.get("duration_seconds"), sourceId);
+        queries.verifySource(sourceId, String.valueOf(verified), (Integer) check.get("duration_seconds"));
         var result = new LinkedHashMap<String, Object>(check);
         result.put("source", repository.source(sourceId));
         return mapper.convertValue(result, SourceVerificationResponse.class);
@@ -524,7 +517,7 @@ public class VideoServiceImpl implements VideoService {
 
     @Override
     public void deleteSource(long id, long sourceId) {
-        if (db.update("DELETE FROM movie_video_sources WHERE id=? AND movie_id=?", sourceId, id) == 0) {
+        if (queries.deleteSource(sourceId, id) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
         }
     }
@@ -546,26 +539,18 @@ public class VideoServiceImpl implements VideoService {
         if (eventRate.merge(clientAddress, 1, Integer::sum) > 120) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Slow down");
         if (event.movie_id() == null || event.event_type() == null || !EVENTS.contains(event.event_type())
                 || (event.error_code() != null && !event.error_code().matches("[a-z_]{1,40}"))) throw bad("Invalid playback event");
-        int stored = db.update("""
-                INSERT INTO video_playback_events(movie_id,source_id,event_type,error_code)
-                SELECT m.id, s.id, ?, ? FROM movies m LEFT JOIN movie_video_sources s ON s.id=? AND s.movie_id=m.id WHERE m.id=? AND m.published""",
-                event.event_type(), event.error_code(), event.source_id(), event.movie_id());
-        if (stored == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
+        int stored = queries.storePlayback(event.movie_id(), event.source_id(), event.event_type(), event.error_code());
+        if (stored == 0) throw missing();
         if (event.source_id() != null && (event.event_type().equals("ready") || event.event_type().equals("playing"))) {
-            db.update("UPDATE movie_video_sources SET last_success_at=now(), status=CASE WHEN status='BROKEN' THEN 'UNVERIFIED' ELSE status END WHERE id=? AND movie_id=?",
-                    event.source_id(), event.movie_id());
+            queries.markPlayed(event.source_id(), event.movie_id());
         }
     }
 
     @Scheduled(cron = "0 17 3 * * *")
-    void prunePlaybackEvents() {
-        db.update("DELETE FROM video_playback_events WHERE created_at < now() - interval '30 days'");
-    }
+    void prunePlaybackEvents() { queries.prunePlaybackEvents(); }
 
-    private Map<String, Object> one(String sql, Object... args) {
-        var rows = db.queryForList(sql, args);
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
-        return rows.getFirst();
+    private static ResponseStatusException missing() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
     }
 
     private static ResponseStatusException bad(String message) {

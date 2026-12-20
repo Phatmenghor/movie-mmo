@@ -1,6 +1,17 @@
 package com.movie.features.video.service;
 
-import com.movie.features.video.dto.VideoDtos.*;
+import com.movie.features.video.dto.request.ProviderUpdate;
+import com.movie.features.video.dto.request.SourceInput;
+import com.movie.features.video.dto.request.SourceUpdate;
+import com.movie.features.video.dto.request.Validate;
+import com.movie.features.video.dto.request.PlaybackEvent;
+import com.movie.features.video.dto.response.ProviderResponse;
+import com.movie.features.video.dto.response.ProviderHealthResponse;
+import com.movie.features.video.dto.response.ProviderTestResponse;
+import com.movie.features.video.dto.response.SourceResponse;
+import com.movie.features.video.dto.response.ValidationResponse;
+import com.movie.features.video.dto.response.SourceVerificationResponse;
+import com.movie.features.video.dto.response.PlaybackResponse;
 import java.util.List;
 
 public interface VideoService {

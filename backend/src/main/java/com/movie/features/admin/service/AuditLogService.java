@@ -1,8 +1,8 @@
 package com.movie.features.admin.service;
 
-import com.movie.features.admin.dto.AuditDtos.AuditFilterRequest;
+import com.movie.features.admin.dto.request.AuditFilterRequest;
 import com.movie.shared.dto.PaginationResponse;
-import com.movie.features.admin.dto.AuditDtos.AuditLogResponse;
+import com.movie.features.admin.dto.response.AuditLogResponse;
 
 public interface AuditLogService {
     PaginationResponse<AuditLogResponse> search(AuditFilterRequest filter);

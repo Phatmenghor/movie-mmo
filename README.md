@@ -1,6 +1,6 @@
 # ShadowMovies
 
-Movie catalog, browser playback, administration, and a standalone disk-backed media service. The stack follows the reference project’s Spring Boot, Flyway, PostgreSQL 16, Next.js standalone Docker build, theme tokens, typography, and header, sidebar, and inline ad placements. Movie-specific pages use the same visual tokens and a responsive catalog layout.
+Movie catalog, browser playback, administration, and a Spring Boot image-storage middleware service. The stack follows the reference project’s Spring Boot, Flyway, PostgreSQL 16, Next.js standalone Docker build, theme tokens, typography, and header, sidebar, and inline ad placements. Movie-specific pages use the same visual tokens and a responsive catalog layout.
 
 ## Run the stack
 
@@ -17,11 +17,12 @@ deploy/scripts/status.sh
 | Admin login | http://localhost:3300/admin/login |
 | Backend API | http://localhost:8381/api/v1 |
 | Backend health | http://localhost:8381/actuator/health |
-| Media health | http://localhost:8390/health |
+| Movie Swagger UI | http://localhost:8381/swagger-ui/index.html |
+| Media Swagger UI | http://localhost:8390/swagger-ui/index.html |
 | Images | http://localhost:3300/media/images/{category}/{uuid} |
 | PostgreSQL | `postgres:5432/movie` on the Compose network |
 
-PostgreSQL data is in the `movie-pg` volume. Media is persisted under `media-storage/storage/images` and `media-storage/storage/metadata`. The frontend forwards API requests, uploads and media streams on its own origin. Set `PUBLIC_SITE_URL` to the exact browser origin so same-origin authentication checks and secure HTTPS cookies work. For an internet deployment, terminate HTTPS at the ingress, restrict direct backend and storage access at the network boundary and back up the database and media directory together.
+PostgreSQL data is in the `movie-pg` volume. File-mode media and the legacy image tree live under `backend/storage`. The frontend routes catalog requests to Movie and routes media requests to the Spring Boot storage middleware on the same public origin. Set `PUBLIC_SITE_URL` to the exact browser origin so same-origin authentication checks and secure HTTPS cookies work. For an internet deployment, terminate HTTPS at the ingress, restrict direct backend and storage access at the network boundary and back up the database and media directory together.
 
 ## Git workflow
 
@@ -33,30 +34,28 @@ The Next.js App Router lives in frontend/src/app. Shared controls live in src/co
 
 Redis stores public JSON under shadowmovies:v2 with a database revision and a 90-second default TTL. Set CACHE_TTL_SECONDS to zero to disable caching. Writes change the revision atomically. Old keys expire even if Redis was unavailable during a write. Searches and admin requests go directly to PostgreSQL. Docker monitors Redis separately so a cache outage leaves the backend healthy.
 
-Five Compose services include Redis 7 (internal), `frontend` (Next.js, 3300), `backend` (Spring Boot, 8381), `media-storage` (Node.js, 8390) and `postgres` (internal). Movie video is hosted **only** on three external providers: **Dailymotion, Rumble and PeerTube**. ShadowMovies stores the provider's video ID and a backend-built embed URL, never video bytes. YouTube, local MP4/WebM, direct HLS and local video upload were removed from the active application.
+Compose runs PostgreSQL 16, Redis 7, the Spring Boot Movie backend, the Spring Boot media middleware, and Next.js. Movie video is hosted **only** on three external providers: **Dailymotion, Rumble and PeerTube**. ShadowMovies stores the provider's video ID and a backend-built embed URL, never video bytes. YouTube, local MP4/WebM, direct HLS and local video upload were removed from the active application.
 
-```
-Browser -> frontend -> backend -> PostgreSQL        (catalog, providers, sources, ads, users)
-Browser -> frontend -> media-storage -> images/*.b64 (decoded to binary image responses)
-Browser -> official provider player (iframe)         (video traffic never passes through ShadowMovies)
-```
+### Image storage
 
-### Image storage (Base64)
+Spring accepts JPEG, PNG, and WebP, validates dimensions before decoding, and stores compressed JPEGs. The small variant fits within 320 pixels, and the large variant within 1600 pixels, without upscaling. Transparent pixels use a white background. Use `variants=SMALL` for an avatar or omit it to create both sizes. Batch uploads use repeated `files` parts.
 
-Uploaded images are validated by file signature, size and decoded pixel count, auto-oriented, stripped of EXIF/GPS metadata, optionally optimized to WebP (alpha preserved, never enlarged), then stored **as Base64 text** in `media-storage/storage/images/{category}/{uuid}.b64` via a temp file and atomic rename. Metadata (type, size, dimensions, sha256) is in `media-storage/storage/metadata/{uuid}.json`. Categories: `posters`, `thumbnails`, `banners`, `advertisements`, `genres`, `general`. PostgreSQL indexes metadata and references such as `/media/images/posters/{uuid}`; no Base64 is ever stored in the database or returned by a catalog API.
+New uploads are indexed in PostgreSQL. File mode writes JPGs under `backend/storage/{project}/{YYYY-MM}/{category}/`. Database mode stores JPEG bytes in PostgreSQL and is the default for the Spring `dev` profile. Existing Base64 files remain readable through their original URLs. Backups should include both PostgreSQL and the media directory if either file-mode or legacy media exists.
 
-Public requests to `GET /media/images/{category}/{uuid}` are served as **normal binary images** (`image/webp`, `image/jpeg` or `image/png`) with the decoded `Content-Length`, an `ETag` (sha256) and immutable caching (a changed image always gets a new UUID). Browsers cannot render a Base64 file directly, and sending Base64 would add ~33% transfer size, so the service decodes on the fly. Base64 also costs about **33% more disk space** than the binary image.
+| Endpoint | Use |
+| --- | --- |
+| `POST /api/v1/admin/media/projects` | Administrator creates a project with a JSON `code` and receives its key once |
+| `POST /api/v1/admin/media/projects/{project}/key` | Administrator issues a replacement key |
+| `DELETE /api/v1/admin/media/projects/{project}/key` | Administrator revokes the key |
+| `POST /api/v1/media/{project}/upload` | Upload one image using multipart `file`, `category`, and optional `variants` |
+| `POST /api/v1/media/{project}/upload-multiple` | Upload several images using multipart `files`, `category`, and optional `variants` |
+| `POST /api/v1/media/{project}/all` | List metadata with pagination, sort, search, and category filters |
+| `DELETE /api/v1/media/{project}/{id}` | Queue one unreferenced image for cleanup |
+| `DELETE /api/v1/media/{project}` | Queue unreferenced images under this project key |
+| `GET /media/files/{project}/{month}/{category}/{id}?size=small` | Public JPEG delivery. Use `size=large` for preview or download |
 
-Limits: 16 MB per image (`IMAGE_MAX_SIZE_MB`), 50 megapixels decoded, animated images rejected. Unreferenced images older than 24 hours are removed automatically; an image still referenced by a movie, genre, advertisement or user profile is never deleted. Legacy `/media/photos/{uuid}.{png,jpg,webp}` URLs are still resolved from `images/general`.
+Integrations send `X-Project-Key` from their server. Store the generated key as a secret. PostgreSQL stores only its digest. The movie admin frontend uses its existing bearer access token. Upload results contain the base path and available variant URLs. Cleanup rechecks movie, ad, genre, and profile references before removing data. External projects should remove their own references before requesting bulk deletion.
 
-Migrating older binary images (none existed in this installation):
-
-```sh
-deploy/scripts/compose.sh exec media-storage node migrate.mjs --dry-run
-deploy/scripts/compose.sh exec media-storage node migrate.mjs
-```
-
-The migration is idempotent, verifies each checksum, copies originals to `storage/.legacy-backup/` (nothing is deleted) and prints a JSON report.
 
 ### Video providers and sources
 
@@ -89,9 +88,15 @@ No provider accounts are configured by this project. Embedding public videos doe
 
 ## Authentication and languages
 
-The browser uses short-lived bearer access tokens and a rotating HttpOnly refresh cookie. PostgreSQL stores hashed refresh tokens and session state. Password resets revoke sessions, and changing your password signs out your other sessions. User, role, audit, catalog and media management lists use the reference pagination contract. JSON APIs are served under `/api/v1`. The standalone image service authorizes uploads through `/api/v1/admin/media/upload-session`. The versioned account API uses stable user UUIDs, while existing numeric movie links remain valid.
+The browser uses short-lived bearer access tokens and a rotating HttpOnly refresh cookie. PostgreSQL stores hashed refresh tokens and session state. Password resets revoke sessions, and changing your password signs out your other sessions. User, role, audit, catalog and media management lists use the reference pagination contract. JSON APIs are served under `/api/v1`. The Movie backend authorizes its users and forwards approved media operations to [Resource Storage](resource-storage/README.md) using a server-side project key. Other applications can use the storage API with separate project keys. The versioned account API uses stable user UUIDs, while existing numeric movie links remain valid.
 
 Use the globe menu for **English** or **ខ្មែរ**. The browser cookie drives SSR and metadata, and the same locale persists through sign-in and navigation. Movie titles, descriptions and summaries, genre names, and advertisement titles can be edited in both languages. Empty Khmer fields fall back to the English content. Catalog URLs remain stable. Adding `?lang=en` or `?lang=km` selects an alternate language for direct links.
+
+## Persistence and API errors
+
+Movie and Resource Storage use Spring Data JPA repositories. Catalog entities use specifications for filtering and pagination. Named native queries in repositories handle PostgreSQL features such as advisory locks, JSON updates and cleanup queues.
+
+Both services return a readable message, stable `data.errorCode`, and optional validation details in `data.fields`. The frontend proxy uses the same contract when an upstream service is unavailable. Movie sends its project key server-side, and Resource Storage resolves the project from that key.
 
 ## Operations and verification
 
@@ -100,8 +105,6 @@ See [deployment and recovery](deploy/README.md) and [review results](docs/CODEX_
 ```sh
 (cd backend && mvn test)
 (cd frontend && npm ci && npm run typecheck && npm run lint && npm test && npm run build)
-(cd media-storage && npm ci)
-node --test tests/media.test.mjs
 npm ci --prefix tests
 tests/node_modules/.bin/playwright install chromium
 HEADED=1 deploy/scripts/test.sh

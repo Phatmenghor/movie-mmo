@@ -1,7 +1,12 @@
 package com.movie.features.auth.controller;
 
-import com.movie.Security;
-import com.movie.features.auth.dto.UserDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.config.Security;
+import com.movie.features.auth.dto.request.UserFilterRequest;
+import com.movie.features.auth.dto.request.UserCreate;
+import com.movie.features.auth.dto.request.UserUpdate;
+import com.movie.features.auth.dto.response.PasswordResetResponse;
+import com.movie.features.auth.dto.response.UserResponse;
 import com.movie.features.auth.service.AdministrationService;
 import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
@@ -16,12 +21,12 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1/admin/users")
 @PreAuthorize("hasAuthority('USER_MANAGE')")
+@RequiredArgsConstructor
 public class AdminUserController {
     private final AdministrationService service;
-
-    public AdminUserController(AdministrationService service) { this.service = service; }
 
     @PostMapping("/all")
     public ApiResponse<PaginationResponse<UserResponse>> search(@Valid @RequestBody UserFilterRequest filter) {

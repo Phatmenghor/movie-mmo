@@ -82,3 +82,12 @@ ShadowMovies shares the reference design system and applicable UI code. Complete
 - The frontend type check, 1 Vitest test, 593-key English/Khmer dictionary check, 8 Maven tests and 9 media tests passed. ESLint reported 0 errors and 44 warnings.
 - The light and dark reference and target captures above were refreshed. Each theme matched across the six sampled regions. The page-size selector uses the shared styled select in ShadowMovies, while the reference capture has a native select. The account table columns and action widths differ with tool_all-specific account data and ShadowMovies sort controls.
 - The reference and isolated verification containers were removed after testing. Only the main ShadowMovies Compose project remains running. The reference source tree was clean after verification.
+
+
+## Spring media storage and project keys
+
+Flyway V10 extends the media index with project, filename, category, dimensions and creation time. PostgreSQL stores variant metadata for both modes. File mode writes JPEGs under the project and UTC month, and the development profile defaults to PostgreSQL bytes. The Spring service serves old Base64 URLs from the mounted legacy tree. New uploads produce compressed 320px and 1600px variants, with a small-only option for avatars.
+
+Administrators create projects and rotate or revoke their keys through Swagger. A project key is scoped to its own namespace, and only its digest is persisted. Listing images uses the shared pagination contract and a database specification. Single and bulk deletion queue background cleanup. Catalog and profile mutations enqueue cleanup in the same transaction as the changed reference. The worker checks for remaining references and removes indexed records, database payloads and file variants as applicable. Audit events include the project code without the key or uploaded content.
+
+The file-mode integration suite passed 8 stages, including JPEG delivery, batch upload, key isolation and rotation, bulk cleanup, shared image references, restart persistence and Chromium workflows. The independent development-profile test passed PostgreSQL writes, legacy URL delivery, Swagger coverage and profile cleanup. Authentication and Redis suites passed. The main deployment now runs four healthy services with media in Spring Boot.

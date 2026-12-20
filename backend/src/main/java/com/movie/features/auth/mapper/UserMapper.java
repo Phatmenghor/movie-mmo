@@ -1,8 +1,9 @@
 package com.movie.features.auth.mapper;
 
+import lombok.RequiredArgsConstructor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.features.auth.dto.UserDtos.UserResponse;
+import com.movie.features.auth.dto.response.UserResponse;
 import com.movie.features.auth.repository.AccountRepository;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -11,14 +12,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class UserMapper {
     private final AccountRepository repository;
     private final ObjectMapper mapper;
-
-    public UserMapper(AccountRepository repository, ObjectMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     public UserResponse toResponse(Map<String, Object> row) {
         JsonNode profile;
@@ -41,7 +38,12 @@ public class UserMapper {
     }
 
     private static Instant timestamp(Map<String, Object> row, String field) {
-        return row.get(field) instanceof Timestamp timestamp ? timestamp.toInstant() : null;
+        return switch (row.get(field)) {
+            case Timestamp timestamp -> timestamp.toInstant();
+            case Instant instant -> instant;
+            case java.time.OffsetDateTime offset -> offset.toInstant();
+            case null, default -> null;
+        };
     }
 
     private static String text(JsonNode profile, String field) { return profile.path(field).asText(null); }

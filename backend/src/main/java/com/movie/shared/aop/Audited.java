@@ -8,5 +8,6 @@ import java.lang.annotation.*;
 public @interface Audited {
     String action();
     String entityType();
+    int projectArgument() default -1;
     int idArgument() default -1;
 }

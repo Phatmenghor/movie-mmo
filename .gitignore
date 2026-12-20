@@ -6,6 +6,8 @@
 **/node_modules/
 **/.next/
 **/*.tsbuildinfo
-media-storage/storage/*/*
-media-storage/node_modules
+backend/storage/
+media-storage/storage/
 backups/
+
+resource-storage/storage/

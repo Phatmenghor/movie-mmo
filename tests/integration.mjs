@@ -5,10 +5,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 process.loadEnvFile('.env');
 assert.equal(process.env.COMPOSE_PROJECT_NAME, 'movie-verification', 'Use the isolated verification stack');
-const b64 = (category, path) => (process.env.MOVIE_STORAGE || 'media-storage/storage') + '/images/' + category + '/' + path.split('/').pop() + '.b64';
+const jpg = path => (process.env.MOVIE_STORAGE || 'backend/storage') + path.slice('/media/files'.length) + '-large.jpg';
 const front = 'http://localhost:' + (process.env.FRONTEND_PORT || '3300');
 const backend = 'http://localhost:' + (process.env.BACKEND_PORT || '8381');
 const media = 'http://localhost:' + (process.env.MEDIA_PORT || '8390');
+const mediaApi = '/api/v1/media/movie';
 const suffix = Date.now();
 const fixture = name => readFileSync('tests/fixtures/images/' + name);
 const video = readFileSync('tests/fixtures/sample.mp4');
@@ -73,14 +74,17 @@ async function main() {
       assert.equal(state.RestartCount, 0, name + ' restart count');
     }
     assert.doesNotMatch(compose('logs', '--no-color'), /APPLICATION FAILED TO START|UnhandledPromiseRejection|FATAL:|Error starting ApplicationContext|Connection refused/i);
-    await request(media + '/health', 200);
     await request(backend + '/actuator/health', 200);
+    await request(media + '/actuator/health', 200);
+    const forbidden = await request(media + '/api/v1/media/references', 403, { method: 'POST', body: { path: '/media/example', category: 'general' } });
+    assert.equal((await forbidden.json()).data.errorCode, 'ACCESS_DENIED');
+    await request(front + '/internal/media/references', [401, 403, 404], { method: 'POST', body: { path: '/media/example', category: 'general' } });
     await request(backend + '/api/movies/home', [401, 403, 404]);
   });
 
   await stage('2. PostgreSQL migrations, legacy archive and seed data', async () => {
     assert.equal(sql("SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('users','genres','movies','ads','settings','media_cleanup','flyway_schema_history','video_providers','movie_video_sources','video_provider_health','video_playback_events','legacy_video_sources')"), '12');
-    assert.equal(sql("SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"), '1,2,3,4,5,6,7,8,9');
+    assert.equal(sql("SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success"), '1,2,3,4,5,6,7,8,9,10,11,12,13');
     assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_name='movies' AND column_name IN ('youtube','local_video','trailer','primary_source')"), '0');
     assert.equal(sql("SELECT string_agg(provider_code, ',' ORDER BY priority) FROM video_providers"), 'DAILYMOTION,RUMBLE,PEERTUBE');
     assert.ok(Number(sql("SELECT count(*) FROM users WHERE role='ADMIN' AND enabled")) >= 1);
@@ -104,7 +108,10 @@ async function main() {
         await request(backend + '/api/v1/admin/' + name + (method === 'POST' ? '' : '/1'), [401, 403], { method });
       }
     }
-    await request(media + '/uploads', 401, { method: 'POST' });
+    const deniedUpload = new FormData();
+    deniedUpload.set('category', 'general');
+    deniedUpload.set('file', new Blob([fixture('poster.png')]), 'denied.png');
+    await request(media + mediaApi + '/upload', [401, 403], { method: 'POST', body: deniedUpload });
     const email = 'editor-' + suffix + '@movie.local';
     const password = 'integration-' + suffix;
     const user = await json(backend + '/api/v1/admin/users', 201, { method: 'POST', admin: true, body: { email, password, role: 'EDITOR', displayName: 'Integration editor' } });
@@ -117,27 +124,26 @@ async function main() {
     await request(backend + '/api/v1/admin/movies/all', 401, { method: 'POST', headers, body: {} });
   });
 
-  const upload = async (name, category, via = media, headers = {}) => {
+  const upload = async (name, category, via = front, headers = {}) => {
     const form = new FormData();
     form.set('category', category);
     form.set('file', new Blob([fixture(name)]), name);
-    return json(via + '/uploads', 201, { method: 'POST', admin: true, body: form, headers });
+    return json(via + mediaApi + '/upload', 201, { method: 'POST', admin: true, body: form, headers });
   };
   let poster, banner, thumbnail, adImage, shared;
-  await stage('4. Base64 image storage: real uploads, disk files, binary responses, rejections', async () => {
+  await stage('4. Spring media: JPEG variants, scoped project keys, pagination, and validation', async () => {
     poster = (await upload('poster.png', 'posters')).path;
     banner = (await upload('banner.webp', 'banners', front)).path;
     thumbnail = (await upload('thumbnail.jpg', 'thumbnails')).path;
     adImage = (await upload('advertisement.png', 'advertisements')).path;
     shared = (await upload('transparent.png', 'general')).path;
     for (const [category, path] of [['posters', poster], ['banners', banner], ['thumbnails', thumbnail], ['advertisements', adImage], ['general', shared]]) {
-      assert.match(path, new RegExp('^/media/images/' + category + '/[0-9a-f-]{36}$'));
-      const stored = readFileSync(b64(category, path), 'utf8');
-      assert.match(stored, /^[A-Za-z0-9+/]+={0,2}$/, 'physical file must be Base64 text');
-      const decoded = Buffer.from(stored, 'base64');
+      assert.match(path, new RegExp('^/media/files/movie/[0-9-]{7}/' + category + '/[0-9a-f-]{36}$'));
+      const decoded = readFileSync(jpg(path));
+      assert.deepEqual([...decoded.subarray(0, 3)], [255, 216, 255]);
       for (const base of [media, front]) {
         const response = await request(base + path, 200, { headers: { Origin: process.env.PUBLIC_SITE_URL || front } });
-        assert.equal(response.headers.get('content-type'), 'image/webp');
+        assert.equal(response.headers.get('content-type'), 'image/jpeg');
         assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
         assert.deepEqual(Buffer.from(await response.arrayBuffer()), decoded);
         const etag = response.headers.get('etag');
@@ -146,11 +152,12 @@ async function main() {
         await request(base + path, 200, { method: 'HEAD' });
       }
     }
-    assert.equal((await request(media + poster, 200, { headers: { Origin: process.env.PUBLIC_SITE_URL || front } })).headers.get('access-control-allow-origin'), process.env.PUBLIC_SITE_URL || front);
+    const small = await request(front + poster + '?size=small', 200);
+    assert.ok(Buffer.from(await small.arrayBuffer()).length < readFileSync(jpg(poster)).length);
     // rejections
     const bad = async (blob, category, code, headers) => {
       const form = new FormData(); form.set('category', category); form.set('file', blob, 'x');
-      await request(media + '/uploads', code, { method: 'POST', admin: !headers, body: form, headers });
+      await request(front + mediaApi + '/upload', code, { method: 'POST', admin: !headers, body: form, headers });
     };
     await bad(new Blob([video]), 'general', 415);
     await bad(new Blob([video]), 'videos', 415);
@@ -159,10 +166,48 @@ async function main() {
     await bad(new Blob([fixture('poster.png')]), 'posters', 401, {});
     await request(media + '/media/videos/00000000-0000-4000-8000-000000000000.mp4', 404);
     await request(front + '/media/images/posters/..%2f..%2fmetadata', [400, 404]);
-    await request(media + '/internal/metrics', 403);
+    await request(media + '/internal/metrics', [401, 403, 404]);
     const metrics = await json(front + '/api/v1/admin/storage', 200, { admin: true });
-    assert.equal(metrics.metrics.encoding, 'base64');
+    assert.equal(metrics.metrics.encoding, 'file');
     assert.ok(metrics.metrics.totalImages >= 5);
+    const project = 'verify-' + suffix;
+    const projects = media + '/api/v1/admin/media/projects';
+    const operator = { 'X-Storage-Admin-Key': process.env.STORAGE_ADMIN_KEY };
+    await request(projects, 403, { admin: true });
+    const created = await json(projects, 201, { method: 'POST', headers: operator, body: { code: project } });
+    assert.equal(created.code, project);
+    assert.match(created.projectId, /^[0-9a-f-]{36}$/);
+    assert.match(created.keyId, /^[0-9a-f-]{36}$/);
+    let headers = { 'X-Project-Key': created.key };
+    const api = media + '/api/v1/media/' + project;
+    const batch = new FormData();
+    batch.set('category', 'general');
+    batch.set('variants', 'SMALL');
+    batch.append('files', new Blob([fixture('poster.png')]), 'first.png');
+    batch.append('files', new Blob([fixture('transparent.png')]), 'second.png');
+    const uploaded = await json(api + '/upload-multiple', 201, { method: 'POST', headers, body: batch });
+    assert.equal(uploaded.length, 2);
+    assert.equal(uploaded[0].largeUrl, null);
+    assert.ok(uploaded[0].width <= 320 && uploaded[0].height <= 320);
+    const page = await json(api + '/all', 200, { method: 'POST', headers, body: { pageSize: 1, category: 'general' } });
+    assert.equal(page.content.length, 1);
+    assert.equal(page.totalElements, 2);
+    await request(front + mediaApi + '/all', [401, 403], { method: 'POST', headers, body: {} });
+    await request(media + mediaApi + '/all', 403, { method: 'POST', headers, body: {} });
+    await request(media + mediaApi + '/all', 403, { method: 'POST', admin: true, body: {} });
+    await request(front + '/api/v1/media/' + project + '/all', 403, { method: 'POST', admin: true, body: {} });
+    const rotated = await json(projects + '/' + project + '/key', 200, { method: 'POST', headers: operator });
+    assert.equal(rotated.code, project);
+    assert.equal(rotated.projectId, created.projectId);
+    assert.notEqual(rotated.keyId, created.keyId);
+    await request(api + '/all', [401, 403], { method: 'POST', headers, body: {} });
+    headers = { 'X-Project-Key': rotated.key };
+    await request(api + '/' + uploaded[0].id, 202, { method: 'DELETE', headers });
+    const job = await json(api, 202, { method: 'DELETE', headers });
+    assert.equal(job.queued, 1);
+    await waitUntil(async () => (await fetch(front + uploaded[0].path)).status === 404 &&
+      (await fetch(front + uploaded[1].path)).status === 404, 'Project images were not deleted');
+    await request(projects + '/' + project + '/key', 200, { method: 'DELETE', headers: operator });
   });
 
   let movie;
@@ -338,15 +383,15 @@ async function main() {
     await waitUntil(async () => (await fetch(media + shared, { method: 'HEAD' })).status === 404 && (await fetch(media + adImage, { method: 'HEAD' })).status === 404, 'Unreferenced ad images remained');
   });
 
-  await stage('8. Image persistence across media-storage restart', async () => {
+  await stage('8. Image persistence across Spring media middleware restart', async () => {
     const kept = (await upload('poster.png', 'general')).path;
-    const before = readFileSync(b64('general', kept), 'utf8');
+    const before = readFileSync(jpg(kept));
     compose('restart', 'media-storage');
-    await waitUntil(async () => (await fetch(media + '/health').catch(() => ({ status: 0 }))).status === 200, 'media-storage did not restart');
-    assert.equal(readFileSync(b64('general', kept), 'utf8'), before);
+    await waitUntil(async () => (await fetch(media + '/actuator/health').catch(() => ({ status: 0 }))).status === 200, 'Spring did not restart');
+    assert.deepEqual(readFileSync(jpg(kept)), before);
     assert.equal((await fetch(media + kept)).status, 200);
-    await request(media + '/internal/media/images/general/' + kept.split('/').pop(), 204, { method: 'DELETE', headers: { 'X-Media-Key': process.env.MEDIA_KEY } });
-    assert.equal((await fetch(media + kept)).status, 404);
+    await request(front + mediaApi + '/' + kept.split('/').pop(), 202, { method: 'DELETE', admin: true });
+    await waitUntil(async () => (await fetch(media + kept)).status === 404, 'Image was not deleted');
   });
 }
 

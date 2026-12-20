@@ -1,14 +1,24 @@
 package com.movie.features.auth.service.impl;
 
-import com.movie.Security;
+import lombok.RequiredArgsConstructor;
+import com.movie.config.Security;
 import com.movie.features.admin.service.AuditLogService;
 import com.movie.features.auth.repository.AccountRepository;
 import com.movie.features.auth.mapper.UserMapper;
 import com.movie.features.auth.mapper.RoleMapper;
 import com.movie.features.auth.service.AdministrationService;
 import com.movie.features.auth.service.AuthService;
-import com.movie.features.auth.dto.UserDtos.*;
-import com.movie.features.auth.dto.RoleDtos.*;
+import com.movie.features.auth.dto.request.UserFilterRequest;
+import com.movie.features.auth.dto.request.ProfileFields;
+import com.movie.features.auth.dto.request.UserCreate;
+import com.movie.features.auth.dto.request.UserUpdate;
+import com.movie.features.auth.dto.request.ProfileUpdate;
+import com.movie.features.auth.dto.request.PasswordChange;
+import com.movie.features.auth.dto.response.PasswordResetResponse;
+import com.movie.features.auth.dto.response.UserResponse;
+import com.movie.features.auth.dto.request.RoleFilterRequest;
+import com.movie.features.auth.dto.response.RoleResponse;
+import com.movie.features.auth.dto.request.RoleRequest;
 import com.movie.features.auth.repository.UserRepository;
 import com.movie.features.auth.repository.RoleRepository;
 import com.movie.features.auth.specification.UserSpecification;
@@ -16,8 +26,7 @@ import com.movie.features.auth.specification.RoleSpecification;
 import com.movie.shared.mapper.PaginationMapper;
 import org.springframework.data.domain.Sort;
 
-
-import com.movie.features.media.service.MediaService;
+import com.movie.features.media.service.MediaReferences;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.movie.shared.pagination.PaginationUtils;
 import com.movie.shared.dto.PaginationResponse;
@@ -28,15 +37,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.movie.features.auth.models.Role;
+import com.movie.features.auth.repository.PermissionRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @org.springframework.stereotype.Service
+@RequiredArgsConstructor
 public class AdministrationServiceImpl implements AdministrationService {
     private static final Set<String> RESERVED = Set.of("USER_MANAGE", "ROLE_MANAGE", "PERMISSION_MANAGE");
-    private final JdbcTemplate db;
+    private final PermissionRepository grants;
     private final AccountRepository accounts;
     private final BCryptPasswordEncoder encoder;
     private final AuthService auth;
@@ -47,25 +58,7 @@ public class AdministrationServiceImpl implements AdministrationService {
     private final RoleMapper roleMapper;
     private final PaginationMapper pagination;
     private final ObjectMapper json;
-    private final MediaService media;
-
-    public AdministrationServiceImpl(JdbcTemplate db, AccountRepository accounts, BCryptPasswordEncoder encoder, AuthService auth,
-                   AuditLogService audit, ObjectMapper json, MediaService media, UserMapper userMapper,
-                   UserRepository userRepository, RoleRepository roleRepository, RoleMapper roleMapper, PaginationMapper pagination) {
-        this.db = db;
-        this.accounts = accounts;
-        this.encoder = encoder;
-        this.auth = auth;
-        this.audit = audit;
-        this.json = json;
-        this.media = media;
-        this.userMapper = userMapper;
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.roleMapper = roleMapper;
-        this.pagination = pagination;
-    }
-
+    private final MediaReferences media;
 
     @Override
     public PaginationResponse<UserResponse> searchUsers(UserFilterRequest filter) {
@@ -84,7 +77,6 @@ public class AdministrationServiceImpl implements AdministrationService {
         return userMapper.toResponse(requireUser(resolveUser(id)));
     }
 
-
     @Transactional
     @Override
     public UserResponse createUser(UserCreate body, Security.Principal actor) {
@@ -92,18 +84,13 @@ public class AdministrationServiceImpl implements AdministrationService {
         return userMapper.toResponse(requireUser(id));
     }
 
-
-
     private long create(String email, String name, String password, String role, boolean enabled, ProfileFields profile, Security.Principal actor) {
         if (!Security.validEmail(email)) throw bad("Enter a valid email");
         checkPassword(password);
         lockRoles();
         requireRole(role);
-        long id = db.queryForObject("""
-                INSERT INTO users(email,display_name,password_hash,role,enabled,profile,created_by,updated_by)
-                VALUES (?,?,?,?,?,?::jsonb,?,?) RETURNING id
-                """, Long.class, email.toLowerCase(Locale.ROOT), name, encoder.encode(password), role, enabled, profile(profile), actor.getName(), actor.getName());
-        return id;
+        return accounts.createAccount(email.toLowerCase(Locale.ROOT), name, encoder.encode(password), role,
+                enabled, profile(profile), actor.getName());
     }
 
     @Transactional
@@ -118,12 +105,10 @@ public class AdministrationServiceImpl implements AdministrationService {
         requireRole(role);
         var name = provided(body.displayName(), (String) user.get("display_name"));
         if (name != null && name.isBlank()) throw bad("Name is required");
-        db.update("UPDATE users SET display_name=?, role=?, enabled=?, profile=profile || ?::jsonb, updated_at=now(), updated_by=?, version=version+1 WHERE id=?",
-                name, role, enabled, profile(body), actor.getName(), id);
+        accounts.updateAccount(id, name, role, enabled, profile(body), actor.getName());
         accountChanged(actor, id, user, role, enabled);
         return userMapper.toResponse(requireUser(id));
     }
-
 
     @Transactional
     @Override
@@ -133,8 +118,9 @@ public class AdministrationServiceImpl implements AdministrationService {
         var user = requireLockedUser(id);
         checkAdminStatus(actor, id, user, "", false);
         if (actor.userId() == id) throw bad("You cannot delete your own account");
-        db.update("UPDATE users SET enabled=false, is_deleted=true, deleted_at=now(), deleted_by=?, updated_by=?, updated_at=now(), version=version+1 WHERE id=?",
-                actor.getName(), actor.getName(), id);
+        media.lock();
+        media.queueReplaced(profileImages(user), Map.of(), "avatarUrl", "coverUrl");
+        accounts.deleteAccount(id, actor.getName());
         auth.revokeOther(id, null);
         return userMapper.toResponse(user);
     }
@@ -146,7 +132,7 @@ public class AdministrationServiceImpl implements AdministrationService {
         requireLockedUser(id);
         if (actor.userId() == id) throw bad("Use the profile page to change your own password");
         String temporary = auth.randomToken();
-        db.update("UPDATE users SET password_hash=?, updated_at=now(), updated_by=?, version=version+1 WHERE id=?", encoder.encode(temporary), actor.getName(), id);
+        accounts.changePassword(id, encoder.encode(temporary), actor.getName());
         auth.revokeOther(id, null);
         return new PasswordResetResponse(temporary);
     }
@@ -172,15 +158,22 @@ public class AdministrationServiceImpl implements AdministrationService {
         if (name != null && name.isBlank()) throw bad("Name is required");
         var changes = readProfile(body);
         if (body.avatarUrl() != null || body.coverUrl() != null) {
-            if (!accounts.permissions((String) account.get("role")).contains("MEDIA_CREATE")) {
+            boolean addingImage = (body.avatarUrl() != null && !body.avatarUrl().isBlank())
+                    || (body.coverUrl() != null && !body.coverUrl().isBlank());
+            if (addingImage && !accounts.permissions((String) account.get("role")).contains("MEDIA_CREATE")) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
             }
             media.lock();
             if (body.avatarUrl() != null) changes.put("avatarUrl", media.asset(body.avatarUrl(), "general"));
             if (body.coverUrl() != null) changes.put("coverUrl", media.asset(body.coverUrl(), "general"));
+            Map<String, Object> previous = profileImages(account);
+            Map<String, Object> current = new HashMap<>(previous);
+            for (String field : List.of("avatarUrl", "coverUrl")) {
+                if (changes.has(field)) current.put(field, changes.path(field).asText(null));
+            }
+            media.queueReplaced(previous, current, "avatarUrl", "coverUrl");
         }
-        db.update("UPDATE users SET display_name=?, profile=profile || ?::jsonb, updated_at=now(), updated_by=?, version=version+1 WHERE id=?",
-                name, changes.toString(), actor.getName(), actor.userId());
+        accounts.updateProfile(actor.userId(), name, changes.toString(), actor.getName());
         return profile(actor);
     }
 
@@ -193,26 +186,30 @@ public class AdministrationServiceImpl implements AdministrationService {
             throw bad("Current password is incorrect");
         }
         if (body.currentPassword().equals(body.newPassword())) throw bad("Choose a different password");
-        db.update("UPDATE users SET password_hash=?, updated_at=now(), updated_by=?, version=version+1 WHERE id=?", encoder.encode(body.newPassword()), actor.getName(), actor.userId());
+        accounts.changePassword(actor.userId(), encoder.encode(body.newPassword()), actor.getName());
         auth.revokeOther(actor.userId(), actor.sessionId());
     }
 
     @Override
     public List<RoleResponse> roles() {
-        return roleRepository.findAll(RoleSpecification.filter(new RoleFilterRequest()), Sort.by("name")).stream().map(roleMapper::toResponse).toList();
+        return roleRepository.findAll(RoleSpecification.filter(new RoleFilterRequest()), Sort.by("name")).stream().map(this::roleResponse).toList();
     }
 
     @Override
     public PaginationResponse<RoleResponse> searchRoles(RoleFilterRequest filter) {
         var sort = Map.of("name", "name", "code", "code", "createdAt", "createdAt", "updatedAt", "updatedAt", "userCount", "userCount");
         var page = roleRepository.findAll(RoleSpecification.filter(filter), PaginationUtils.createPageable(filter, sort, "createdAt", "id"));
-        var content = page.getContent().stream().map(roleMapper::toResponse).toList();
+        var content = page.getContent().stream().map(this::roleResponse).toList();
         return pagination.toPaginationResponse(page, content);
+    }
+
+    private RoleResponse roleResponse(com.movie.features.auth.models.Role role) {
+        return roleMapper.toResponse(role, accounts.permissions(role.getCode()));
     }
 
     @Override
     public List<String> permissions() {
-        return db.queryForList("SELECT code FROM permissions ORDER BY code", String.class);
+        return grants.codes();
     }
 
     @Transactional
@@ -221,33 +218,40 @@ public class AdministrationServiceImpl implements AdministrationService {
         if (request.code() == null || !request.code().matches("[A-Za-z][A-Za-z0-9_]{1,49}")) throw bad("Code: letters, digits, underscore (2-50)");
         String code = request.code().toUpperCase(Locale.ROOT);
         lockRoles();
-        UUID id = db.queryForObject("INSERT INTO roles(code,name,description,created_by,updated_by) VALUES (?,?,?,?,?) RETURNING id",
-                UUID.class, code, request.name(), request.description(), actor.getName(), actor.getName());
+        var role = new Role();
+        role.setCode(code);
+        role.setName(request.name());
+        role.setDescription(request.description());
+        role.setCreatedBy(actor.getName());
+        role.setUpdatedBy(actor.getName());
+        roleRepository.saveAndFlush(role);
         assignPermissions(code, request.permissions(), actor);
-        return roleMapper.toResponse(roleRepository.findById(id).orElseThrow());
+        return roleResponse(role);
     }
 
     @Transactional
     @Override
     public RoleResponse updateRole(UUID id, RoleRequest request, Security.Principal actor) {
         lockRoles();
-        String code = roleCode(id);
-        db.update("UPDATE roles SET name=?,description=?,updated_at=now(),updated_by=?,version=version+1 WHERE id=?", request.name(), request.description(), actor.getName(), id);
-        assignPermissions(code, request.permissions(), actor);
-        return roleMapper.toResponse(roleRepository.findById(id).orElseThrow());
+        var role = requireRole(id);
+        role.setName(request.name());
+        role.setDescription(request.description());
+        role.setUpdatedBy(actor.getName());
+        roleRepository.flush();
+        assignPermissions(role.getCode(), request.permissions(), actor);
+        return roleResponse(role);
     }
 
     @Transactional
     @Override
     public void deleteRole(UUID id, Security.Principal actor) {
         lockRoles();
-        String code = roleCode(id);
+        var role = requireRole(id);
+        String code = role.getCode();
         if (Set.of("ADMIN", "EDITOR").contains(code)) throw bad("Built-in roles cannot be deleted");
-        if (db.queryForObject("SELECT count(*) FROM users WHERE role=? AND NOT is_deleted", Long.class, code) > 0) {
-            throw bad("This role still has assigned users");
-        }
-        db.update("UPDATE roles SET is_deleted=true, deleted_at=now(), deleted_by=?, updated_by=?, updated_at=now(), version=version+1 WHERE id=?",
-                actor.getName(), actor.getName(), id);
+        if (accounts.countByRole(code) > 0) throw bad("This role still has assigned users");
+        role.softDelete(actor.getName());
+        role.setUpdatedBy(actor.getName());
     }
 
     private void assignPermissions(String code, Set<String> permissions, Security.Principal actor) {
@@ -257,25 +261,25 @@ public class AdministrationServiceImpl implements AdministrationService {
             return;
         }
         if (permissions.stream().anyMatch(RESERVED::contains)) throw bad("Administrative permissions belong to the Administrator role");
-        if (!db.queryForList("SELECT code FROM permissions", String.class).containsAll(permissions)) throw bad("Unknown permission");
-        db.update("DELETE FROM role_permissions WHERE role_code=?", code);
+        if (!grants.codes().containsAll(permissions)) throw bad("Unknown permission");
+        grants.removeFromRole(code);
         for (String permission : permissions) {
-            db.update("INSERT INTO role_permissions(role_code,permission_code) VALUES (?,?)", code, permission);
+            grants.grant(code, permission);
         }
         audit.record(actor.userId(), "UPDATE", "PERMISSION", code);
     }
 
-    private String roleCode(UUID id) {
-        return db.queryForList("SELECT code FROM roles WHERE id=? AND NOT is_deleted", String.class, id).stream().findFirst()
+    private Role requireRole(UUID id) {
+        return roleRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found"));
     }
 
     private void requireRole(String code) {
-        if (code == null || db.queryForList("SELECT code FROM roles WHERE code=? AND NOT is_deleted", String.class, code).isEmpty()) throw bad("Unknown role");
+        if (code == null || !roleRepository.existsByCodeAndIsDeletedFalse(code)) throw bad("Unknown role");
     }
 
     private Map<String, Object> requireLockedUser(long id) {
-        if (db.queryForList("SELECT id FROM users WHERE id=? AND NOT is_deleted FOR UPDATE", Long.class, id).isEmpty()) throw missingUser();
+        accounts.lockAccount(id).orElseThrow(AdministrationServiceImpl::missingUser);
         return requireUser(id);
     }
 
@@ -286,7 +290,7 @@ public class AdministrationServiceImpl implements AdministrationService {
     }
 
     private void lockRoles() {
-        db.queryForObject("SELECT code FROM roles WHERE code='ADMIN' FOR UPDATE", String.class);
+        roleRepository.lockAdminRole().orElseThrow();
         var actor = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if (actor != null && actor.getPrincipal() instanceof Security.Principal principal) {
             var user = accounts.get(principal.userId());
@@ -300,7 +304,7 @@ public class AdministrationServiceImpl implements AdministrationService {
         if (!"ADMIN".equals(current.get("role")) || (enabled && "ADMIN".equals(role))) return;
         if (actor.userId() == id) throw bad("Your account must remain an enabled administrator");
         if (Boolean.TRUE.equals(current.get("enabled")) &&
-                db.queryForObject("SELECT count(*) FROM users WHERE role='ADMIN' AND enabled AND NOT is_deleted", Long.class) <= 1) {
+                accounts.countActiveAdmins() <= 1) {
             throw bad("At least one administrator must remain active");
         }
     }
@@ -320,6 +324,17 @@ public class AdministrationServiceImpl implements AdministrationService {
         throw bad("Unknown account status");
     }
 
+    private Map<String, Object> profileImages(Map<String, Object> account) {
+        try {
+            var profile = json.readTree(account.get("profile").toString());
+            Map<String, Object> images = new HashMap<>();
+            images.put("avatarUrl", profile.path("avatarUrl").asText(null));
+            images.put("coverUrl", profile.path("coverUrl").asText(null));
+            return images;
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException("Cannot read profile", error);
+        }
+    }
 
     private String profile(ProfileFields body) { return readProfile(body).toString(); }
 

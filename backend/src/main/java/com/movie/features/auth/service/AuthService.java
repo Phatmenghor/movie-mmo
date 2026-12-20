@@ -1,7 +1,7 @@
 package com.movie.features.auth.service;
 
-import com.movie.Security;
-import com.movie.features.auth.dto.AuthDtos.LoginResponse;
+import com.movie.config.Security;
+import com.movie.features.auth.dto.response.LoginResponse;
 import java.util.UUID;
 
 public interface AuthService {

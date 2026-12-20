@@ -1,0 +1,9 @@
+app:
+  media:
+    storage: ${MEDIA_STORAGE_MODE:DATABASE}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}

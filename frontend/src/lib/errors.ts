@@ -1,9 +1,11 @@
 /* One place that turns any failure (API error, network problem, unknown throw) into a short, friendly sentence. */
 
+import type { ApiFailure } from "./api-contract";
+
 interface ErrorLike {
   message?: string;
   code?: string;
-  response?: { status?: number; data?: { message?: string } };
+  response?: { status?: number; data?: Partial<ApiFailure> };
 }
 
 /** Plain-language message per HTTP status, used when the server gave nothing readable. */
@@ -28,6 +30,11 @@ export const GENERIC_MESSAGE = "Something went wrong. Please try again.";
 
 /** Technical wording that should never reach a person. */
 const TECHNICAL = /(exception|stack|null pointer|sql|hibernate|jdbc|undefined|nullpointer|status code \d+|axioserror|unexpected token|cannot read)/i;
+
+export function getErrorCode(error: unknown): string | undefined {
+  const code = (error as ErrorLike | null)?.response?.data?.data?.errorCode;
+  return typeof code === "string" ? code : undefined;
+}
 
 export function getErrorMessage(error: unknown, fallback?: string): string {
   const e = (error ?? {}) as ErrorLike;

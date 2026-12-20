@@ -1,6 +1,16 @@
 package com.movie.features.catalog.service;
 
-import com.movie.features.catalog.dto.CatalogDtos.*;
+import com.movie.features.catalog.dto.request.Genre;
+import com.movie.features.catalog.dto.request.Movie;
+import com.movie.features.catalog.dto.request.Ad;
+import com.movie.features.catalog.dto.request.AdsSettingsRequest;
+import com.movie.features.catalog.dto.response.AdsSettingsResponse;
+import com.movie.features.catalog.dto.request.CatalogFilter;
+import com.movie.features.catalog.dto.request.MovieFilter;
+import com.movie.features.catalog.dto.request.AdFilter;
+import com.movie.features.catalog.dto.response.MovieResponse;
+import com.movie.features.catalog.dto.response.GenreResponse;
+import com.movie.features.catalog.dto.response.AdResponse;
 import com.movie.shared.dto.PaginationResponse;
 
 public interface CatalogService {

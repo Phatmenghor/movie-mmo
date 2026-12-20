@@ -18,7 +18,8 @@ import { showToast } from "@/components/shared/common/show-toast";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { useI18n } from "@/context/i18n-provider";
 import type { Ad, Genre, Movie } from "@/catalog";
-import { upload, type ImageCategory } from "./client";
+import { resolveImageUrl } from "@/lib/files";
+import { upload, type ImageCategory } from "@/lib/media-client";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/utils/axios/api";
 import { useServerList } from "@/hooks/use-server-list";
 import { getErrorMessage } from "@/lib/errors";
@@ -161,7 +162,7 @@ function CatalogEditor({ row, kind, genres, entity, onClose, onSaved }: {
     {assets[asset] && <div className="flex items-center gap-3">
       {/* A direct URL serves decoded image bytes from the storage service. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={assets[asset]} alt={t(key)} className="max-h-24 max-w-40 rounded-md object-contain" />
+      <img src={resolveImageUrl(assets[asset], "thumb")} alt={t(key)} className="max-h-24 max-w-40 rounded-md object-contain" />
       <AppButton type="button" size="sm" variant="outline" onClick={() => { setAssets(old => ({ ...old, [asset]: null })); setDirty(true); }}>{t("common.remove")}</AppButton>
     </div>}
   </div>;

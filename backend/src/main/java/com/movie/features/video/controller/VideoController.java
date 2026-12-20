@@ -1,6 +1,18 @@
 package com.movie.features.video.controller;
 
-import com.movie.features.video.dto.VideoDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.features.video.dto.request.ProviderUpdate;
+import com.movie.features.video.dto.request.SourceInput;
+import com.movie.features.video.dto.request.SourceUpdate;
+import com.movie.features.video.dto.request.Validate;
+import com.movie.features.video.dto.request.PlaybackEvent;
+import com.movie.features.video.dto.response.ProviderResponse;
+import com.movie.features.video.dto.response.ProviderHealthResponse;
+import com.movie.features.video.dto.response.ProviderTestResponse;
+import com.movie.features.video.dto.response.SourceResponse;
+import com.movie.features.video.dto.response.ValidationResponse;
+import com.movie.features.video.dto.response.SourceVerificationResponse;
+import com.movie.features.video.dto.response.PlaybackResponse;
 import com.movie.features.video.service.VideoService;
 import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
@@ -12,11 +24,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1")
+@RequiredArgsConstructor
 public class VideoController {
     private final VideoService service;
-
-    public VideoController(VideoService service) { this.service = service; }
 
     @GetMapping("/admin/providers")
     @PreAuthorize("hasAuthority('VIDEO_PROVIDER_VIEW')")

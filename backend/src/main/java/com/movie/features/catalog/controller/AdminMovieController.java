@@ -1,6 +1,9 @@
 package com.movie.features.catalog.controller;
 
-import com.movie.features.catalog.dto.CatalogDtos.*;
+import lombok.RequiredArgsConstructor;
+import com.movie.features.catalog.dto.request.Movie;
+import com.movie.features.catalog.dto.request.MovieFilter;
+import com.movie.features.catalog.dto.response.MovieResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
@@ -11,11 +14,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1/admin/movies")
+@RequiredArgsConstructor
 public class AdminMovieController {
     private final CatalogService service;
-
-    public AdminMovieController(CatalogService service) { this.service = service; }
 
     @PostMapping("/all")
     @PreAuthorize("hasAuthority('MOVIE_VIEW')")

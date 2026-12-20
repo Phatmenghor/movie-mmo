@@ -1,7 +1,8 @@
 package com.movie.features.video.controller;
 
-import com.movie.features.video.dto.VideoDtos.UploadRequest;
-import com.movie.features.video.dto.VideoDtos.UploadedVideo;
+import lombok.RequiredArgsConstructor;
+import com.movie.features.video.dto.request.UploadRequest;
+import com.movie.features.video.dto.response.UploadedVideo;
 import com.movie.features.video.service.ProviderUploadService;
 import com.movie.shared.aop.Audited;
 import com.movie.shared.dto.ApiResponse;
@@ -11,10 +12,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+
 @RequestMapping("/api/v1/admin/movies/{id}/sources/upload")
+@RequiredArgsConstructor
 public class VideoUploadController {
     private final ProviderUploadService uploads;
-    public VideoUploadController(ProviderUploadService uploads) { this.uploads = uploads; }
 
     @PostMapping(consumes = "multipart/form-data")
     @ResponseStatus(HttpStatus.CREATED)
