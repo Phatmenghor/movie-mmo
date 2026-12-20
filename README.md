@@ -38,23 +38,25 @@ Compose runs PostgreSQL 16, Redis 7, the Spring Boot Movie backend, the Spring B
 
 ### Image storage
 
-Spring accepts JPEG, PNG, and WebP, validates dimensions before decoding, and stores compressed JPEGs. The small variant fits within 320 pixels, and the large variant within 1600 pixels, without upscaling. Transparent pixels use a white background. Use `variants=SMALL` for an avatar or omit it to create both sizes. Batch uploads use repeated `files` parts.
+Resource Storage validates JPEG, PNG, and WebP uploads and stores compressed JPEGs. Set its upload, batch, and image dimension limits with `IMAGE_MAX_SIZE_MB`, `IMAGE_MAX_BATCH`, and `IMAGE_MAX_PIXELS`. The small variant fits within 320 pixels, and the large variant within 1600 pixels, without upscaling. Transparent pixels use a white background. Use `variants=SMALL` for an avatar or omit it to create both sizes. Batch uploads use repeated `files` parts.
 
-New uploads are indexed in PostgreSQL. File mode writes JPGs under `backend/storage/{project}/{YYYY-MM}/{category}/`. Database mode stores JPEG bytes in PostgreSQL and is the default for the Spring `dev` profile. Existing Base64 files remain readable through their original URLs. Backups should include both PostgreSQL and the media directory if either file-mode or legacy media exists.
+New uploads are indexed in PostgreSQL. File mode creates `{project}/{YYYY-MM}/{category}/` under the configured Resource Storage root on upload. The project comes from the server-side key, the month uses UTC, and the category comes from the multipart form. Database mode stores JPEG bytes in PostgreSQL and is the default for the Spring `dev` profile. Existing Base64 files remain readable through their original URLs. Backups should include both PostgreSQL and the media directory if either file-mode or legacy media exists.
 
 | Endpoint | Use |
 | --- | --- |
 | `POST /api/v1/admin/media/projects` | Administrator creates a project with a JSON `code` and receives its key once |
 | `POST /api/v1/admin/media/projects/{project}/key` | Administrator issues a replacement key |
 | `DELETE /api/v1/admin/media/projects/{project}/key` | Administrator revokes the key |
-| `POST /api/v1/media/{project}/upload` | Upload one image using multipart `file`, `category`, and optional `variants` |
-| `POST /api/v1/media/{project}/upload-multiple` | Upload several images using multipart `files`, `category`, and optional `variants` |
-| `POST /api/v1/media/{project}/all` | List metadata with pagination, sort, search, and category filters |
-| `DELETE /api/v1/media/{project}/{id}` | Queue one unreferenced image for cleanup |
-| `DELETE /api/v1/media/{project}` | Queue unreferenced images under this project key |
+| `POST /api/v1/media/upload` | Upload one image using multipart `file`, `category`, and optional `variants` |
+| `POST /api/v1/media/upload-multiple` | Upload several images using multipart `files`, `category`, and optional `variants` |
+| `POST /api/v1/media/all` | List metadata with pagination, sort, search, and category filters |
+| `POST /api/v1/media/references` | Validate that a stored path belongs to the caller’s project and matches the requested category |
+| `GET /api/v1/media/storage` | Read project storage metrics |
+| `DELETE /api/v1/media/{id}` | Queue one unreferenced image and return its metadata |
+| `DELETE /api/v1/media` | Queue unreferenced images and return their metadata |
 | `GET /media/files/{project}/{month}/{category}/{id}?size=small` | Public JPEG delivery. Use `size=large` for preview or download |
 
-Integrations send `X-Project-Key` from their server. Store the generated key as a secret. PostgreSQL stores only its digest. The movie admin frontend uses its existing bearer access token. Upload results contain the base path and available variant URLs. Cleanup rechecks movie, ad, genre, and profile references before removing data. External projects should remove their own references before requesting bulk deletion.
+Integrations send `X-Project-Key` from their server. Store the generated key as a secret. PostgreSQL stores only its digest. The Movie frontend uses its bearer access token with Movie’s `/api/v1/media` gateway for uploads, listing, storage metrics, and individual deletion. The gateway checks Movie permissions and calls Resource Storage with its server-side key. Upload results contain the base path and available variant URLs. Cleanup rechecks movie, ad, genre, and profile references before removing data. External projects should remove their own references before requesting bulk deletion.
 
 
 ### Video providers and sources
@@ -96,7 +98,9 @@ Use the globe menu for **English** or **ខ្មែរ**. The browser cookie dr
 
 Movie and Resource Storage use Spring Data JPA repositories. Catalog entities use specifications for filtering and pagination. Named native queries in repositories handle PostgreSQL features such as advisory locks, JSON updates and cleanup queues.
 
-Both services return a readable message, stable `data.errorCode`, and optional validation details in `data.fields`. The frontend proxy uses the same contract when an upstream service is unavailable. Movie sends its project key server-side, and Resource Storage resolves the project from that key.
+Successful record updates and deletions return their response DTOs under `data`. Media deletion returns HTTP 202 with metadata for the assets queued for cleanup.
+
+Both services return a readable message, stable `data.errorCode`, and optional validation details in `data.fields`. Movie forwards Resource Storage validation errors to callers. If Resource Storage is unavailable or rejects Movie’s server-side credentials, the gateway returns HTTP 503 with `SERVICE_UNAVAILABLE`. See the [reusable error handler](resource-storage/README.md#reusing-the-api-error-handler).
 
 ## Operations and verification
 

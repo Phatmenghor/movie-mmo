@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AppButton } from "@/components/custom/app-button";
 import { ConfirmModal } from "@/components/shared/modal/confirm-modal";
 import { showToast } from "@/components/shared/common/show-toast";
-import { axiosClientWithAuth } from "@/utils/axios";
+import { apiPost } from "@/utils/axios/api";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { useOptionalI18n } from "@/context/i18n-provider";
 import { AppImage } from "@/components/custom/app-image";
@@ -108,7 +108,7 @@ export function UserDetailModal({ user, onClose, onEdit }: { user: AdminUserResp
     </DetailModal>
     <ConfirmModal isOpen={revoking} onClose={() => setRevoking(false)} title={t("users.revoke")}
       description={t("users.revokeConfirm")} itemName={user.displayName} onConfirm={async () => {
-        await axiosClientWithAuth.post("/api/v1/admin/users/" + user.id + "/revoke-sessions");
+        await apiPost<AdminUserResponseModel>("/api/v1/admin/users/" + user.id + "/revoke-sessions");
         setRevoking(false);
         showToast.success(t("users.revoked"));
       }} />

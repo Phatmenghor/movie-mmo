@@ -89,9 +89,8 @@ public class VideoController {
     @DeleteMapping("/admin/movies/{id}/sources/{sourceId}")
     @PreAuthorize("hasAuthority('VIDEO_SOURCE_DELETE')")
     @Audited(action = "DELETE", entityType = "VIDEO_SOURCE", idArgument = 1)
-    public ApiResponse<Void> deleteSource(@PathVariable long id, @PathVariable long sourceId) {
-        service.deleteSource(id, sourceId);
-        return ApiResponse.success("Source deleted successfully");
+    public ApiResponse<SourceResponse> deleteSource(@PathVariable long id, @PathVariable long sourceId) {
+        return ApiResponse.success("Source deleted successfully", service.deleteSource(id, sourceId));
     }
 
     @GetMapping("/movies/{id}/sources")

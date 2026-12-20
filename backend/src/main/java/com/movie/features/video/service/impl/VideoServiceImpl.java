@@ -515,11 +515,14 @@ public class VideoServiceImpl implements VideoService {
         return mapper.convertValue(result, SourceVerificationResponse.class);
     }
 
+    @Transactional
     @Override
-    public void deleteSource(long id, long sourceId) {
-        if (queries.deleteSource(sourceId, id) == 0) {
+    public SourceResponse deleteSource(long id, long sourceId) {
+        var deleted = queries.deleteSource(sourceId, id);
+        if (deleted == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found");
         }
+        return sourceResponse(deleted);
     }
 
     // ---------- public ----------

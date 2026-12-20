@@ -66,8 +66,7 @@ public class AdminUserController {
 
     @PostMapping("/{id}/revoke-sessions")
     @Audited(action = "REVOKE_SESSIONS", entityType = "USER", idArgument = 0)
-    public ApiResponse<Void> revokeSessions(@PathVariable UUID id, @AuthenticationPrincipal Security.Principal actor) {
-        service.revokeSessions(id, actor);
-        return ApiResponse.success("Sessions revoked");
+    public ApiResponse<UserResponse> revokeSessions(@PathVariable UUID id, @AuthenticationPrincipal Security.Principal actor) {
+        return ApiResponse.success("Sessions revoked", service.revokeSessions(id, actor));
     }
 }

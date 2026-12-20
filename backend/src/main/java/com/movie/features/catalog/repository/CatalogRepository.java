@@ -3,8 +3,6 @@ package com.movie.features.catalog.repository;
 import com.movie.features.catalog.dto.request.*;
 import com.movie.features.catalog.dto.response.*;
 import com.movie.features.catalog.mapper.CatalogMapper;
-import com.movie.features.catalog.models.Ad;
-import com.movie.features.catalog.models.Genre;
 import com.movie.features.catalog.models.Movie;
 import com.movie.features.catalog.specification.CatalogSpecification;
 import java.util.List;
@@ -36,9 +34,8 @@ public class CatalogRepository {
             case "trending" -> Sort.by(Sort.Direction.DESC, "trending", "id");
             default -> LATEST;
         };
-        var published = published().and(CatalogSpecification.search(query.q(), "title"));
-        if (query.genre() != null) published = published.and((root, criteria, cb) -> cb.equal(root.get("genre").get("id"), query.genre()));
-        return movies.findAll(published, PageRequest.of(query.page(), 24, sort)).map(mapper::movie).getContent();
+        return movies.findAll(CatalogSpecification.publicMovies(query), PageRequest.of(query.page(), 24, sort))
+                .map(mapper::movie).getContent();
     }
 
     public HomeResponse home() {
@@ -50,11 +47,7 @@ public class CatalogRepository {
     }
 
     private List<MovieResponse> movieRows(Specification<Movie> filter, int size, Sort sort) {
-        return movies.findAll(published().and(filter), PageRequest.of(0, size, sort)).map(mapper::movie).getContent();
-    }
-
-    private static Specification<Movie> published() {
-        return (root, query, cb) -> cb.isTrue(root.get("published"));
+        return movies.findAll(CatalogSpecification.published().and(filter), PageRequest.of(0, size, sort)).map(mapper::movie).getContent();
     }
 
     public MovieResponse movie(long id) {
@@ -75,23 +68,15 @@ public class CatalogRepository {
     }
 
     public Page<MovieResponse> searchMovies(MovieFilter filter) {
-        Specification<Movie> search = CatalogSpecification.<Movie>search(filter.getSearch(), "title")
-                .and(CatalogSpecification.ordered(filter, "title"));
-        if (filter.getGenreId() != null) search = search.and((root, query, cb) -> cb.equal(root.get("genre").get("id"), filter.getGenreId()));
-        if (filter.getStatus() != null) search = search.and((root, query, cb) -> cb.equal(root.get("published"), "PUBLISHED".equals(filter.getStatus())));
-        return movies.findAll(search, page(filter)).map(mapper::movie);
+        return movies.findAll(CatalogSpecification.adminMovies(filter), page(filter)).map(mapper::movie);
     }
 
     public Page<GenreResponse> searchGenres(CatalogFilter filter) {
-        return genres.findAll(CatalogSpecification.<Genre>search(filter.getSearch(), "name")
-                .and(CatalogSpecification.ordered(filter, "name")), page(filter)).map(mapper::genre);
+        return genres.findAll(CatalogSpecification.adminGenres(filter), page(filter)).map(mapper::genre);
     }
 
     public Page<AdResponse> searchAds(AdFilter filter) {
-        Specification<Ad> search = CatalogSpecification.<Ad>search(filter.getSearch(), "title")
-                .and(CatalogSpecification.ordered(filter, "title"));
-        if (filter.getStatus() != null) search = search.and((root, query, cb) -> cb.equal(root.get("enabled"), "ENABLED".equals(filter.getStatus())));
-        return ads.findAll(search, page(filter)).map(mapper::ad);
+        return ads.findAll(CatalogSpecification.adminAds(filter), page(filter)).map(mapper::ad);
     }
 
     private static PageRequest page(CatalogFilter filter) {

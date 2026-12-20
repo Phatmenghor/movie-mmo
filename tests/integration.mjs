@@ -9,7 +9,7 @@ const jpg = path => (process.env.MOVIE_STORAGE || 'backend/storage') + path.slic
 const front = 'http://localhost:' + (process.env.FRONTEND_PORT || '3300');
 const backend = 'http://localhost:' + (process.env.BACKEND_PORT || '8381');
 const media = 'http://localhost:' + (process.env.MEDIA_PORT || '8390');
-const mediaApi = '/api/v1/media/movie';
+const mediaApi = '/api/v1/media';
 const suffix = Date.now();
 const fixture = name => readFileSync('tests/fixtures/images/' + name);
 const video = readFileSync('tests/fixtures/sample.mp4');
@@ -122,6 +122,13 @@ async function main() {
     await request(backend + '/api/v1/admin/users/all', 403, { method: 'POST', headers, body: {} });
     await request(backend + '/api/v1/admin/users/' + user.id, 200, { method: 'PUT', admin: true, body: { status: 'INACTIVE' } });
     await request(backend + '/api/v1/admin/movies/all', 401, { method: 'POST', headers, body: {} });
+    const rolePath = backend + '/api/v1/admin/roles';
+    const role = await json(rolePath, 201, { method: 'POST', admin: true, body: { code: 'VERIFY_' + suffix, name: 'Verification' } });
+    assert.match(role.id, /^[0-9a-f-]{36}$/);
+    const updatedRole = await json(rolePath + '/' + role.id, 200, { method: 'PUT', admin: true, body: { name: 'Updated verification' } });
+    const deletedRole = await json(rolePath + '/' + role.id, 200, { method: 'DELETE', admin: true });
+    assert.equal(deletedRole.id, updatedRole.id);
+    assert.equal(deletedRole.name, 'Updated verification');
   });
 
   const upload = async (name, category, via = front, headers = {}) => {
@@ -162,12 +169,40 @@ async function main() {
     await bad(new Blob([video]), 'general', 415);
     await bad(new Blob([video]), 'videos', 415);
     await bad(new Blob(['not an image']), 'general', 415);
-    await bad(new Blob([fixture('poster.png')]), '../../etc', 400);
+    const keyOnly = front + '/api/v1/media';
+    const dynamic = new FormData();
+    dynamic.set('file', new Blob([fixture('poster.png')]), 'poster.png');
+    dynamic.set('category', 'Catalog_2027');
+    const dynamicImage = await json(keyOnly + '/upload', 201, { method: 'POST', admin: true, body: dynamic });
+    assert.match(dynamicImage.path, /^\/media\/files\/movie\/\d{4}-\d{2}\/Catalog_2027\//);
+    const dynamicList = await json(keyOnly + '/all', 200, { method: 'POST', admin: true, body: { category: 'Catalog_2027' } });
+    assert.ok(dynamicList.content.some(item => item.id === dynamicImage.id));
+    await request(keyOnly + '/storage', 200, { admin: true });
+
+    for (const category of ['bad category!', undefined]) {
+      const invalid = new FormData();
+      invalid.set('file', new Blob([fixture('poster.png')]), 'poster.png');
+      if (category !== undefined) invalid.set('category', category);
+      const rejected = await request(keyOnly + '/upload', 400, { method: 'POST', admin: true, body: invalid });
+      assert.match(rejected.headers.get('cache-control'), /no-store/);
+      const failure = await rejected.json();
+      assert.equal(failure.success, false);
+      assert.equal(failure.data.errorCode, 'VALIDATION_FAILED');
+      assert.equal(typeof failure.data.fields.category, 'string');
+    }
+    const auditSearch = await json(front + '/api/v1/admin/audit-logs/all', 200, {
+      method: 'POST', admin: true, body: { search: 'movie' },
+    });
+    assert.ok(Array.isArray(auditSearch.content));
+    const wrongMethod = await request(keyOnly + '/all', 405, { admin: true });
+    assert.match(wrongMethod.headers.get('allow'), /POST/);
+    assert.equal((await wrongMethod.json()).data.errorCode, 'METHOD_NOT_ALLOWED');
+    await request(keyOnly + '/' + dynamicImage.id, 202, { method: 'DELETE', admin: true });
     await bad(new Blob([fixture('poster.png')]), 'posters', 401, {});
     await request(media + '/media/videos/00000000-0000-4000-8000-000000000000.mp4', 404);
     await request(front + '/media/images/posters/..%2f..%2fmetadata', [400, 404]);
     await request(media + '/internal/metrics', [401, 403, 404]);
-    const metrics = await json(front + '/api/v1/admin/storage', 200, { admin: true });
+    const metrics = await json(front + '/api/v1/media/storage', 200, { admin: true });
     assert.equal(metrics.metrics.encoding, 'file');
     assert.ok(metrics.metrics.totalImages >= 5);
     const project = 'verify-' + suffix;
@@ -179,7 +214,7 @@ async function main() {
     assert.match(created.projectId, /^[0-9a-f-]{36}$/);
     assert.match(created.keyId, /^[0-9a-f-]{36}$/);
     let headers = { 'X-Project-Key': created.key };
-    const api = media + '/api/v1/media/' + project;
+    const api = media + mediaApi;
     const batch = new FormData();
     batch.set('category', 'general');
     batch.set('variants', 'SMALL');
@@ -195,16 +230,19 @@ async function main() {
     await request(front + mediaApi + '/all', [401, 403], { method: 'POST', headers, body: {} });
     await request(media + mediaApi + '/all', 403, { method: 'POST', headers, body: {} });
     await request(media + mediaApi + '/all', 403, { method: 'POST', admin: true, body: {} });
-    await request(front + '/api/v1/media/' + project + '/all', 403, { method: 'POST', admin: true, body: {} });
+    await request(front + '/api/v1/media/' + project + '/all', 404, { method: 'POST', admin: true, body: {} });
     const rotated = await json(projects + '/' + project + '/key', 200, { method: 'POST', headers: operator });
     assert.equal(rotated.code, project);
     assert.equal(rotated.projectId, created.projectId);
     assert.notEqual(rotated.keyId, created.keyId);
     await request(api + '/all', [401, 403], { method: 'POST', headers, body: {} });
     headers = { 'X-Project-Key': rotated.key };
-    await request(api + '/' + uploaded[0].id, 202, { method: 'DELETE', headers });
+    const deletedAsset = await json(api + '/' + uploaded[0].id, 202, { method: 'DELETE', headers });
+    assert.equal(deletedAsset.path, uploaded[0].path);
+    assert.equal(deletedAsset.filename, 'first.png');
     const job = await json(api, 202, { method: 'DELETE', headers });
     assert.equal(job.queued, 1);
+    assert.equal(job.items[0].id, uploaded[1].id);
     await waitUntil(async () => (await fetch(front + uploaded[0].path)).status === 404 &&
       (await fetch(front + uploaded[1].path)).status === 404, 'Project images were not deleted');
     await request(projects + '/' + project + '/key', 200, { method: 'DELETE', headers: operator });
@@ -371,7 +409,9 @@ async function main() {
       const { verifyBrowser } = await import('./browser.mjs');
       await verifyBrowser({ front, movie, fixture, email: process.env.APP_ADMIN_EMAIL, password: process.env.APP_ADMIN_PASSWORD });
     }
-    await request(backend + '/api/v1/admin/movies/' + movie.id, 200, { method: 'DELETE', admin: true });
+    const deletedMovie = await json(backend + '/api/v1/admin/movies/' + movie.id, 200, { method: 'DELETE', admin: true });
+    assert.equal(deletedMovie.id, movie.id);
+    assert.equal(deletedMovie.poster, poster);
     assert.equal((await fetch(media + shared)).status, 200, 'Image shared with an ad must survive movie deletion');
     await waitUntil(async () => ['posters', 'banners', 'thumbnails'].every((_, i) => true) && (await fetch(media + poster, { method: 'HEAD' })).status === 404
       && (await fetch(media + banner, { method: 'HEAD' })).status === 404 && (await fetch(media + thumbnail, { method: 'HEAD' })).status === 404, 'Deleted images remained available');

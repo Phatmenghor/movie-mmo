@@ -24,12 +24,12 @@ const signedIn = await call('/api/v1/auth/login', 200, {
 });
 const token = (await signedIn.json()).data.accessToken;
 const authorization = { Authorization: 'Bearer ' + token };
-const storage = (await (await call('/api/v1/admin/storage', 200, { headers: authorization })).json()).data;
+const storage = (await (await call('/api/v1/media/storage', 200, { headers: authorization })).json()).data;
 assert.equal(storage.metrics.encoding, 'database', 'dev profile selects database storage');
 const form = new FormData();
 form.set('category', 'general');
 form.set('file', new Blob([readFileSync('tests/fixtures/images/poster.png')]), 'development-media.png');
-const uploaded = (await (await call('/api/v1/media/movie/upload', 201, {
+const uploaded = (await (await call('/api/v1/media/upload', 201, {
   method: 'POST', body: form, headers: authorization,
 })).json()).data;
 assert.match(uploaded.id, /^[0-9a-f-]{36}$/);
@@ -41,22 +41,25 @@ const small = await call(uploaded.smallUrl, 200);
 assert.equal(large.headers.get('content-type'), 'image/jpeg');
 assert.ok((await large.arrayBuffer()).byteLength > (await small.arrayBuffer()).byteLength);
 const spec = await (await call('/v3/api-docs', 200)).json();
-for (const path of ['/api/v1/media/{project}/upload', '/api/v1/media/{project}/upload-multiple', '/api/v1/media/{project}/{id}',
-  '/api/v1/media/{project}', '/api/v1/admin/media/projects/{project}/key']) {
+for (const path of ['/api/v1/media/upload', '/api/v1/media/upload-multiple', '/api/v1/media/{id}',
+  '/api/v1/media', '/api/v1/admin/media/projects/{project}/key']) {
   assert.ok(spec.paths[path], path + ' documented');
 }
 const movieSpec = await (await fetch(movie + '/v3/api-docs')).json();
 assert.ok(movieSpec.paths['/api/v1/auth/login']);
 assert.ok(movieSpec.paths['/api/v1/movies']);
-assert.ok(movieSpec.paths['/api/v1/media/{project}/upload']);
+assert.ok(movieSpec.paths['/api/v1/media/upload']);
+assert.ok(movieSpec.paths['/api/v1/media/storage']);
+assert.ok(!Object.keys(movieSpec.paths).some(path => path.startsWith('/api/v1/media/{project}')));
 assert.ok(!movieSpec.paths['/api/v1/admin/media/projects/{project}/key']);
 assert.ok(!spec.paths['/api/v1/auth/login']);
 assert.ok(spec.paths['/api/v1/media/upload']);
 assert.ok(spec.paths['/api/v1/media/all']);
+assert.ok(!Object.keys(spec.paths).some(path => path.startsWith('/api/v1/media/{project}')));
 assert.equal(spec.components.securitySchemes.projectKey.name, 'X-Project-Key');
 const profileHeaders = { ...authorization, 'Content-Type': 'application/json' };
 await call('/api/v1/users/profile', 200, { method: 'PUT', headers: profileHeaders, body: JSON.stringify({ avatarUrl: uploaded.path }) });
-await call('/api/v1/media/movie/' + uploaded.id, 409, { method: 'DELETE', headers: authorization });
+await call('/api/v1/media/' + uploaded.id, 409, { method: 'DELETE', headers: authorization });
 await call('/api/v1/users/profile', 200, { method: 'PUT', headers: profileHeaders, body: JSON.stringify({ avatarUrl: '' }) });
 for (let tries = 0; tries < 30; tries++) {
   if ((await fetch(base + uploaded.path)).status === 404) break;

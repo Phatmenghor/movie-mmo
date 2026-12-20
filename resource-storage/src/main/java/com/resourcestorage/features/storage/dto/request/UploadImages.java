@@ -8,5 +8,5 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
-public record UploadImages(@NotNull @Size(min = 1, max = 12) List<@NotNull MultipartFile> files,
+public record UploadImages(@NotNull @Size(min = 1) List<@NotNull MultipartFile> files,
                            @NotNull @Pattern(regexp = MediaNames.CATEGORY) String category, VariantMode variants) {}

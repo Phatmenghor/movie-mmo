@@ -81,7 +81,7 @@ export function CatalogPage({ kind }: { kind: Kind }) {
     if (!deleting) return;
     setDeleteBusy(true);
     try {
-      await apiDelete(endpoint + "/" + deleting.id);
+      await apiDelete<Row>(endpoint + "/" + deleting.id);
       setDeleting(undefined);
       showToast.success(t("notifications.deleted"));
       void list.reload();

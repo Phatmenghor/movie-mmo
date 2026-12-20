@@ -19,11 +19,11 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
-import com.resourcestorage.shared.constant.MediaNames;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping({"/api/v1/media", "/api/v1/media/{project:" + MediaNames.PROJECT_CODE + "}"})
+@RequestMapping("/api/v1/media")
+@SecurityRequirement(name = "projectKey")
 @RequiredArgsConstructor
 public class ProjectMediaController {
     private final MediaService media;
@@ -31,48 +31,43 @@ public class ProjectMediaController {
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Upload one JPEG, PNG or WebP image", security = @SecurityRequirement(name = "projectKey"))
-    public ApiResponse<UploadResponse> upload(@PathVariable(required = false) String project, @RequestHeader(value = "X-Project-Key", required = false) String key,
+    @Operation(summary = "Upload one JPEG, PNG or WebP image")
+    public ApiResponse<UploadResponse> upload(@RequestHeader(value = "X-Project-Key", required = false) String key,
                                                @Valid @ModelAttribute UploadImage body) {
-        return ApiResponse.success("Image uploaded successfully", media.upload(projects.authorize(key, project), body.file(), body.category(), body.variants()));
+        return ApiResponse.success("Image uploaded successfully", media.upload(projects.authorize(key), body.file(), body.category(), body.variants()));
     }
 
     @PostMapping(value = "/upload-multiple", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Upload a batch of images", security = @SecurityRequirement(name = "projectKey"))
-    public ApiResponse<List<UploadResponse>> uploadMultiple(@PathVariable(required = false) String project,
-            @RequestHeader(value = "X-Project-Key", required = false) String key, @Valid @ModelAttribute UploadImages body) {
-        return ApiResponse.success("Images uploaded successfully", media.uploadAll(projects.authorize(key, project), body.files(), body.category(), body.variants()));
+    @Operation(summary = "Upload a batch of images")
+    public ApiResponse<List<UploadResponse>> uploadMultiple(@RequestHeader(value = "X-Project-Key", required = false) String key, @Valid @ModelAttribute UploadImages body) {
+        return ApiResponse.success("Images uploaded successfully", media.uploadAll(projects.authorize(key), body.files(), body.category(), body.variants()));
     }
 
     @PostMapping("/all")
-    @Operation(summary = "List images in one project", security = @SecurityRequirement(name = "projectKey"))
-    public ApiResponse<PaginationResponse<AssetResponse>> list(@PathVariable(required = false) String project,
-            @RequestHeader(value = "X-Project-Key", required = false) String key, @Valid @RequestBody AssetFilter filter) {
-        return ApiResponse.success("Images retrieved successfully", media.mediaAssets(projects.authorize(key, project), filter));
+    @Operation(summary = "List images in one project")
+    public ApiResponse<PaginationResponse<AssetResponse>> list(@RequestHeader(value = "X-Project-Key", required = false) String key, @Valid @RequestBody AssetFilter filter) {
+        return ApiResponse.success("Images retrieved successfully", media.mediaAssets(projects.authorize(key), filter));
     }
 
     @DeleteMapping("/{id:[0-9a-fA-F-]{36}}")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(summary = "Queue an unreferenced image for deletion", security = @SecurityRequirement(name = "projectKey"))
-    public ApiResponse<Void> delete(@PathVariable(required = false) String project, @PathVariable UUID id,
+    @Operation(summary = "Queue an unreferenced image for deletion")
+    public ApiResponse<AssetResponse> delete(@PathVariable UUID id,
             @RequestHeader(value = "X-Project-Key", required = false) String key) {
-        media.delete(projects.authorize(key, project), id);
-        return ApiResponse.success("Image queued for deletion");
+        return ApiResponse.success("Image queued for deletion", media.delete(projects.authorize(key), id));
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(summary = "Queue all unreferenced images in one project for deletion", security = @SecurityRequirement(name = "projectKey"))
-    public ApiResponse<DeletionQueued> deleteAll(@PathVariable(required = false) String project,
-            @RequestHeader(value = "X-Project-Key", required = false) String key) {
-        return ApiResponse.success("Images queued for deletion", new DeletionQueued(media.deleteProject(projects.authorize(key, project))));
+    @Operation(summary = "Queue all unreferenced images in one project for deletion")
+    public ApiResponse<DeletionQueued> deleteAll(@RequestHeader(value = "X-Project-Key", required = false) String key) {
+        return ApiResponse.success("Images queued for deletion", media.deleteProject(projects.authorize(key)));
     }
 
     @GetMapping("/storage")
-    public ApiResponse<StorageResponse> storage(@PathVariable(required = false) String project,
-            @RequestHeader(value = "X-Project-Key", required = false) String key) {
-        return ApiResponse.success("Storage retrieved successfully", media.storage(projects.authorize(key, project)));
+    public ApiResponse<StorageResponse> storage(@RequestHeader(value = "X-Project-Key", required = false) String key) {
+        return ApiResponse.success("Storage retrieved successfully", media.storage(projects.authorize(key)));
     }
 
 }

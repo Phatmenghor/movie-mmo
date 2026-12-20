@@ -139,10 +139,11 @@ public class AdministrationServiceImpl implements AdministrationService {
 
     @Transactional
     @Override
-    public void revokeSessions(UUID publicId, Security.Principal actor) {
+    public UserResponse revokeSessions(UUID publicId, Security.Principal actor) {
         long id = resolveUser(publicId);
-        requireLockedUser(id);
+        var user = requireLockedUser(id);
         auth.revokeOther(id, null);
+        return userMapper.toResponse(user);
     }
 
     @Override
@@ -179,7 +180,7 @@ public class AdministrationServiceImpl implements AdministrationService {
 
     @Transactional
     @Override
-    public void changePassword(PasswordChange body, Security.Principal actor) {
+    public UserResponse changePassword(PasswordChange body, Security.Principal actor) {
         var user = requireLockedUser(actor.userId());
         checkPassword(body.newPassword());
         if (!Security.validPassword(body.currentPassword()) || !encoder.matches(body.currentPassword(), (String) user.get("password_hash"))) {
@@ -188,6 +189,7 @@ public class AdministrationServiceImpl implements AdministrationService {
         if (body.currentPassword().equals(body.newPassword())) throw bad("Choose a different password");
         accounts.changePassword(actor.userId(), encoder.encode(body.newPassword()), actor.getName());
         auth.revokeOther(actor.userId(), actor.sessionId());
+        return userMapper.toResponse(requireUser(actor.userId()));
     }
 
     @Override
@@ -224,9 +226,9 @@ public class AdministrationServiceImpl implements AdministrationService {
         role.setDescription(request.description());
         role.setCreatedBy(actor.getName());
         role.setUpdatedBy(actor.getName());
-        roleRepository.saveAndFlush(role);
+        var saved = roleRepository.saveAndFlush(role);
         assignPermissions(code, request.permissions(), actor);
-        return roleResponse(role);
+        return roleResponse(saved);
     }
 
     @Transactional
@@ -244,7 +246,7 @@ public class AdministrationServiceImpl implements AdministrationService {
 
     @Transactional
     @Override
-    public void deleteRole(UUID id, Security.Principal actor) {
+    public RoleResponse deleteRole(UUID id, Security.Principal actor) {
         lockRoles();
         var role = requireRole(id);
         String code = role.getCode();
@@ -252,6 +254,8 @@ public class AdministrationServiceImpl implements AdministrationService {
         if (accounts.countByRole(code) > 0) throw bad("This role still has assigned users");
         role.softDelete(actor.getName());
         role.setUpdatedBy(actor.getName());
+        roleRepository.flush();
+        return roleResponse(role);
     }
 
     private void assignPermissions(String code, Set<String> permissions, Security.Principal actor) {

@@ -32,8 +32,7 @@ public class UserController {
 
     @PostMapping("/change-password")
     @Audited(action = "CHANGE_PASSWORD", entityType = "USER")
-    public ApiResponse<Void> changePassword(@Valid @RequestBody PasswordChange body, @AuthenticationPrincipal Security.Principal actor) {
-        service.changePassword(body, actor);
-        return ApiResponse.success("Password changed successfully");
+    public ApiResponse<UserResponse> changePassword(@Valid @RequestBody PasswordChange body, @AuthenticationPrincipal Security.Principal actor) {
+        return ApiResponse.success("Password changed successfully", service.changePassword(body, actor));
     }
 }

@@ -44,8 +44,7 @@ public class AdminMovieController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('MOVIE_DELETE')")
     @Audited(action = "DELETE", entityType = "MOVIE", idArgument = 0)
-    public ApiResponse<Void> delete(@PathVariable long id) {
-        service.deleteMovie(id);
-        return ApiResponse.success("Record deleted successfully");
+    public ApiResponse<MovieResponse> delete(@PathVariable long id) {
+        return ApiResponse.success("Record deleted successfully", service.deleteMovie(id));
     }
 }

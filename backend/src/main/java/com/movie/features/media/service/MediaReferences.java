@@ -1,18 +1,21 @@
 package com.movie.features.media.service;
 
-import com.movie.shared.dto.ApiResponse;
 import com.movie.features.media.dto.request.ReferenceRequest;
+import com.movie.features.media.repository.MediaCleanupRepository;
+import com.movie.shared.constant.HttpErrorCode;
+import com.movie.shared.dto.ApiResponse;
+import com.movie.shared.dto.ErrorDetails;
+import com.movie.shared.error.ApiException;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import com.movie.features.media.repository.MediaCleanupRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -20,19 +23,15 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-
 public class MediaReferences {
     private final MediaCleanupRepository cleanup;
     private final RestClient storage;
     private final String key;
-    private final String project;
 
     public MediaReferences(MediaCleanupRepository cleanup, @Value("${MEDIA_MIDDLEWARE_URL:http://localhost:8390}") String url,
-                           @Value("${MEDIA_KEY}") String key, @Value("${MEDIA_PROJECT:movie}") String project) {
+                           @Value("${MEDIA_KEY}") String key) {
         this.cleanup = cleanup;
         this.key = key;
-        if (!project.matches("[a-z][a-z0-9-]{0,31}")) throw new IllegalArgumentException("Invalid MEDIA_PROJECT");
-        this.project = project;
         var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(5));
@@ -50,28 +49,40 @@ public class MediaReferences {
             if (error.getStatusCode().value() == 400 || error.getStatusCode().value() == 404) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image does not exist or is not allowed for this field");
             }
-            throw unavailable();
+            throw unavailable(error);
         } catch (RestClientException error) {
-            throw unavailable();
+            throw unavailable(error);
         }
-        throw unavailable();
+        throw unavailable(null);
     }
 
-    public String project() { return project; }
-
-    public ResponseEntity<byte[]> forward(HttpMethod method, String path, Object body, MediaType type) {
+    public <T> ResponseEntity<ApiResponse<T>> forward(HttpMethod method, String path, Object body, MediaType type,
+                                                       ParameterizedTypeReference<ApiResponse<T>> responseType) {
         try {
             var request = storage.method(method).uri("/api/v1/media" + path)
-                    .header("X-Project-Key", key);
+                    .header("X-Project-Key", key).accept(MediaType.APPLICATION_JSON);
             if (body != null) request.contentType(type).body(body);
             return request.exchange((incoming, response) -> {
-                var outgoing = ResponseEntity.status(response.getStatusCode());
-                var contentType = response.getHeaders().getContentType();
-                if (contentType != null) outgoing.contentType(contentType);
-                return outgoing.body(response.getBody().readAllBytes());
+                var status = response.getStatusCode();
+                if (status.is3xxRedirection() || status.is5xxServerError()
+                        || status.value() == 401 || status.value() == 403) {
+                    throw unavailable(null);
+                }
+                if (status.is4xxClientError()) {
+                    var failure = response.bodyTo(new ParameterizedTypeReference<ApiResponse<ErrorDetails>>() {});
+                    if (failure == null || failure.isSuccess() || failure.getData() == null) throw unavailable(null);
+                    var details = failure.getData();
+                    var code = details.errorCode();
+                    if (code == null || code.isBlank()) throw unavailable(null);
+                    throw new ApiException(status, code, failure.getMessage(),
+                            details.fields() == null ? Map.of() : details.fields());
+                }
+                var payload = response.bodyTo(responseType);
+                if (payload == null || !payload.isSuccess() || payload.getData() == null) throw unavailable(null);
+                return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(payload);
             });
         } catch (RestClientException error) {
-            throw unavailable();
+            throw unavailable(error);
         }
     }
 
@@ -87,7 +98,7 @@ public class MediaReferences {
         }
     }
 
-    private static ResponseStatusException unavailable() {
-        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Media storage unavailable");
+    private static ApiException unavailable(Throwable cause) {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, HttpErrorCode.SERVICE_UNAVAILABLE, cause);
     }
 }

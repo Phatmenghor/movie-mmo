@@ -18,15 +18,15 @@ public interface CatalogService {
     PaginationResponse<MovieResponse> searchMovies(MovieFilter filter);
     MovieResponse createMovie(Movie movie);
     MovieResponse updateMovie(long id, Movie movie);
-    void deleteMovie(long id);
+    MovieResponse deleteMovie(long id);
     PaginationResponse<GenreResponse> searchGenres(CatalogFilter filter);
     GenreResponse createGenre(Genre genre);
     GenreResponse updateGenre(long id, Genre genre);
-    void deleteGenre(long id);
+    GenreResponse deleteGenre(long id);
     PaginationResponse<AdResponse> searchAds(AdFilter filter);
     AdsSettingsResponse settings();
     AdsSettingsResponse updateSettings(AdsSettingsRequest settings);
     AdResponse createAd(Ad ad);
     AdResponse updateAd(long id, Ad ad);
-    void deleteAd(long id);
+    AdResponse deleteAd(long id);
 }

@@ -1,6 +1,7 @@
 package com.resourcestorage.features.storage.controller;
 
 import lombok.RequiredArgsConstructor;
+import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
 import com.resourcestorage.features.storage.dto.request.ReferenceRequest;
 import com.resourcestorage.features.storage.service.MediaService;
 import com.resourcestorage.shared.dto.ApiResponse;
@@ -10,17 +11,16 @@ import org.springframework.web.bind.annotation.*;
 
 @Hidden
 @RestController
-@RequestMapping({"/api/v1/media/references", "/api/v1/media/{project}/references"})
+@RequestMapping("/api/v1/media/references")
 @RequiredArgsConstructor
 public class InternalMediaController {
     private final MediaService media;
-    private final com.resourcestorage.features.projectkey.service.MediaProjectAccess projects;
+    private final MediaProjectAccess projects;
 
     @PostMapping
-    public ApiResponse<String> validate(@PathVariable(required = false) String project,
-                                        @RequestHeader(value = "X-Project-Key", defaultValue = "") String supplied,
+    public ApiResponse<String> validate(@RequestHeader(value = "X-Project-Key", required = false) String key,
                                         @Valid @RequestBody ReferenceRequest request) {
         return ApiResponse.success("Image reference validated",
-                media.asset(projects.authorize(supplied, project), request.path(), request.category()));
+                media.asset(projects.authorize(key), request.path(), request.category()));
     }
 }

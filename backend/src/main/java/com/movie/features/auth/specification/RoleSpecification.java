@@ -9,6 +9,6 @@ public final class RoleSpecification extends BaseSpecification {
     private RoleSpecification() {}
 
     public static Specification<Role> filter(RoleFilterRequest filter) {
-        return Specification.<Role>where(active()).and(search(filter.getSearch(), "name", "code", "description"));
+        return BaseSpecification.<Role>active().and(search(filter.getSearch(), "name", "code", "description"));
     }
 }

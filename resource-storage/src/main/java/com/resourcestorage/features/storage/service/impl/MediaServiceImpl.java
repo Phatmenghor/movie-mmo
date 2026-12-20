@@ -2,12 +2,12 @@ package com.resourcestorage.features.storage.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.resourcestorage.config.MediaProperties;
-import com.resourcestorage.shared.constant.MediaNames;
 import com.resourcestorage.features.storage.enums.StorageMode;
 import com.resourcestorage.features.storage.dto.request.AssetFilter;
 import com.resourcestorage.features.storage.enums.Variant;
 import com.resourcestorage.features.storage.enums.VariantMode;
 import com.resourcestorage.features.storage.dto.response.AssetResponse;
+import com.resourcestorage.features.storage.dto.response.DeletionQueued;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
 import com.resourcestorage.features.storage.dto.response.CategoryMetrics;
 import com.resourcestorage.features.storage.dto.response.StorageMetrics;
@@ -20,7 +20,10 @@ import com.resourcestorage.features.storage.service.ImageProcessor;
 import com.resourcestorage.features.storage.service.MediaFiles;
 import com.resourcestorage.features.storage.service.MediaService;
 import com.resourcestorage.features.storage.specification.MediaAssetSpecification;
+import com.resourcestorage.shared.constant.HttpErrorCode;
+import com.resourcestorage.shared.constant.MediaNames;
 import com.resourcestorage.shared.dto.PaginationResponse;
+import com.resourcestorage.shared.error.ApiException;
 import com.resourcestorage.shared.mapper.PaginationMapper;
 import com.resourcestorage.shared.pagination.PaginationUtils;
 import java.io.IOException;
@@ -86,7 +89,10 @@ public class MediaServiceImpl implements MediaService {
     @Override
     @Transactional
     public List<UploadResponse> uploadAll(String project, List<MultipartFile> incoming, String category, VariantMode mode) {
-        if (incoming.size() > config.maxBatch()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many images");
+        if (incoming.size() > config.maxBatch()) {
+            String message = "Upload at most " + config.maxBatch() + " images at a time";
+            throw new ApiException(HttpStatus.BAD_REQUEST, HttpErrorCode.VALIDATION_FAILED, message, Map.of("files", message));
+        }
         projects.lockActive(project);
         return incoming.stream().map(file -> store(project, file, category, mode)).toList();
     }
@@ -201,18 +207,19 @@ public class MediaServiceImpl implements MediaService {
 
     @Override
     @Transactional
-    public void delete(String project, UUID id) {
+    public AssetResponse delete(String project, UUID id) {
         lock();
         var asset = assets.findById(id).filter(found -> found.getProject().equals(project)).orElseThrow(MediaServiceImpl::missing);
         if (referenced(id)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Image is still in use");
         queue(asset.getPath());
+        return mapper.toResponse(asset);
     }
 
     @Override
     @Transactional
-    public int deleteProject(String project) {
+    public DeletionQueued deleteProject(String project) {
         lock();
-        return cleanup.queueProject(project);
+        return new DeletionQueued(cleanup.queueProjectAssets(project).stream().map(mapper::toResponse).toList());
     }
 
     @Scheduled(fixedDelay = 5000)

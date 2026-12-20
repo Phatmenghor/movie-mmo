@@ -1,23 +1,37 @@
 package com.movie.shared.error;
 
-import com.movie.shared.dto.ErrorDetails;
 import com.movie.shared.constant.HttpErrorCode;
-import lombok.extern.slf4j.Slf4j;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.movie.shared.dto.ApiResponse;
+import com.movie.shared.dto.ErrorDetails;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 
-@Slf4j
 @RestControllerAdvice
-public class Errors {
+public class Errors extends ApiErrorHandler {
+    @Override
+    protected String errorCode(HttpStatusCode status, Exception error, WebRequest request) {
+        if (status.value() == 401 && !(error instanceof ApiException)) return "SESSION_EXPIRED";
+        if (error instanceof ResponseStatusException && !(error instanceof ApiException)) {
+            if (request instanceof ServletWebRequest servlet) {
+                String path = servlet.getRequest().getServletPath();
+                if (status.value() == 400 && path.contains("/sources")) return "INVALID_VIDEO_SOURCE";
+                if (status.value() == 404 && path.contains("/movies/")) return "MOVIE_NOT_FOUND";
+            }
+        }
+        return super.errorCode(status, error, request);
+    }
+
+    @Override
+    protected String errorMessage(String code, String reason, WebRequest request) {
+        if (!(request instanceof ServletWebRequest web)) return english(code);
+        var servlet = web.getRequest();
+        if (reason != null && !reason.isBlank() && !servlet.getLocale().getLanguage().equals("km")) return reason;
+        return message(servlet, code);
+    }
 
     public static String message(HttpServletRequest request, String code) {
         boolean km = request.getLocale().getLanguage().equals("km");
@@ -50,86 +64,5 @@ public class Errors {
 
     public static ApiResponse<ErrorDetails> body(HttpServletRequest request, String code) {
         return ApiResponse.failure(message(request, code), new ErrorDetails(code));
-    }
-
-    public static void write(ObjectMapper mapper, HttpServletRequest request, HttpServletResponse response, int status, String code) throws IOException {
-        response.setStatus(status);
-        response.setHeader("Cache-Control", "no-store");
-        response.setContentType("application/json");
-        mapper.writeValue(response.getOutputStream(), body(request, code));
-    }
-
-    @ExceptionHandler(ResponseStatusException.class)
-    ResponseEntity<ApiResponse<ErrorDetails>> requestError(HttpServletRequest request, ResponseStatusException exception) {
-        String path = request.getServletPath();
-        String code = switch (exception.getStatusCode().value()) {
-            case 400 -> path.contains("/sources") ? "INVALID_VIDEO_SOURCE" : "VALIDATION_FAILED";
-            case 401 -> "SESSION_EXPIRED";
-            case 403 -> "ACCESS_DENIED";
-            case 404 -> path.contains("/movies/") ? "MOVIE_NOT_FOUND" : "NOT_FOUND";
-            case 409 -> "CONFLICT";
-            case 429 -> "RATE_LIMITED";
-            default -> HttpErrorCode.of(exception.getStatusCode()).name();
-        };
-        String explanation = request.getLocale().getLanguage().equals("km") || exception.getReason() == null
-                || exception.getStatusCode().is5xxServerError() ? message(request, code) : exception.getReason();
-        return ResponseEntity.status(exception.getStatusCode())
-                .body(ApiResponse.failure(explanation, new ErrorDetails(code)));
-    }
-
-    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
-    ResponseEntity<ApiResponse<ErrorDetails>> uploadTooLarge(HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(body(request, "UPLOAD_TOO_LARGE"));
-    }
-
-    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
-    ResponseEntity<ApiResponse<ErrorDetails>> notFound(HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body(request, "NOT_FOUND"));
-    }
-
-    @ExceptionHandler({org.springframework.web.HttpRequestMethodNotSupportedException.class,
-            org.springframework.web.HttpMediaTypeNotSupportedException.class})
-    ResponseEntity<ApiResponse<ErrorDetails>> unsupportedRequest(HttpServletRequest request, Exception error) {
-        var status = ((org.springframework.web.ErrorResponse) error).getStatusCode();
-        return ResponseEntity.status(status).body(body(request, HttpErrorCode.of(status).name()));
-    }
-
-    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    ResponseEntity<ApiResponse<ErrorDetails>> denied(HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body(request, "ACCESS_DENIED"));
-    }
-
-    @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiResponse<ErrorDetails>> unexpected(HttpServletRequest request, Exception error) {
-        if (error instanceof org.springframework.web.ErrorResponse response) {
-            var status = response.getStatusCode();
-            return ResponseEntity.status(status).body(body(request, HttpErrorCode.of(status).name()));
-        }
-        log.error("Unhandled request error", error);
-        return ResponseEntity.internalServerError().body(body(request, "INTERNAL_ERROR"));
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    ResponseEntity<ApiResponse<ErrorDetails>> conflict(HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(body(request, "CONFLICT"));
-    }
-
-    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
-    ResponseEntity<ApiResponse<ErrorDetails>> invalidFields(HttpServletRequest request,
-            org.springframework.web.bind.MethodArgumentNotValidException error) {
-        var fields = new java.util.LinkedHashMap<String, String>();
-        error.getBindingResult().getFieldErrors().forEach(field ->
-                fields.putIfAbsent(field.getField(), java.util.Objects.toString(field.getDefaultMessage(), "Invalid value")));
-        return ResponseEntity.badRequest().body(ApiResponse.failure(message(request, "VALIDATION_FAILED"),
-                new ErrorDetails("VALIDATION_FAILED", fields)));
-    }
-
-    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
-            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
-            org.springframework.web.multipart.support.MissingServletRequestPartException.class,
-            org.springframework.web.bind.ServletRequestBindingException.class,
-            jakarta.validation.ConstraintViolationException.class})
-    ResponseEntity<ApiResponse<ErrorDetails>> unreadable(HttpServletRequest request) {
-        return ResponseEntity.badRequest().body(body(request, "VALIDATION_FAILED"));
     }
 }

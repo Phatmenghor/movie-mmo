@@ -36,7 +36,7 @@ export function Dashboard() {
     Promise.allSettled(available.map(async card => {
       const endpoint = "/api/v1/admin/" + card.api;
       const count = card.api === "providers" ? (await apiGet<readonly { id: number }[]>(endpoint, controller.signal)).length
-        : card.api === "media" ? (await apiGet<Storage>("/api/v1/admin/storage", controller.signal)).metrics.totalImages
+        : card.api === "media" ? (await apiGet<Storage>("/api/v1/media/storage", controller.signal)).metrics.totalImages
         : (await apiPost<PaginationResponse<{ id: number }>, ListFilter>(endpoint + "/all", { pageNo: 1, pageSize: 1 }, controller.signal)).totalElements;
       return [card.api, count] as const;
     }))
@@ -65,12 +65,12 @@ type Storage = { metrics: { totalImages: number; availableBytes: number }; pendi
 
 export function MediaPage() {
   const { t, formatDate, formatNumber } = useI18n();
-  const list = useServerList<Media>({ endpoint: "/api/v1/admin/media/all", idKey: "path" });
+  const list = useServerList<Media>({ endpoint: "/api/v1/media/all", idKey: "path" });
   const [storage, setStorage] = useState<Storage>();
   const [error, setError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    apiGet<Storage>("/api/v1/admin/storage", controller.signal)
+    apiGet<Storage>("/api/v1/media/storage", controller.signal)
       .then(setStorage)
       .catch(problem => { if (!controller.signal.aborted) setError(getErrorMessage(problem)); });
     return () => controller.abort();

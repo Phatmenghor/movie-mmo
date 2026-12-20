@@ -18,7 +18,7 @@ public final class UserSpecification extends BaseSpecification {
             case "" -> null;
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown account status");
         };
-        Specification<User> specification = Specification.<User>where(active())
+        Specification<User> specification = BaseSpecification.<User>active()
                 .and(codeIfPresent("role", filter.getRole()))
                 .and(equalIfPresent("enabled", enabled))
                 .and(search(filter.getSearch(), "email", "displayName"));

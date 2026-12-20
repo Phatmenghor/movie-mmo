@@ -102,13 +102,15 @@ public class CatalogServiceImpl implements CatalogService {
 
     @Transactional
     @Override
-    public void deleteMovie(long id) {
+    public MovieResponse deleteMovie(long id) {
         media.lock();
         var movie = movies.findById(id).orElseThrow(CatalogServiceImpl::missing);
         media.queuePath(movie.getPoster(), null);
         media.queuePath(movie.getBackdrop(), null);
         media.queuePath(movie.getThumbnail(), null);
+        var deleted = mapper.movie(movie);
         movies.delete(movie);
+        return deleted;
     }
 
     @Override
@@ -151,11 +153,13 @@ public class CatalogServiceImpl implements CatalogService {
 
     @Transactional
     @Override
-    public void deleteGenre(long id) {
+    public GenreResponse deleteGenre(long id) {
         media.lock();
         var genre = genres.findById(id).orElseThrow(CatalogServiceImpl::missing);
         media.queuePath(genre.getImage(), null);
+        var deleted = mapper.genre(genre);
         genres.delete(genre);
+        return deleted;
     }
 
     @Override
@@ -208,11 +212,13 @@ public class CatalogServiceImpl implements CatalogService {
 
     @Transactional
     @Override
-    public void deleteAd(long id) {
+    public AdResponse deleteAd(long id) {
         media.lock();
         var ad = ads.findById(id).orElseThrow(CatalogServiceImpl::missing);
         media.queuePath(ad.getBanner(), null);
+        var deleted = mapper.ad(ad);
         ads.delete(ad);
+        return deleted;
     }
 
     private static String https(String value) {

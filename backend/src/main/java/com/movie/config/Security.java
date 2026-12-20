@@ -18,6 +18,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.dao.DataAccessException;
 import lombok.extern.slf4j.Slf4j;
 import com.movie.features.auth.repository.AuthSessionRepository;
@@ -67,14 +69,14 @@ public class Security {
 
     @Bean
     SecurityFilterChain chain(HttpSecurity http, AuthSessionRepository sessions, JWTGenerator jwt, AccountRepository users,
-                              ObjectMapper mapper) throws Exception {
+                              ObjectMapper mapper, Errors errors) throws Exception {
         String[] publicReads = {"/api/v1/movies", "/api/v1/movies/*", "/api/v1/movies/*/sources",
                 "/api/v1/genres", "/api/v1/ads", "/media/**"};
         return http.csrf(csrf -> csrf.disable()) // Bearer API; cookie endpoints enforce same-origin requests and a custom header.
                 .sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(config -> config
-                        .authenticationEntryPoint((req, res, ex) -> Errors.write(mapper, req, res, 401, "SESSION_EXPIRED"))
-                        .accessDeniedHandler((req, res, ex) -> Errors.write(mapper, req, res, 403, "ACCESS_DENIED")))
+                        .authenticationEntryPoint((req, res, ex) -> errors.write(mapper, res, HttpStatus.UNAUTHORIZED, new ServletWebRequest(req)))
+                        .accessDeniedHandler((req, res, ex) -> errors.write(mapper, res, HttpStatus.FORBIDDEN, new ServletWebRequest(req))))
                 .authorizeHttpRequests(config -> config
                         .requestMatchers("/error", "/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/v1/media/**").authenticated()
@@ -112,7 +114,7 @@ public class Security {
                             } catch (DataAccessException error) {
                                 SecurityContextHolder.clearContext();
                                 log.warn("Unable to check the active session", error);
-                                Errors.write(mapper, req, res, 503, "SERVICE_UNAVAILABLE");
+                                errors.write(mapper, res, HttpStatus.SERVICE_UNAVAILABLE, new ServletWebRequest(req));
                                 return;
                             }
                         }

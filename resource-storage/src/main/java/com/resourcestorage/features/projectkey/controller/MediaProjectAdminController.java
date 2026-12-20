@@ -38,15 +38,13 @@ public class MediaProjectAdminController {
     }
 
     @DeleteMapping("/{project}/key")
-    public ApiResponse<Void> revoke(@PathVariable String project) {
-        projects.revoke(project);
-        return ApiResponse.success("Project key revoked");
+    public ApiResponse<Project> revoke(@PathVariable String project) {
+        return ApiResponse.success("Project key revoked", projects.revoke(project));
     }
 
     @DeleteMapping("/{project}")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public ApiResponse<Void> remove(@PathVariable String project) {
-        retirement.retire(project);
-        return ApiResponse.success("Project deletion queued");
+    public ApiResponse<Project> remove(@PathVariable String project) {
+        return ApiResponse.success("Project deletion queued", retirement.retire(project));
     }
 }

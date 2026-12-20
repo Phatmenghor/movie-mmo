@@ -1,5 +1,7 @@
 package com.resourcestorage.features.projectkey.service;
 
+import com.resourcestorage.features.projectkey.dto.response.Project;
+import com.resourcestorage.features.projectkey.mapper.ProjectMapper;
 import com.resourcestorage.features.projectkey.repository.MediaProjectRepository;
 import com.resourcestorage.features.storage.service.ProjectStorageCleanup;
 import java.io.IOException;
@@ -18,9 +20,10 @@ public class ProjectRetirementService {
     private final MediaProjectAccess access;
     private final MediaProjectRepository projects;
     private final ProjectStorageCleanup storage;
+    private final ProjectMapper mapper;
 
     @Transactional
-    public void retire(String code) {
+    public Project retire(String code) {
         access.protectBootstrapProject(code);
         storage.lockReferences();
         var project = projects.findForUpdate(code).orElseThrow(() ->
@@ -30,6 +33,7 @@ public class ProjectRetirementService {
         }
         project.retire();
         storage.queueProject(code);
+        return mapper.toResponse(project, false);
     }
 
     @Scheduled(fixedDelay = 5000)

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { showToast } from "@/components/shared/common/show-toast";
 import { useAuthState } from "@/redux/features/auth/store/state/auth-state";
 import { updateProfileService } from "@/redux/features/auth/store/thunks/auth-thunks";
+import { getErrorMessage } from "@/lib/errors";
 import { upload } from "@/lib/media-client";
 
 export type ProfileImageKind = "avatarUrl" | "coverUrl";
@@ -26,7 +27,7 @@ export function useProfileImages() {
       setProgress(100);
       showToast.success(t(kind === "avatarUrl" ? "profile.photoUpdated" : "profile.coverUpdated"));
     } catch (e) {
-      showToast.error((e instanceof Error ? e.message : String(e)) || t("errors.requestFailed"));
+      showToast.error(getErrorMessage(e, t("errors.requestFailed")));
     } finally {
       setBusy(null);
       setProgress(0);

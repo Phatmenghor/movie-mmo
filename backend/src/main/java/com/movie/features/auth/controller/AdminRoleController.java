@@ -48,8 +48,7 @@ public class AdminRoleController {
 
     @DeleteMapping("/{id}")
     @Audited(action = "DELETE", entityType = "ROLE", idArgument = 0)
-    public ApiResponse<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal Security.Principal actor) {
-        service.deleteRole(id, actor);
-        return ApiResponse.success("Role deleted successfully");
+    public ApiResponse<RoleResponse> delete(@PathVariable UUID id, @AuthenticationPrincipal Security.Principal actor) {
+        return ApiResponse.success("Role deleted successfully", service.deleteRole(id, actor));
     }
 }

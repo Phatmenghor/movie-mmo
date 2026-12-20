@@ -48,11 +48,9 @@ public class MediaProjectAccess implements ApplicationRunner {
         if (bootstrapKeyHash != null) projects.bootstrap(bootstrapProject, bootstrapKeyHash);
     }
 
-    public String authorize(String supplied, String requestedProject) {
+    public String authorize(String supplied) {
         if (supplied == null || supplied.length() < 32 || supplied.length() > 256) throw denied();
-        String project = projects.resolveActiveKey(hash(supplied)).orElseThrow(MediaProjectAccess::denied);
-        if (requestedProject != null && !requestedProject.equals(project)) throw denied();
-        return project;
+        return projects.resolveActiveKey(hash(supplied)).orElseThrow(MediaProjectAccess::denied);
     }
 
     public boolean isActive(String code) {
@@ -91,9 +89,11 @@ public class MediaProjectAccess implements ApplicationRunner {
     }
 
     @Transactional
-    public void revoke(String project) {
+    public Project revoke(String project) {
         protectBootstrapProject(project);
-        activeForUpdate(project).revokeKey();
+        var record = activeForUpdate(project);
+        record.revokeKey();
+        return mapper.toResponse(record, false);
     }
 
     private MediaProject activeForUpdate(String project) {
@@ -116,7 +116,7 @@ public class MediaProjectAccess implements ApplicationRunner {
         String key = "sm_" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         UUID id = UUID.randomUUID();
         project.issueKey(id, hash(key));
-        return new ProjectKey(project.getCode(), project.getId(), id, key);
+        return new ProjectKey(project.getCode(), project.getId(), id, key, mapper.toResponse(project, false));
     }
 
     private static byte[] hash(String key) {

@@ -46,9 +46,8 @@ public class AdminAdController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('ADVERTISEMENT_DELETE')")
     @Audited(action = "DELETE", entityType = "ADVERTISEMENT", idArgument = 0)
-    public ApiResponse<Void> delete(@PathVariable long id) {
-        service.deleteAd(id);
-        return ApiResponse.success("Record deleted successfully");
+    public ApiResponse<AdResponse> delete(@PathVariable long id) {
+        return ApiResponse.success("Record deleted successfully", service.deleteAd(id));
     }
 
     @GetMapping("/settings")

@@ -36,9 +36,7 @@ export const updateProfileService = createApiThunk<UserResponseModel, UpdateProf
   async (data) => apiPut<UserResponseModel, UpdateProfileRequest>("/api/v1/users/profile", data)
 );
 
-export const changePasswordService = createApiThunk<void, ChangePasswordRequest>(
+export const changePasswordService = createApiThunk<UserResponseModel, ChangePasswordRequest>(
   "auth/changePassword",
-  async (data) => {
-    await apiPost<null, ChangePasswordRequest>("/api/v1/users/change-password", data);
-  }
+  async (data) => apiPost<UserResponseModel, ChangePasswordRequest>("/api/v1/users/change-password", data)
 );

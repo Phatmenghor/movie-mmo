@@ -3,7 +3,7 @@
 
 import { useI18n } from "@/context/i18n-provider";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { axiosClientWithAuth } from "@/utils/axios";
+import { apiDelete, apiGet, apiPost, apiPut } from "@/utils/axios/api";
 
 export interface RoleModel {
   id: string;
@@ -34,8 +34,7 @@ export function useRoles() {
 
   const refresh = useCallback(async () => {
     try {
-      const r = await axiosClientWithAuth.get<{ data: RoleModel[] }>(BASE);
-      setRoles(r.data.data ?? []);
+      setRoles(await apiGet<RoleModel[]>(BASE));
     } finally {
       setIsLoading(false);
     }
@@ -46,15 +45,15 @@ export function useRoles() {
   }, [refresh]);
 
   const createRole = async (payload: RolePayload) => {
-    await axiosClientWithAuth.post(BASE, payload);
+    await apiPost<RoleModel, RolePayload>(BASE, payload);
     await refresh();
   };
   const updateRole = async (id: string, payload: RolePayload) => {
-    await axiosClientWithAuth.put(`${BASE}/${id}`, payload);
+    await apiPut<RoleModel, RolePayload>(`${BASE}/${id}`, payload);
     await refresh();
   };
   const deleteRole = async (id: string) => {
-    await axiosClientWithAuth.delete(`${BASE}/${id}`);
+    await apiDelete<RoleModel>(`${BASE}/${id}`);
     await refresh();
   };
 

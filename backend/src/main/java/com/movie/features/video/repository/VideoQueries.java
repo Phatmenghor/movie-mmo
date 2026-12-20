@@ -15,10 +15,11 @@ public interface VideoQueries extends Repository<VideoProvider, Long> {
             COALESCE(h.health_status,'UNKNOWN') AS health_status, COALESCE(h.failure_count,0) AS failure_count,
             h.last_error_code, h.last_checked_at
             FROM video_providers p LEFT JOIN video_provider_health h ON h.provider_id=p.id""";
-    String SOURCES = """
+    String SOURCE_COLUMNS = """
             SELECT s.id, s.movie_id, p.provider_code AS provider, s.provider_id, s.external_video_id, s.source_url, s.embed_url,
             s.display_name, s.priority, s.enabled, s.status, s.duration_seconds, s.last_checked_at, s.last_success_at
-            FROM movie_video_sources s JOIN video_providers p ON p.id=s.provider_id""";
+            """;
+    String SOURCES = SOURCE_COLUMNS + "FROM movie_video_sources s JOIN video_providers p ON p.id=s.provider_id";
 
     boolean existsByProviderCodeAndEnabledTrue(String code);
     java.util.Optional<VideoProvider> findByProviderCode(String code);
@@ -119,9 +120,10 @@ public interface VideoQueries extends Repository<VideoProvider, Long> {
             """, nativeQuery = true)
     void verifySource(long id, String verified, Integer duration);
 
-    @Transactional @Modifying
-    @Query(value = "DELETE FROM movie_video_sources WHERE id=:id AND movie_id=:movie", nativeQuery = true)
-    int deleteSource(long id, long movie);
+    @Transactional
+    @Query(value = "WITH deleted AS (DELETE FROM movie_video_sources WHERE id=:id AND movie_id=:movie RETURNING *) "
+            + SOURCE_COLUMNS + "FROM deleted s JOIN video_providers p ON p.id=s.provider_id", nativeQuery = true)
+    Map<String, Object> deleteSource(long id, long movie);
 
     @Transactional @Modifying
     @Query(value = """

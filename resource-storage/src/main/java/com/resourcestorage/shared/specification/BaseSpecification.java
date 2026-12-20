@@ -2,6 +2,7 @@ package com.resourcestorage.shared.specification;
 
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
+import org.hibernate.query.criteria.JpaExpression;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Arrays;
@@ -28,7 +29,16 @@ public class BaseSpecification {
         String pattern = likePattern(term);
         if (pattern == null) return (root, query, cb) -> cb.conjunction();
         return (root, query, cb) -> cb.or(Arrays.stream(fields)
-                .map(f -> cb.like(cb.lower(cb.coalesce(path(root, f).as(String.class), "")), pattern))
+                .map(f -> cb.like(cb.lower(cb.coalesce(((JpaExpression<?>) path(root, f)).cast(String.class), "")), pattern))
+                .toArray(jakarta.persistence.criteria.Predicate[]::new));
+    }
+
+    /** Case-insensitive literal substring match across the given text fields. */
+    public static <T> Specification<T> containsText(String term, String... fields) {
+        if (term == null || term.isBlank()) return Specification.unrestricted();
+        String needle = term.strip().toLowerCase(Locale.ROOT);
+        return (root, query, cb) -> cb.or(Arrays.stream(fields)
+                .map(field -> cb.gt(cb.locate(cb.lower(path(root, field).as(String.class)), needle), 0))
                 .toArray(jakarta.persistence.criteria.Predicate[]::new));
     }
 

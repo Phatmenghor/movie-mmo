@@ -221,7 +221,7 @@ export function SourceManager({ movie, close }: { movie: Movie; close: () => voi
       ]} />
     {deleting && <DeleteConfirmationModal isOpen onClose={() => setDeleting(undefined)} title={t("player.confirmRemove")} description={t("dialogs.deleteRecord")}
       itemName={deleting.display_name} isSubmitting={busy} onDelete={() => run(async () => {
-        await apiDelete(base + "/" + deleting.id);
+        await apiDelete<Source>(base + "/" + deleting.id);
         setDeleting(undefined);
         showToast.success(t("player.sourceRemoved"));
       })} />}

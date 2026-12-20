@@ -23,13 +23,13 @@ public interface AdministrationService {
     UserResponse updateUser(UUID id, UserUpdate body, Security.Principal actor);
     UserResponse deleteUser(UUID id, Security.Principal actor);
     PasswordResetResponse resetPassword(UUID id, Security.Principal actor);
-    void revokeSessions(UUID id, Security.Principal actor);
+    UserResponse revokeSessions(UUID id, Security.Principal actor);
     UserResponse profile(Security.Principal actor);
     UserResponse updateProfile(ProfileUpdate body, Security.Principal actor);
-    void changePassword(PasswordChange body, Security.Principal actor);
+    UserResponse changePassword(PasswordChange body, Security.Principal actor);
     List<RoleResponse> roles();
     List<String> permissions();
     RoleResponse createRole(RoleRequest request, Security.Principal actor);
     RoleResponse updateRole(UUID id, RoleRequest request, Security.Principal actor);
-    void deleteRole(UUID id, Security.Principal actor);
+    RoleResponse deleteRole(UUID id, Security.Principal actor);
 }

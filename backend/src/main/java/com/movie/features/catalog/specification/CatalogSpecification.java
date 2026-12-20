@@ -1,23 +1,49 @@
 package com.movie.features.catalog.specification;
 
+import com.movie.features.catalog.dto.request.AdFilter;
 import com.movie.features.catalog.dto.request.CatalogFilter;
+import com.movie.features.catalog.dto.request.MovieFilter;
+import com.movie.features.catalog.dto.request.MovieQuery;
+import com.movie.features.catalog.models.Ad;
+import com.movie.features.catalog.models.Genre;
+import com.movie.features.catalog.models.Movie;
+import com.movie.shared.specification.BaseSpecification;
 import jakarta.persistence.criteria.Expression;
-import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
 
-public final class CatalogSpecification {
+public final class CatalogSpecification extends BaseSpecification {
     private CatalogSpecification() {}
 
-    public static <T> Specification<T> search(String term, String name) {
-        return (root, query, cb) -> {
-            if (term == null || term.isBlank()) return cb.conjunction();
-            String needle = term.strip().toLowerCase(Locale.ROOT);
-            return cb.or(cb.gt(cb.locate(cb.lower(root.<String>get(name)), needle), 0),
-                    cb.gt(cb.locate(cb.lower(root.<String>get(name + "Km")), needle), 0));
-        };
+    public static Specification<Movie> publicMovies(MovieQuery query) {
+        return published().and(containsText(query.q(), "title", "titleKm"))
+                .and(equalIfPresent("genre.id", query.genre()));
     }
 
-    public static <T> Specification<T> ordered(CatalogFilter filter, String name) {
+    public static Specification<Movie> published() {
+        return equalIfPresent("published", true);
+    }
+
+    public static Specification<Movie> adminMovies(MovieFilter filter) {
+        Boolean published = filter.getStatus() == null ? null : "PUBLISHED".equals(filter.getStatus());
+        return CatalogSpecification.<Movie>containsText(filter.getSearch(), "title", "titleKm")
+                .and(equalIfPresent("genre.id", filter.getGenreId()))
+                .and(equalIfPresent("published", published))
+                .and(ordered(filter, "title"));
+    }
+
+    public static Specification<Genre> adminGenres(CatalogFilter filter) {
+        return CatalogSpecification.<Genre>containsText(filter.getSearch(), "name", "nameKm")
+                .and(ordered(filter, "name"));
+    }
+
+    public static Specification<Ad> adminAds(AdFilter filter) {
+        Boolean enabled = filter.getStatus() == null ? null : "ENABLED".equals(filter.getStatus());
+        return CatalogSpecification.<Ad>containsText(filter.getSearch(), "title", "titleKm")
+                .and(equalIfPresent("enabled", enabled))
+                .and(ordered(filter, "title"));
+    }
+
+    private static <T> Specification<T> ordered(CatalogFilter filter, String name) {
         return (root, query, cb) -> {
             if (query != null && query.getResultType() != Long.class) {
                 boolean ascending = "ASC".equalsIgnoreCase(filter.getSortDirection());

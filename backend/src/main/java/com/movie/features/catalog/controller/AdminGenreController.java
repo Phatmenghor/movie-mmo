@@ -44,8 +44,7 @@ public class AdminGenreController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('GENRE_DELETE')")
     @Audited(action = "DELETE", entityType = "GENRE", idArgument = 0)
-    public ApiResponse<Void> delete(@PathVariable long id) {
-        service.deleteGenre(id);
-        return ApiResponse.success("Record deleted successfully");
+    public ApiResponse<GenreResponse> delete(@PathVariable long id) {
+        return ApiResponse.success("Record deleted successfully", service.deleteGenre(id));
     }
 }
