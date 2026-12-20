@@ -9,7 +9,7 @@ import com.resourcestorage.features.storage.dto.response.DeletionQueued;
 import com.resourcestorage.features.storage.dto.response.StorageResponse;
 import com.resourcestorage.features.storage.dto.response.StoredImageResponse;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
-import com.resourcestorage.shared.dto.PaginationResponse;
+import com.resourcestorage.global.dto.PaginationResponse;
 
 import java.util.List;
 import java.util.UUID;

@@ -1,6 +1,6 @@
 package com.resourcestorage.config;
 
-import com.resourcestorage.shared.constant.StorageHeaders;
+import com.resourcestorage.global.constant.StorageHeaders;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;

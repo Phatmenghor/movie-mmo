@@ -7,9 +7,9 @@ import com.movie.features.admin.repository.AuditLogRepository;
 import com.movie.features.admin.service.AuditLogService;
 import com.movie.features.admin.specification.AuditLogSpecification;
 import com.movie.features.auth.repository.AuthSessionRepository;
-import com.movie.shared.dto.PaginationResponse;
-import com.movie.shared.mapper.PaginationMapper;
-import com.movie.shared.pagination.PaginationUtils;
+import com.movie.global.dto.PaginationResponse;
+import com.movie.global.mapper.PaginationMapper;
+import com.movie.global.pagination.PaginationUtils;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;

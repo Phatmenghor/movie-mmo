@@ -1,7 +1,7 @@
 package com.resourcestorage.config;
 
 import com.resourcestorage.features.storage.enums.StorageMode;
-import com.resourcestorage.shared.constant.MediaNames;
+import com.resourcestorage.global.constant.MediaNames;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

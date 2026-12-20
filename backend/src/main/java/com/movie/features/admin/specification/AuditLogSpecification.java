@@ -2,7 +2,7 @@ package com.movie.features.admin.specification;
 
 import com.movie.features.admin.dto.filter.AuditFilterRequest;
 import com.movie.features.admin.models.AuditLog;
-import com.movie.shared.specification.BaseSpecification;
+import com.movie.global.specification.BaseSpecification;
 
 import org.springframework.data.jpa.domain.Specification;
 

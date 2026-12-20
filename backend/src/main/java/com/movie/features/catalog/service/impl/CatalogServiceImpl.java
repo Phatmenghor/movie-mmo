@@ -20,8 +20,8 @@ import com.movie.features.catalog.repository.MovieRepository;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.features.media.service.MediaReferences;
 import com.movie.features.video.repository.VideoRepository;
-import com.movie.shared.dto.PaginationResponse;
-import com.movie.shared.mapper.PaginationMapper;
+import com.movie.global.dto.PaginationResponse;
+import com.movie.global.mapper.PaginationMapper;
 
 import lombok.RequiredArgsConstructor;
 

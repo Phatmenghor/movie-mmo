@@ -1,6 +1,6 @@
 package com.movie.features.admin.dto.filter;
 
-import com.movie.shared.dto.filter.BaseFilterRequest;
+import com.movie.global.dto.filter.BaseFilterRequest;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;

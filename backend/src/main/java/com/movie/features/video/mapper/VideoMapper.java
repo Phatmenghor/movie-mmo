@@ -7,7 +7,7 @@ import com.movie.features.video.dto.response.ProviderResponse;
 import com.movie.features.video.dto.response.SourceResponse;
 import com.movie.features.video.dto.response.SourceVerificationResponse;
 import com.movie.features.video.dto.response.ValidationResponse;
-import com.movie.shared.mapper.SqlValueMapper;
+import com.movie.global.mapper.SqlValueMapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;

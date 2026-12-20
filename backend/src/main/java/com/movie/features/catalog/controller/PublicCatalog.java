@@ -7,7 +7,7 @@ import com.movie.features.catalog.dto.response.HomeResponse;
 import com.movie.features.catalog.dto.response.MovieResponse;
 import com.movie.features.catalog.service.CatalogService;
 import com.movie.features.catalog.service.PublicCatalogService;
-import com.movie.shared.dto.ApiResponse;
+import com.movie.global.dto.ApiResponse;
 
 import jakarta.validation.Valid;
 

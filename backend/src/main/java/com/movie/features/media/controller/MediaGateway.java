@@ -1,7 +1,7 @@
 package com.movie.features.media.controller;
 
-import com.movie.features.auth.constant.StaffRoles;
-import com.movie.features.media.constant.MediaHttp;
+import com.movie.global.constant.StaffRoles;
+import com.movie.global.constant.MediaHttp;
 import com.movie.features.media.dto.filter.MediaAssetFilterRequest;
 import com.movie.features.media.dto.request.MediaBatchUploadRequest;
 import com.movie.features.media.dto.request.MediaUploadRequest;
@@ -10,8 +10,8 @@ import com.movie.features.media.dto.response.StorageResponse;
 import com.movie.features.media.dto.response.UploadResponse;
 import com.movie.features.media.service.MediaReferences;
 import com.movie.features.media.service.MediaUploads;
-import com.movie.shared.dto.ApiResponse;
-import com.movie.shared.dto.PaginationResponse;
+import com.movie.global.dto.ApiResponse;
+import com.movie.global.dto.PaginationResponse;
 
 import jakarta.validation.Valid;
 

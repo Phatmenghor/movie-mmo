@@ -69,8 +69,9 @@ export function PublicNavigation() {
           </AppButton>
         ))}
       </nav>
+      <MovieSearch variant="desktop" />
       <div className="nav-right">
-        <MovieSearch />
+        <MovieSearch variant="mobile" />
         <LocaleSwitcher className="max-md:w-11 max-md:px-0" />
         <ThemeToggle />
       </div>

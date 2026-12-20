@@ -22,7 +22,7 @@ deploy/scripts/status.sh
 | Images | http://localhost:3300/media/images/{category}/{uuid} |
 | PostgreSQL | `postgres:5432/movie` on the Compose network |
 
-PostgreSQL data is in the `movie-pg` volume. File-mode media and the legacy image tree live under `backend/storage`. The frontend routes catalog requests to Movie and routes media requests to the Spring Boot storage middleware on the same public origin. Set `PUBLIC_SITE_URL` to the exact browser origin so same-origin authentication checks and secure HTTPS cookies work. For an internet deployment, terminate HTTPS at the ingress, restrict direct backend and storage access at the network boundary and back up the database and media directory together.
+PostgreSQL data is in the `movie-pg` volume. File-mode media and the legacy image tree live under `backend/storage`. The frontend routes catalog requests to Movie and routes media requests to the Spring Boot storage middleware on the same public origin. Set `PUBLIC_SITE_URL` to the frontend’s public URL. For an internet deployment, terminate HTTPS at the ingress and have it overwrite `X-Forwarded-Proto` with the original request scheme. The frontend passes this header to the backend on auth requests so it can set secure cookies. Restrict direct backend and storage access at the network boundary and back up the database and media directory together.
 
 ## Git workflow
 

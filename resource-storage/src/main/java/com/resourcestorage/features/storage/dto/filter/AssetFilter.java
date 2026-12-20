@@ -1,7 +1,7 @@
 package com.resourcestorage.features.storage.dto.filter;
 
-import com.resourcestorage.shared.constant.MediaNames;
-import com.resourcestorage.shared.dto.filter.BaseFilterRequest;
+import com.resourcestorage.global.constant.MediaNames;
+import com.resourcestorage.global.dto.filter.BaseFilterRequest;
 
 import jakarta.validation.constraints.Pattern;
 

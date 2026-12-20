@@ -1,16 +1,16 @@
 package com.movie.features.auth.controller;
 
-import com.movie.features.auth.constant.StaffRoles;
+import com.movie.global.constant.StaffRoles;
 import com.movie.features.auth.dto.filter.UserFilterRequest;
 import com.movie.features.auth.dto.request.UserCreate;
 import com.movie.features.auth.dto.request.UserUpdate;
 import com.movie.features.auth.dto.response.PasswordResetResponse;
 import com.movie.features.auth.dto.response.UserResponse;
 import com.movie.features.auth.service.AdministrationService;
-import com.movie.shared.aop.Audited;
-import com.movie.shared.dto.ApiResponse;
-import com.movie.shared.dto.PaginationResponse;
-import com.movie.shared.security.Security;
+import com.movie.global.aop.Audited;
+import com.movie.global.dto.ApiResponse;
+import com.movie.global.dto.PaginationResponse;
+import com.movie.security.Security;
 
 import jakarta.validation.Valid;
 

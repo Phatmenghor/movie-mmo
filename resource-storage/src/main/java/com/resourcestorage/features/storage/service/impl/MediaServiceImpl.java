@@ -2,6 +2,7 @@ package com.resourcestorage.features.storage.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.resourcestorage.config.MediaProperties;
+import com.resourcestorage.exception.ApiException;
 import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
 import com.resourcestorage.features.storage.dto.filter.AssetFilter;
 import com.resourcestorage.features.storage.dto.request.ImageReadRequest;
@@ -27,12 +28,11 @@ import com.resourcestorage.features.storage.repository.MediaFileCleanupRepositor
 import com.resourcestorage.features.storage.repository.MediaPayloadRepository;
 import com.resourcestorage.features.storage.service.MediaService;
 import com.resourcestorage.features.storage.specification.MediaAssetSpecification;
-import com.resourcestorage.shared.constant.HttpErrorCode;
-import com.resourcestorage.shared.constant.MediaNames;
-import com.resourcestorage.shared.dto.PaginationResponse;
-import com.resourcestorage.shared.error.ApiException;
-import com.resourcestorage.shared.mapper.PaginationMapper;
-import com.resourcestorage.shared.pagination.PaginationUtils;
+import com.resourcestorage.global.constant.HttpErrorCode;
+import com.resourcestorage.global.constant.MediaNames;
+import com.resourcestorage.global.dto.PaginationResponse;
+import com.resourcestorage.global.mapper.PaginationMapper;
+import com.resourcestorage.global.pagination.PaginationUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

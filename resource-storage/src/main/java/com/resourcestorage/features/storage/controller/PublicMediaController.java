@@ -1,6 +1,6 @@
 package com.resourcestorage.features.storage.controller;
 
-import com.resourcestorage.features.storage.component.ImageDelivery;
+import com.resourcestorage.global.component.ImageDelivery;
 import com.resourcestorage.features.storage.dto.request.ImageQuery;
 import com.resourcestorage.features.storage.dto.request.ImageReadRequest;
 

@@ -1,6 +1,6 @@
 package com.movie.features.media.dto.request;
 
-import com.movie.features.media.constant.MediaHttp;
+import com.movie.global.constant.MediaHttp;
 import com.movie.features.media.enums.VariantMode;
 
 import jakarta.validation.constraints.NotBlank;

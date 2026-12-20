@@ -1,7 +1,7 @@
 package com.movie.features.auth.mapper;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.features.auth.constant.StaffRoles;
+import com.movie.global.constant.StaffRoles;
 import com.movie.features.auth.dto.response.UserResponse;
 
 import lombok.RequiredArgsConstructor;

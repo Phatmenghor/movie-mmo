@@ -1,7 +1,7 @@
 package com.resourcestorage.features.storage.dto.request;
 
 import com.resourcestorage.features.storage.enums.VariantMode;
-import com.resourcestorage.shared.constant.MediaNames;
+import com.resourcestorage.global.constant.MediaNames;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

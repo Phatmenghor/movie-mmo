@@ -2,7 +2,7 @@ package com.movie.features.auth.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.movie.features.admin.service.AuditLogService;
-import com.movie.features.auth.constant.StaffRoles;
+import com.movie.global.constant.StaffRoles;
 import com.movie.features.auth.dto.filter.RoleFilterRequest;
 import com.movie.features.auth.dto.filter.UserFilterRequest;
 import com.movie.features.auth.dto.request.PasswordChange;
@@ -25,10 +25,10 @@ import com.movie.features.auth.service.AuthService;
 import com.movie.features.auth.specification.RoleSpecification;
 import com.movie.features.auth.specification.UserSpecification;
 import com.movie.features.media.service.MediaReferences;
-import com.movie.shared.dto.PaginationResponse;
-import com.movie.shared.mapper.PaginationMapper;
-import com.movie.shared.pagination.PaginationUtils;
-import com.movie.shared.security.Security;
+import com.movie.global.dto.PaginationResponse;
+import com.movie.global.mapper.PaginationMapper;
+import com.movie.global.pagination.PaginationUtils;
+import com.movie.security.Security;
 
 import lombok.RequiredArgsConstructor;
 

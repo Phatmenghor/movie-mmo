@@ -1,6 +1,6 @@
 package com.movie.features.admin.models;
 
-import com.movie.shared.domain.BaseUUIDEntity;
+import com.movie.global.domain.BaseUUIDEntity;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;

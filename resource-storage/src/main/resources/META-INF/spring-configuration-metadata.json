@@ -1,0 +1,49 @@
+{
+  "properties": [
+    {
+      "name": "app.media.project",
+      "type": "java.lang.String",
+      "description": "Project code used for the bootstrap project key."
+    },
+    {
+      "name": "app.media.root",
+      "type": "java.nio.file.Path",
+      "description": "Root directory for file-based image storage."
+    },
+    {
+      "name": "app.media.storage",
+      "type": "com.resourcestorage.features.storage.enums.StorageMode",
+      "description": "Storage mode for image data."
+    },
+    {
+      "name": "app.media.max-upload-mb",
+      "type": "java.lang.Integer",
+      "description": "Maximum upload size per image in megabytes."
+    },
+    {
+      "name": "app.media.max-batch",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of images per upload batch."
+    },
+    {
+      "name": "app.media.max-pixels",
+      "type": "java.lang.Long",
+      "description": "Maximum number of pixels per image."
+    },
+    {
+      "name": "app.storage.admin-key",
+      "type": "java.lang.String",
+      "description": "Key used to authenticate storage operators."
+    },
+    {
+      "name": "app.storage.bootstrap-project-key",
+      "type": "java.lang.String",
+      "description": "Optional key used to provision the bootstrap project."
+    },
+    {
+      "name": "deployment.swagger-default",
+      "type": "java.lang.Boolean",
+      "description": "Whether Swagger is enabled by default for the active profile."
+    }
+  ]
+}

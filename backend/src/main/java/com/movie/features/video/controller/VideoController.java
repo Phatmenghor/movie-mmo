@@ -1,6 +1,6 @@
 package com.movie.features.video.controller;
 
-import com.movie.features.auth.constant.StaffRoles;
+import com.movie.global.constant.StaffRoles;
 import com.movie.features.video.dto.request.PlaybackEvent;
 import com.movie.features.video.dto.request.ProviderUpdate;
 import com.movie.features.video.dto.request.SourceInput;
@@ -14,8 +14,8 @@ import com.movie.features.video.dto.response.SourceResponse;
 import com.movie.features.video.dto.response.SourceVerificationResponse;
 import com.movie.features.video.dto.response.ValidationResponse;
 import com.movie.features.video.service.VideoService;
-import com.movie.shared.aop.Audited;
-import com.movie.shared.dto.ApiResponse;
+import com.movie.global.aop.Audited;
+import com.movie.global.dto.ApiResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

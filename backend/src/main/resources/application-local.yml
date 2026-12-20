@@ -16,13 +16,12 @@ spring:
 deployment:
   swagger-default: true
 
-APP_ADMIN_EMAIL: admin@movie.local
-
-APP_ADMIN_PASSWORD: shadowmovies-local-admin
-
-MEDIA_KEY: shadowmovies-local-project-key-development-only
+app:
+  admin:
+    email: ${APP_ADMIN_EMAIL:phatmenghor19@gmail.com}
+    password: ${APP_ADMIN_PASSWORD:88889999}
+  media:
+    key: ${MEDIA_KEY:shadowmovies-local-project-key-development-only}
 
 jwt:
   secret: ${JWT_SECRET:shadowmovies-local-development-jwt-signing-only}
-
-PUBLIC_SITE_URL: http://localhost:3300

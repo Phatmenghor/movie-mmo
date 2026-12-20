@@ -1,13 +1,13 @@
 package com.movie.features.media.service.impl;
 
-import com.movie.features.media.constant.MediaHttp;
+import com.movie.global.constant.MediaHttp;
 import com.movie.features.media.dto.request.MediaBatchUploadRequest;
 import com.movie.features.media.dto.request.MediaUploadRequest;
 import com.movie.features.media.dto.response.UploadResponse;
 import com.movie.features.media.enums.VariantMode;
 import com.movie.features.media.service.MediaReferences;
 import com.movie.features.media.service.MediaUploads;
-import com.movie.shared.dto.ApiResponse;
+import com.movie.global.dto.ApiResponse;
 
 import lombok.RequiredArgsConstructor;
 

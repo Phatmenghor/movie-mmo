@@ -1,6 +1,6 @@
 package com.resourcestorage.features.projectkey.dto.request;
 
-import com.resourcestorage.shared.constant.MediaNames;
+import com.resourcestorage.global.constant.MediaNames;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

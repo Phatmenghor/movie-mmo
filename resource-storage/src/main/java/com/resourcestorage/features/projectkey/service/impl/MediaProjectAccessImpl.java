@@ -9,7 +9,7 @@ import com.resourcestorage.features.projectkey.model.MediaProject;
 import com.resourcestorage.features.projectkey.repository.MediaProjectRepository;
 import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
 import com.resourcestorage.features.projectkey.specification.MediaProjectSpecification;
-import com.resourcestorage.shared.constant.MediaNames;
+import com.resourcestorage.global.constant.MediaNames;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -41,7 +41,7 @@ public class MediaProjectAccessImpl implements MediaProjectAccess, ApplicationRu
             MediaProjectRepository projects,
             ProjectMapper mapper,
             MediaProperties config,
-            @Value("${STORAGE_BOOTSTRAP_PROJECT_KEY:}") String key) {
+            @Value("${app.storage.bootstrap-project-key:}") String key) {
         this.projects = projects;
         this.mapper = mapper;
         this.bootstrapProject = config.getProject();

@@ -3,8 +3,8 @@ x-development-values:
   db-password: &db-password ${DB_PASSWORD:-shadowmovies-local-postgres}
   redis-password: &redis-password ${REDIS_PASSWORD:-shadowmovies-local-redis}
   jwt-secret: &jwt-secret ${JWT_SECRET:-shadowmovies-local-development-jwt-signing-only}
-  app-admin-email: &app-admin-email ${APP_ADMIN_EMAIL:-admin@movie.local}
-  app-admin-password: &app-admin-password ${APP_ADMIN_PASSWORD:-shadowmovies-local-admin}
+  app-admin-email: &app-admin-email ${APP_ADMIN_EMAIL:-phatmenghor19@gmail.com}
+  app-admin-password: &app-admin-password ${APP_ADMIN_PASSWORD:-88889999}
   media-key: &media-key ${MEDIA_KEY:-shadowmovies-local-project-key-development-only}
   storage-admin-key: &storage-admin-key ${STORAGE_ADMIN_KEY:-shadowmovies-local-storage-admin-development-only}
 services:
@@ -106,7 +106,6 @@ services:
       SWAGGER_ENABLED:
       APP_ADMIN_EMAIL: *app-admin-email
       APP_ADMIN_PASSWORD: *app-admin-password
-      PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-http://localhost:3300}"
       PEERTUBE_INSTANCE_URL: "${PEERTUBE_INSTANCE_URL:-}"
       PEERTUBE_ALLOWED_ORIGINS: "${PEERTUBE_ALLOWED_ORIGINS:-}"
       DAILYMOTION_CLIENT_ID: "${DAILYMOTION_CLIENT_ID:-}"

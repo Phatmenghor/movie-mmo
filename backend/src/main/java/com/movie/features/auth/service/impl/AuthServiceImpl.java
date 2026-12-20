@@ -11,8 +11,8 @@ import com.movie.features.auth.repository.AccountRepository;
 import com.movie.features.auth.repository.AuthSessionRepository;
 import com.movie.features.auth.repository.RefreshTokenRepository;
 import com.movie.features.auth.service.AuthService;
-import com.movie.shared.security.Security;
-import com.movie.shared.security.jwt.JWTGenerator;
+import com.movie.security.Security;
+import com.movie.security.jwt.JWTGenerator;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;

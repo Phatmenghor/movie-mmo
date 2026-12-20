@@ -1,6 +1,6 @@
 package com.movie.features.catalog.dto.filter;
 
-import com.movie.shared.dto.filter.BaseFilterRequest;
+import com.movie.global.dto.filter.BaseFilterRequest;
 
 import jakarta.validation.constraints.Pattern;
 

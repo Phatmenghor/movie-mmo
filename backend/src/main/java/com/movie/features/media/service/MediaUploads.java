@@ -3,7 +3,7 @@ package com.movie.features.media.service;
 import com.movie.features.media.dto.request.MediaBatchUploadRequest;
 import com.movie.features.media.dto.request.MediaUploadRequest;
 import com.movie.features.media.dto.response.UploadResponse;
-import com.movie.shared.dto.ApiResponse;
+import com.movie.global.dto.ApiResponse;
 
 import org.springframework.http.ResponseEntity;
 

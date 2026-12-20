@@ -12,9 +12,9 @@ app:
   media:
     storage: ${MEDIA_STORAGE_MODE:FILE}
     max-upload-mb: ${IMAGE_MAX_SIZE_MB:10}
+  storage:
+    admin-key: ${STORAGE_ADMIN_KEY:shadowmovies-local-storage-admin-development-only}
+    bootstrap-project-key: ${STORAGE_BOOTSTRAP_PROJECT_KEY:shadowmovies-local-project-key-development-only}
 
 deployment:
   swagger-default: true
-
-STORAGE_ADMIN_KEY: shadowmovies-local-storage-admin-development-only
-STORAGE_BOOTSTRAP_PROJECT_KEY: shadowmovies-local-project-key-development-only

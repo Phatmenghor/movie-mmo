@@ -12,6 +12,9 @@ app:
   media:
     storage: ${MEDIA_STORAGE_MODE:FILE}
     max-upload-mb: ${IMAGE_MAX_SIZE_MB:10}
+  storage:
+    admin-key: ${STORAGE_ADMIN_KEY}
+    bootstrap-project-key: ${STORAGE_BOOTSTRAP_PROJECT_KEY:}
 
 deployment:
   swagger-default: false

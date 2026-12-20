@@ -1,6 +1,6 @@
 package com.resourcestorage.features.projectkey.model;
 
-import com.resourcestorage.shared.domain.BaseUuidEntity;
+import com.resourcestorage.global.domain.BaseUuidEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

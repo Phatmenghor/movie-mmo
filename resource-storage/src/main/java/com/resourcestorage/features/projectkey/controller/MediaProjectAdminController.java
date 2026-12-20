@@ -6,7 +6,7 @@ import com.resourcestorage.features.projectkey.dto.response.Project;
 import com.resourcestorage.features.projectkey.dto.response.ProjectKey;
 import com.resourcestorage.features.projectkey.service.MediaProjectAccess;
 import com.resourcestorage.features.projectkey.service.ProjectRetirementService;
-import com.resourcestorage.shared.dto.ApiResponse;
+import com.resourcestorage.global.dto.ApiResponse;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 

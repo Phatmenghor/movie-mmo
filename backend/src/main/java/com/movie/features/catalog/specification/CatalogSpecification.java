@@ -7,7 +7,7 @@ import com.movie.features.catalog.dto.filter.MovieQuery;
 import com.movie.features.catalog.models.Ad;
 import com.movie.features.catalog.models.Genre;
 import com.movie.features.catalog.models.Movie;
-import com.movie.shared.specification.BaseSpecification;
+import com.movie.global.specification.BaseSpecification;
 
 import jakarta.persistence.criteria.Expression;
 

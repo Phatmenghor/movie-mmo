@@ -1,37 +1,38 @@
 package com.movie.features.auth.dto.request;
 
-import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 
-import lombok.Value;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 
+import java.beans.ConstructorProperties;
 import java.time.LocalDate;
 
-@Value
-public class ProfileUpdate implements ProfileFields {
+@Getter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
+public final class ProfileUpdate extends ProfileFields {
     @Size(max = 120)
-    String displayName;
+    private final String displayName;
 
     @Size(max = 150)
-    String avatarUrl;
+    private final String avatarUrl;
 
     @Size(max = 150)
-    String coverUrl;
+    private final String coverUrl;
 
-    @Size(max = 500)
-    String description;
-
-    @Size(max = 120)
-    String jobTitle;
-
-    @Size(max = 120)
-    String location;
-
-    @Size(max = 30)
-    String phoneNumber;
-
-    @Size(max = 255)
-    String website;
-
-    @Past LocalDate birthDate;
+    @ConstructorProperties({
+        "displayName", "avatarUrl", "coverUrl", "description", "jobTitle", "location",
+        "phoneNumber", "website", "birthDate"
+    })
+    public ProfileUpdate(
+            String displayName, String avatarUrl, String coverUrl, String description,
+            String jobTitle, String location, String phoneNumber, String website,
+            LocalDate birthDate) {
+        super(description, jobTitle, location, phoneNumber, website, birthDate);
+        this.displayName = displayName;
+        this.avatarUrl = avatarUrl;
+        this.coverUrl = coverUrl;
+    }
 }

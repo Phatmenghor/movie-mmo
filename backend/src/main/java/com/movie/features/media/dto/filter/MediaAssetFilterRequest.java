@@ -1,7 +1,7 @@
 package com.movie.features.media.dto.filter;
 
-import com.movie.features.media.constant.MediaHttp;
-import com.movie.shared.dto.filter.BaseFilterRequest;
+import com.movie.global.constant.MediaHttp;
+import com.movie.global.dto.filter.BaseFilterRequest;
 
 import jakarta.validation.constraints.Pattern;
 

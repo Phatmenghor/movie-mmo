@@ -1,6 +1,26 @@
 {
   "properties": [
     {
+      "name": "app.admin.email",
+      "type": "java.lang.String",
+      "description": "Email address of the bootstrap administrator."
+    },
+    {
+      "name": "app.admin.password",
+      "type": "java.lang.String",
+      "description": "Initial password of the bootstrap administrator."
+    },
+    {
+      "name": "app.media.key",
+      "type": "java.lang.String",
+      "description": "Project key used to authenticate requests to Resource Storage."
+    },
+    {
+      "name": "deployment.swagger-default",
+      "type": "java.lang.Boolean",
+      "description": "Whether Swagger is enabled by default for the active profile."
+    },
+    {
       "name": "jwt.secret",
       "type": "java.lang.String",
       "description": "Signing secret for access tokens."

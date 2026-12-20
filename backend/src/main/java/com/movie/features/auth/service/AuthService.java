@@ -2,7 +2,7 @@ package com.movie.features.auth.service;
 
 import com.movie.features.auth.dto.request.Credentials;
 import com.movie.features.auth.dto.response.IssuedSession;
-import com.movie.shared.security.Security;
+import com.movie.security.Security;
 
 import java.util.Optional;
 import java.util.UUID;

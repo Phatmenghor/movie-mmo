@@ -1,6 +1,6 @@
 package com.movie.features.media.service;
 
-import com.movie.shared.dto.ApiResponse;
+import com.movie.global.dto.ApiResponse;
 
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;

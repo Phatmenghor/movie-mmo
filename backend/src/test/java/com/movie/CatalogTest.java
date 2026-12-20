@@ -2,7 +2,7 @@ package com.movie;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.movie.shared.security.Security;
+import com.movie.security.Security;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -206,7 +206,7 @@ class CatalogTest {
     @Test
     void accessTokenUsesTheReferenceClaimsAndShadowMoviesIssuer() {
         String secret = "a".repeat(64);
-        var signer = new com.movie.shared.security.jwt.JWTGenerator();
+        var signer = new com.movie.security.jwt.JWTGenerator();
         try {
             var key = signer.getClass().getDeclaredField("jwtSecret");
             key.setAccessible(true);

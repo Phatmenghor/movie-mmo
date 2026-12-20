@@ -1,13 +1,13 @@
 package com.movie.features.media.service.impl;
 
-import com.movie.features.media.constant.MediaHttp;
+import com.movie.global.constant.MediaHttp;
 import com.movie.features.media.dto.request.ReferenceRequest;
 import com.movie.features.media.repository.MediaCleanupRepository;
 import com.movie.features.media.service.MediaReferences;
-import com.movie.shared.constant.HttpErrorCode;
-import com.movie.shared.dto.ApiResponse;
-import com.movie.shared.dto.ErrorDetails;
-import com.movie.shared.error.ApiException;
+import com.movie.global.constant.HttpErrorCode;
+import com.movie.global.dto.ApiResponse;
+import com.movie.global.dto.ErrorDetails;
+import com.movie.exception.ApiException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -35,7 +35,7 @@ public class MediaReferencesImpl implements MediaReferences {
     public MediaReferencesImpl(
             MediaCleanupRepository cleanup,
             @Value("${MEDIA_MIDDLEWARE_URL:http://localhost:8390}") String url,
-            @Value("${MEDIA_KEY}") String key) {
+            @Value("${app.media.key}") String key) {
         this.cleanup = cleanup;
         this.key = key;
         var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();

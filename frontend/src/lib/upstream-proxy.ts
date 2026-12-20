@@ -36,6 +36,8 @@ export async function proxy(
   }
   const auth = nextUrl.pathname.startsWith("/api/v1/auth/");
   if (auth) {
+    const forwardedProto = request.headers.get("x-forwarded-proto");
+    if (forwardedProto) headers.set("x-forwarded-proto", forwardedProto);
     const cookie = request.cookies.get("sm-refresh");
     if (cookie) headers.set("cookie", cookie.name + "=" + cookie.value);
   }

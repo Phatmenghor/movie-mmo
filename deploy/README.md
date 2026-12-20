@@ -4,7 +4,7 @@ From this directory run `./scripts/start.sh`. The stack runs the frontend, Movie
 
 ## Local startup
 
-Run `./scripts/start.sh`. No .env file is needed on a fresh development stack. The [Compose YAML](docker-compose.yml) supplies the PostgreSQL password, Redis password, JWT signing value, and separate media keys. The built-in sign-in is **admin@movie.local** with password **shadowmovies-local-admin**. Backend, media, and frontend ports bind to loopback by default.
+Run `./scripts/start.sh`. No .env file is needed on a fresh development stack. The [Compose YAML](docker-compose.yml) supplies the PostgreSQL password, Redis password, JWT signing value, and separate media keys. The built-in sign-in is **phatmenghor19@gmail.com** with password **88889999**. Backend, media, and frontend ports bind to loopback by default.
 
 An existing .env file or an environment override still takes precedence. Keep existing credentials with an existing PostgreSQL volume because PostgreSQL applies its bootstrap password only when initializing a new database. Replace the published development credentials before using shared hosts or public ingress.
 

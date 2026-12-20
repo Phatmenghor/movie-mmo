@@ -1,13 +1,13 @@
 package com.movie.features.catalog.controller;
 
-import com.movie.features.auth.constant.StaffRoles;
+import com.movie.global.constant.StaffRoles;
 import com.movie.features.catalog.dto.filter.MovieFilter;
 import com.movie.features.catalog.dto.request.Movie;
 import com.movie.features.catalog.dto.response.MovieResponse;
 import com.movie.features.catalog.service.CatalogService;
-import com.movie.shared.aop.Audited;
-import com.movie.shared.dto.ApiResponse;
-import com.movie.shared.dto.PaginationResponse;
+import com.movie.global.aop.Audited;
+import com.movie.global.dto.ApiResponse;
+import com.movie.global.dto.PaginationResponse;
 
 import jakarta.validation.Valid;
 

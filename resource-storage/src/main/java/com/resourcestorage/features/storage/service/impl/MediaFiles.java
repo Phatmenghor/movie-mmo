@@ -1,7 +1,7 @@
 package com.resourcestorage.features.storage.service.impl;
 
 import com.resourcestorage.config.MediaProperties;
-import com.resourcestorage.shared.constant.MediaNames;
+import com.resourcestorage.global.constant.MediaNames;
 
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Component;

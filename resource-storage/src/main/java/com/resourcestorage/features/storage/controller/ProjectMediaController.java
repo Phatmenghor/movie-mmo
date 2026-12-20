@@ -9,9 +9,9 @@ import com.resourcestorage.features.storage.dto.response.DeletionQueued;
 import com.resourcestorage.features.storage.dto.response.StorageResponse;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
 import com.resourcestorage.features.storage.service.MediaService;
-import com.resourcestorage.shared.constant.StorageHeaders;
-import com.resourcestorage.shared.dto.ApiResponse;
-import com.resourcestorage.shared.dto.PaginationResponse;
+import com.resourcestorage.global.constant.StorageHeaders;
+import com.resourcestorage.global.dto.ApiResponse;
+import com.resourcestorage.global.dto.PaginationResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;

@@ -11,7 +11,7 @@ import com.movie.features.catalog.dto.response.AdResponse;
 import com.movie.features.catalog.dto.response.AdsSettingsResponse;
 import com.movie.features.catalog.dto.response.GenreResponse;
 import com.movie.features.catalog.dto.response.MovieResponse;
-import com.movie.shared.dto.PaginationResponse;
+import com.movie.global.dto.PaginationResponse;
 
 public interface CatalogService {
     void event(long id, String event);
