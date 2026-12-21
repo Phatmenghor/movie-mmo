@@ -1,14 +1,13 @@
 package com.movie.features.masterdata.controller;
 
-import com.movie.shared.constant.MediaHttp;
 import com.movie.features.masterdata.dto.filter.MediaAssetFilterRequest;
 import com.movie.features.masterdata.dto.request.MediaBatchUploadRequest;
 import com.movie.features.masterdata.dto.request.MediaUploadRequest;
 import com.movie.features.masterdata.dto.response.AssetResponse;
-import com.movie.features.masterdata.dto.response.StorageResponse;
 import com.movie.features.masterdata.dto.response.UploadResponse;
 import com.movie.features.masterdata.service.MediaReferences;
 import com.movie.features.masterdata.service.MediaUploads;
+import com.movie.shared.constant.MediaHttp;
 import com.movie.shared.dto.ApiResponse;
 import com.movie.shared.dto.PaginationResponse;
 
@@ -47,24 +46,13 @@ public class MediaGateway {
     @PostMapping("/all")
     public ResponseEntity<ApiResponse<PaginationResponse<AssetResponse>>> list(
             @Valid @RequestBody MediaAssetFilterRequest filter) {
-        return media.forward(
-                HttpMethod.POST,
-                "/all",
-                filter,
-                MediaType.APPLICATION_JSON,
-                new ParameterizedTypeReference<>() {});
+        return media.list(filter);
     }
 
-    @GetMapping("/{id:[0-9a-fA-F-]{36}}")
+    @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<AssetResponse>> getById(@PathVariable UUID id) {
         return media.forward(
                 HttpMethod.GET, "/" + id, null, null, new ParameterizedTypeReference<>() {});
-    }
-
-    @GetMapping("/storage")
-    public ResponseEntity<ApiResponse<StorageResponse>> status() {
-        return media.forward(
-                HttpMethod.GET, "/storage", null, null, new ParameterizedTypeReference<>() {});
     }
 
     @DeleteMapping("/{id}")

@@ -43,9 +43,10 @@ public class ProjectKeyServiceImpl implements ProjectKeyService {
     @Override
     @Transactional(readOnly = true)
     public ProjectKey getById(UUID id) {
-        var record = projects.findById(id)
-                .filter(project -> !project.getIsDeleted())
-                .orElseThrow(() -> ApiException.notFound("Media project not found"));
+        var record =
+                projects.findById(id)
+                        .filter(project -> !project.getIsDeleted())
+                        .orElseThrow(() -> ApiException.notFound("Media project not found"));
 
         return mapper.toResponse(record);
     }
@@ -68,9 +69,10 @@ public class ProjectKeyServiceImpl implements ProjectKeyService {
     @Override
     @Transactional
     public ProjectKey update(UUID id, ProjectKeyUpdateRequest request) {
-        var record = projects.findForUpdate(id)
-                .filter(project -> !project.getIsDeleted())
-                .orElseThrow(() -> ApiException.notFound("Media project not found"));
+        var record =
+                projects.findForUpdate(id)
+                        .filter(project -> !project.getIsDeleted())
+                        .orElseThrow(() -> ApiException.notFound("Media project not found"));
 
         if (Boolean.TRUE.equals(request.getRegenerateKey())) {
             record.setProjectKey(keyGenerator.generate());
@@ -84,9 +86,10 @@ public class ProjectKeyServiceImpl implements ProjectKeyService {
     @Override
     @Transactional
     public ProjectKey delete(UUID id) {
-        var record = projects.findById(id)
-                .filter(project -> !project.getIsDeleted())
-                .orElseThrow(() -> ApiException.notFound("Media project not found"));
+        var record =
+                projects.findById(id)
+                        .filter(project -> !project.getIsDeleted())
+                        .orElseThrow(() -> ApiException.notFound("Media project not found"));
 
         record.setIsDeleted(true);
 

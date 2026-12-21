@@ -30,14 +30,16 @@ public class MovieGroupService {
 
     public PaginationResponse<MovieGroupResponse> search(CatalogFilter filter) {
         return pagination.toPaginationResponse(
-                repository.findAll(
+                repository
+                        .findAll(
                                 CatalogSpecification.<MovieGroup>adminNamedEntries(filter),
                                 CatalogSpecification.page(filter))
                         .map(mapper::group));
     }
 
     public List<MovieGroupResponse> published() {
-        return repository.findAll(
+        return repository
+                .findAll(
                         CatalogSpecification.<MovieGroup>publishedNamedEntries(),
                         Sort.by("sortOrder", "name", "catalogId"))
                 .stream()
@@ -67,9 +69,12 @@ public class MovieGroupService {
     }
 
     private MovieGroup find(long id) {
-        return repository.findByCatalogIdAndIsDeletedFalse(id)
+        return repository
+                .findByCatalogIdAndIsDeletedFalse(id)
                 .orElseThrow(
-                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found"));
+                        () ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND, "Record not found"));
     }
 
     private MovieGroupResponse save(MovieGroup record, MovieGroupRequest request) {

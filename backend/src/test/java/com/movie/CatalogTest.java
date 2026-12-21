@@ -112,7 +112,8 @@ class CatalogTest {
                                     Movie.class, Category.class, MovieType.class, MovieGroup.class)
                             .buildMetadata();
             try (var factory = metadata.buildSessionFactory()) {
-                for (var type : List.of(Movie.class, Category.class, MovieType.class, MovieGroup.class)) {
+                for (var type :
+                        List.of(Movie.class, Category.class, MovieType.class, MovieGroup.class)) {
                     var mapping = metadata.getEntityBinding(type.getName());
                     assertEquals(
                             "public_id", mapping.getIdentifier().getColumns().getFirst().getName());
@@ -138,41 +139,54 @@ class CatalogTest {
     @Test
     void movieCanBeCreatedWithoutAssociationsAndUpdatedToClearThem() throws Exception {
         var request =
-                new ObjectMapper().readValue(
-                        """
-                        {
-                          "title": "Example Movie",
-                          "rating": 7.5,
-                          "category_id": null,
-                          "movie_type_id": null,
-                          "group_id": null
-                        }
-                        """,
-                        com.movie.features.masterdata.dto.request.Movie.class);
+                new ObjectMapper()
+                        .readValue(
+                                """
+                                {
+                                  "title": "Example Movie",
+                                  "rating": 7.5,
+                                  "category_id": null,
+                                  "movie_type_id": null,
+                                  "group_id": null
+                                }
+                                """,
+                                com.movie.features.masterdata.dto.request.Movie.class);
         try (var validation = Validation.buildDefaultValidatorFactory()) {
             assertTrue(validation.getValidator().validate(request).isEmpty());
         }
 
         var saved = new AtomicReference<Movie>();
         var publicId = UUID.randomUUID();
-        var movies = stub(
-                MovieRepository.class,
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "findByCatalogIdAndIsDeletedFalse" -> Optional.ofNullable(saved.get())
-                            .filter(movie -> movie.getCatalogId().equals(args[0]))
-                            .filter(movie -> !movie.getIsDeleted());
-                    case "saveAndFlush" -> {
-                        Movie movie = (Movie) args[0];
-                        movie.setId(publicId);
-                        movie.setCatalogId(1L);
-                        saved.set(movie);
-                        yield movie;
-                    }
-                    default -> throw new AssertionError(method);
-                });
-        var service = new CatalogServiceImpl(
-                movies, null, null, null, null,
-                Mappers.getMapper(CatalogMapper.class), null);
+        var movies =
+                stub(
+                        MovieRepository.class,
+                        (proxy, method, args) ->
+                                switch (method.getName()) {
+                                    case "findByCatalogIdAndIsDeletedFalse" ->
+                                            Optional.ofNullable(saved.get())
+                                                    .filter(
+                                                            movie ->
+                                                                    movie.getCatalogId()
+                                                                            .equals(args[0]))
+                                                    .filter(movie -> !movie.getIsDeleted());
+                                    case "saveAndFlush" -> {
+                                        Movie movie = (Movie) args[0];
+                                        movie.setId(publicId);
+                                        movie.setCatalogId(1L);
+                                        saved.set(movie);
+                                        yield movie;
+                                    }
+                                    default -> throw new AssertionError(method);
+                                });
+        var service =
+                new CatalogServiceImpl(
+                        movies,
+                        null,
+                        null,
+                        null,
+                        null,
+                        Mappers.getMapper(CatalogMapper.class),
+                        null);
 
         var created = service.createMovie(request);
         assertEquals(1L, created.getId());
@@ -183,9 +197,20 @@ class CatalogTest {
         var fields = new HashSet<String>();
         new ObjectMapper().valueToTree(created).fieldNames().forEachRemaining(fields::add);
         assertEquals(
-                Set.of("id", "public_id", "title", "rating", "category_id", "category",
-                        "category_km", "movie_type_id", "movie_type", "movie_type_km",
-                        "group_id", "group", "group_km"),
+                Set.of(
+                        "id",
+                        "public_id",
+                        "title",
+                        "rating",
+                        "category_id",
+                        "category",
+                        "category_km",
+                        "movie_type_id",
+                        "movie_type",
+                        "movie_type_km",
+                        "group_id",
+                        "group",
+                        "group_km"),
                 fields);
         assertNoMovieAssociations(created, saved.get());
 
@@ -207,8 +232,10 @@ class CatalogTest {
         assertEquals(created.getId(), service.deleteMovie(created.getId()).getId());
         assertTrue(saved.get().getIsDeleted());
         assertNotNull(saved.get().getDeletedAt());
-        var missing = assertThrows(
-                ResponseStatusException.class, () -> service.updateMovie(created.getId(), request));
+        var missing =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> service.updateMovie(created.getId(), request));
         assertEquals(404, missing.getStatusCode().value());
     }
 
@@ -223,7 +250,8 @@ class CatalogTest {
     }
 
     private static <T> T stub(Class<T> type, InvocationHandler handler) {
-        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler));
+        return type.cast(
+                Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler));
     }
 
     @Test

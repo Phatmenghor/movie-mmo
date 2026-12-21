@@ -12,7 +12,7 @@ export function resolveImageUrl(
   size: ImageSize = "large",
 ): string | undefined {
   if (!url) return undefined;
-  if (url.startsWith("/media/files/"))
+  if (url.startsWith("/media/"))
     return (
       url.split("?")[0] + "?size=" + (size === "large" ? "large" : "small")
     );

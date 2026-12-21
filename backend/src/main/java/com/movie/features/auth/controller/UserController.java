@@ -4,8 +4,8 @@ import com.movie.features.auth.dto.request.PasswordChange;
 import com.movie.features.auth.dto.request.ProfileUpdate;
 import com.movie.features.auth.dto.response.UserResponse;
 import com.movie.features.auth.service.AdministrationService;
-import com.movie.shared.dto.ApiResponse;
 import com.movie.security.Security;
+import com.movie.shared.dto.ApiResponse;
 
 import jakarta.validation.Valid;
 

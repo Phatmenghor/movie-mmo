@@ -25,13 +25,15 @@ public class ImageDelivery {
 
     public ResponseEntity<Resource> deliver(ImageReadRequest imageRequest, WebRequest request) {
         var image = media.read(imageRequest);
-        if (request.checkNotModified(image.getEtag())) {
+        String etag =
+                "W/\"" + image.getAssetId() + "-" + imageRequest.getSize().queryValue() + "\"";
+        if (request.checkNotModified(etag)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED).build();
         }
         return ResponseEntity.ok()
                 .contentLength(image.getLength())
                 .contentType(MediaType.parseMediaType(image.getContentType()))
-                .eTag(image.getEtag())
+                .eTag(etag)
                 .cacheControl(IMAGE_CACHE)
                 .header(StorageHeaders.CONTENT_TYPE_OPTIONS, "nosniff")
                 .body(image.getResource());

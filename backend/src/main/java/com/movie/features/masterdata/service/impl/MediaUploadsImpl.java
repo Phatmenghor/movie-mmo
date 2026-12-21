@@ -1,13 +1,13 @@
 package com.movie.features.masterdata.service.impl;
 
-import com.movie.shared.constant.MediaHttp;
 import com.movie.features.masterdata.dto.request.MediaBatchUploadRequest;
 import com.movie.features.masterdata.dto.request.MediaUploadRequest;
 import com.movie.features.masterdata.dto.response.UploadResponse;
-import com.movie.shared.enums.VariantMode;
 import com.movie.features.masterdata.service.MediaReferences;
 import com.movie.features.masterdata.service.MediaUploads;
+import com.movie.shared.constant.MediaHttp;
 import com.movie.shared.dto.ApiResponse;
+import com.movie.shared.enums.VariantMode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -37,8 +37,7 @@ public class MediaUploadsImpl implements MediaUploads {
                 multipart(
                         MediaHttp.FILE,
                         List.of(request.getFile()),
-                        request.getCategory(),
-                        request.getVariants()),
+                        Optional.ofNullable(request.getVariants())),
                 MediaType.MULTIPART_FORM_DATA,
                 new ParameterizedTypeReference<>() {});
     }
@@ -49,21 +48,15 @@ public class MediaUploadsImpl implements MediaUploads {
         return media.forward(
                 HttpMethod.POST,
                 MediaHttp.UPLOAD_MULTIPLE,
-                multipart(
-                        MediaHttp.FILES,
-                        request.getFiles(),
-                        request.getCategory(),
-                        request.getVariants()),
+                multipart(MediaHttp.FILES, request.getFiles(), Optional.empty()),
                 MediaType.MULTIPART_FORM_DATA,
                 new ParameterizedTypeReference<>() {});
     }
 
     private static MultiValueMap<String, HttpEntity<?>> multipart(
-            String part, List<MultipartFile> files, String category, VariantMode variants) {
+            String part, List<MultipartFile> files, Optional<VariantMode> variants) {
         var body = new MultipartBodyBuilder();
-        Optional.ofNullable(category).ifPresent(value -> body.part(MediaHttp.CATEGORY, value));
-        Optional.ofNullable(variants)
-                .ifPresent(value -> body.part(MediaHttp.VARIANTS, value.name()));
+        variants.ifPresent(value -> body.part(MediaHttp.VARIANTS, value.name()));
         files.forEach(file -> body.part(part, file.getResource()));
         return body.build();
     }

@@ -1,7 +1,6 @@
 package com.resourcestorage.features.storage.dto.filter;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
-import com.resourcestorage.shared.constant.MediaNames;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -30,7 +29,4 @@ public final class AssetFilter {
     @Pattern(regexp = "^(?i)(ASC|DESC)?$", message = "Sort direction must be ASC or DESC")
     @JsonAlias("sortOrder")
     private String sortDirection = "DESC";
-
-    @Pattern(regexp = MediaNames.CATEGORY)
-    private String category;
 }

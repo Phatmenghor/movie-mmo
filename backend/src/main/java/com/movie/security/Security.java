@@ -31,10 +31,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -122,7 +122,11 @@ public class Security {
             "/api/v1/groups",
             "/media/**"
         };
-        return http.csrf(csrf -> csrf.disable()) // Bearer API; cookie endpoints require a custom header.
+        return http.csrf(
+                        csrf ->
+                                csrf
+                                        .disable()) // Bearer API; cookie endpoints require a custom
+                                                    // header.
                 .cors(Customizer.withDefaults())
                 .sessionManagement(
                         config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

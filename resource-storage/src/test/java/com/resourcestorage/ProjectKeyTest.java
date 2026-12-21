@@ -77,29 +77,35 @@ class ProjectKeyTest {
 
     @Test
     void createsProjectWithCodeDerivedFromName() throws Exception {
-        var repository = (ProjectKeyRepository) Proxy.newProxyInstance(
-                ProjectKeyRepository.class.getClassLoader(),
-                new Class<?>[] {ProjectKeyRepository.class},
-                (proxy, method, args) -> {
-                    assertEquals("saveAndFlush", method.getName());
-                    var project = (ProjectKeyEntity) args[0];
-                    assertEquals("p-images", project.getCode());
-                    ReflectionTestUtils.invokeMethod(project, "prePersist");
-                    return project;
-                });
+        var repository =
+                (ProjectKeyRepository)
+                        Proxy.newProxyInstance(
+                                ProjectKeyRepository.class.getClassLoader(),
+                                new Class<?>[] {ProjectKeyRepository.class},
+                                (proxy, method, args) -> {
+                                    assertEquals("saveAndFlush", method.getName());
+                                    var project = (ProjectKeyEntity) args[0];
+                                    assertEquals("p-images", project.getCode());
+                                    ReflectionTestUtils.invokeMethod(project, "prePersist");
+                                    return project;
+                                });
         var service = new ProjectKeyServiceImpl(repository, mapper, keyGenerator);
-        var mvc = MockMvcBuilders.standaloneSetup(new ProjectKeyController(service))
-                .setControllerAdvice(new ApiErrors())
-                .build();
+        var mvc =
+                MockMvcBuilders.standaloneSetup(new ProjectKeyController(service))
+                        .setControllerAdvice(new ApiErrors())
+                        .build();
 
-        var response = mvc.perform(post("/api/v1/admin/media/projects")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"Images"}
-                                """))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse();
+        var response =
+                mvc.perform(
+                                post("/api/v1/admin/media/projects")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                """
+                                                {"name":"Images"}
+                                                """))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse();
 
         var project = json.readTree(response.getContentAsString()).get("data");
         assertEquals("Images", project.get("name").asText());
@@ -221,9 +227,12 @@ class ProjectKeyTest {
     void renamesWithoutChangingTheKey() throws Exception {
         var project = testProject();
 
-        update(project, """
-                {"name":"Renamed Project"}
-                """).andExpect(status().isOk());
+        update(
+                        project,
+                        """
+                        {"name":"Renamed Project"}
+                        """)
+                .andExpect(status().isOk());
 
         assertEquals("Renamed Project", project.getName());
         assertEquals("issued-key", project.getProjectKey());
@@ -233,9 +242,12 @@ class ProjectKeyTest {
     void regeneratesTheKeyWithoutChangingTheName() throws Exception {
         var project = testProject();
 
-        update(project, """
-                {"regenerateKey":true}
-                """).andExpect(status().isOk());
+        update(
+                        project,
+                        """
+                        {"regenerateKey":true}
+                        """)
+                .andExpect(status().isOk());
 
         assertEquals("Test Project", project.getName());
         assertTrue(project.getProjectKey().startsWith("sm_pk_"));
@@ -245,18 +257,24 @@ class ProjectKeyTest {
     void updatesStatusWithoutChangingTheNameOrKey() throws Exception {
         var project = testProject();
 
-        update(project, """
-                {"status":"inactive"}
-                """).andExpect(status().isOk());
+        update(
+                        project,
+                        """
+                        {"status":"inactive"}
+                        """)
+                .andExpect(status().isOk());
 
         assertEquals("Test Project", project.getName());
         assertEquals("INACTIVE", project.getStatus());
         assertEquals("issued-key", project.getProjectKey());
         assertFalse(project.getIsDeleted());
 
-        update(project, """
-                {"status":"ACTIVE"}
-                """).andExpect(status().isOk());
+        update(
+                        project,
+                        """
+                        {"status":"ACTIVE"}
+                        """)
+                .andExpect(status().isOk());
 
         assertEquals("ACTIVE", project.getStatus());
     }
@@ -265,9 +283,12 @@ class ProjectKeyTest {
     void rejectsBlankName() throws Exception {
         var project = testProject();
 
-        update(project, """
-                {"name":"  \\t\\n"}
-                """).andExpect(status().isBadRequest());
+        update(
+                        project,
+                        """
+                        {"name":"  \\t\\n"}
+                        """)
+                .andExpect(status().isBadRequest());
 
         assertEquals("Test Project", project.getName());
     }
@@ -276,9 +297,12 @@ class ProjectKeyTest {
     void rejectsInvalidStatus() throws Exception {
         var project = testProject();
 
-        update(project, """
-                {"status":"ARCHIVED"}
-                """).andExpect(status().isBadRequest());
+        update(
+                        project,
+                        """
+                        {"status":"ARCHIVED"}
+                        """)
+                .andExpect(status().isBadRequest());
 
         assertEquals("ACTIVE", project.getStatus());
     }
@@ -286,22 +310,27 @@ class ProjectKeyTest {
     private ResultActions update(ProjectKeyEntity project, String body) throws Exception {
         var service = serviceFor(project, "findForUpdate");
         var mvc = MockMvcBuilders.standaloneSetup(new ProjectKeyController(service)).build();
-        return mvc.perform(put("/api/v1/admin/media/projects/{id}", project.getId())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body));
+        return mvc.perform(
+                put("/api/v1/admin/media/projects/{id}", project.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body));
     }
 
     private ProjectKeyServiceImpl serviceFor(ProjectKeyEntity project, String lookupMethod) {
         ReflectionTestUtils.invokeMethod(project, "prePersist");
-        var repository = (ProjectKeyRepository) Proxy.newProxyInstance(
-                ProjectKeyRepository.class.getClassLoader(),
-                new Class<?>[] {ProjectKeyRepository.class},
-                (proxy, method, args) -> {
-                    if (!method.getName().equals(lookupMethod)) {
-                        throw new UnsupportedOperationException(method.getName());
-                    }
-                    return project.getId().equals(args[0]) ? Optional.of(project) : Optional.empty();
-                });
+        var repository =
+                (ProjectKeyRepository)
+                        Proxy.newProxyInstance(
+                                ProjectKeyRepository.class.getClassLoader(),
+                                new Class<?>[] {ProjectKeyRepository.class},
+                                (proxy, method, args) -> {
+                                    if (!method.getName().equals(lookupMethod)) {
+                                        throw new UnsupportedOperationException(method.getName());
+                                    }
+                                    return project.getId().equals(args[0])
+                                            ? Optional.of(project)
+                                            : Optional.empty();
+                                });
         return new ProjectKeyServiceImpl(repository, mapper, new ProjectKeyGenerator());
     }
 

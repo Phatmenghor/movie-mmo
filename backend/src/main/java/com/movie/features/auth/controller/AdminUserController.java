@@ -6,9 +6,9 @@ import com.movie.features.auth.dto.request.UserUpdate;
 import com.movie.features.auth.dto.response.PasswordResetResponse;
 import com.movie.features.auth.dto.response.UserResponse;
 import com.movie.features.auth.service.AdministrationService;
+import com.movie.security.Security;
 import com.movie.shared.dto.ApiResponse;
 import com.movie.shared.dto.PaginationResponse;
-import com.movie.security.Security;
 
 import jakarta.validation.Valid;
 

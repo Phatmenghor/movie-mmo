@@ -1,7 +1,7 @@
 package com.movie.shared.component;
 
-import com.movie.shared.constant.AuthHttp;
 import com.movie.features.auth.dto.response.IssuedSession;
+import com.movie.shared.constant.AuthHttp;
 
 import jakarta.servlet.http.HttpServletRequest;
 

@@ -1,10 +1,10 @@
 # ShadowMovies deployment
 
-From this directory run `./scripts/start.sh`. The stack runs the frontend, Movie backend, [Resource Storage](../resource-storage/README.md), PostgreSQL, and Redis. The media middleware owns image uploads, delivery, indexing, project keys, and cleanup. Movie authorizes its browser users and calls Resource Storage with the server-side project key in MEDIA_KEY. The development project and storage operator have separate keys. Resource Storage has its own Maven build, Docker image and operator API. The bundled setup uses the existing database tables for reference cleanup compatibility.
+From this directory run `./scripts/start.sh`. The stack runs the frontend, Movie backend, [Resource Storage](../resource-storage/README.md), PostgreSQL, and Redis. The media middleware owns image uploads, delivery, project keys, and soft deletion. Movie authorizes its browser users and calls Resource Storage with the server-side project key in MEDIA_KEY. The development project and storage operator have separate keys. Resource Storage has its own Maven build, Docker image and operator API. The bundled setup shares the media project and asset tables with Movie.
 
 ## Local startup
 
-Run `./scripts/start.sh`. No .env file is needed on a fresh development stack. The [Compose YAML](docker-compose.yml) supplies the PostgreSQL password, Redis password, JWT signing value, and separate media keys. The built-in sign-in is **phatmenghor19@gmail.com** with password **88889999**. Backend, media, and frontend ports bind to loopback by default.
+Run `./scripts/start.sh`. No .env file is needed on a fresh development stack. The [Compose YAML](docker-compose.yml) supplies the PostgreSQL password, Redis password, JWT signing value, and separate media keys. The development admin username and password are defined there as well. Backend, media, and frontend ports bind to loopback by default.
 
 An existing .env file or an environment override still takes precedence. Keep existing credentials with an existing PostgreSQL volume because PostgreSQL applies its bootstrap password only when initializing a new database. Replace the published development credentials before using shared hosts or public ingress.
 
@@ -23,7 +23,7 @@ Open the selected `application-{profile}.yml` in each service to see its Postgre
 
 The 82 MB multipart request limit leaves room for up to eight 10 MB files plus form overhead. To change the limit, update the selected profile or set `VIDEO_UPLOAD_MAX_SIZE` for Movie and `IMAGE_MAX_SIZE_MB` for Resource Storage. If an image comes through Movie, both services' limits apply. `VIDEO_UPLOAD_MAX_REQUEST` and `IMAGE_UPLOAD_MAX_REQUEST` override total request sizes. The provider upload service uses Movie’s multipart file limit by default. `VIDEO_UPLOAD_MAX_BYTES` can impose a lower cap on provider uploads. `SWAGGER_ENABLED` and `MEDIA_STORAGE_MODE` can override profile defaults.
 
-File mode writes JPEGs to `backend/storage/{project}/{YYYY-MM}/{category}/` and indexes them in PostgreSQL. Each asset keeps its original storage location when the mode changes. Keep the existing mount for legacy Base64 files and URLs.
+File mode writes the medium (or single compressed) JPEG as `backend/storage/{project}/{YYYY-MM}/{id}.jpg` and indexes it in PostgreSQL. Batch uploads also store a small JPEG and the original in the same month directory. Each asset keeps its original storage location when the mode changes. Keep the existing mount for assets stored on disk.
 
 With local Docker, open [Movie Swagger UI](http://localhost:8381/swagger-ui/index.html) or [Resource Storage Swagger UI](http://localhost:8390/swagger-ui/index.html). Both backend ports are bound to loopback in the bundled Compose setup.
 
@@ -38,4 +38,4 @@ To rehearse recovery, run `./scripts/restore.sh ../backups/movie-TIMESTAMP` usin
 
 After building, run `./scripts/test.sh` with Node 24 or newer and Chromium installed using `npm ci --prefix tests` and `tests/node_modules/.bin/playwright install chromium`. The isolated verification project uses localhost ports 13300, 18381, and 18390, a separate database, short access-token lifetimes, and its own image directory. It stops its containers on exit. `HEADED=1` shows Chromium.
 
-On the default mount, startup moves the old media directory to `backend/storage` before starting the middleware. An explicit `MOVIE_STORAGE` override remains under operator control. Movie and media share PostgreSQL so media cleanup can check Movie references before deleting bytes.
+On the default mount, startup moves the old media directory to `backend/storage` before starting the middleware. An explicit `MOVIE_STORAGE` override remains under operator control. Movie and Resource Storage share PostgreSQL so Movie can soft-delete replaced assets.

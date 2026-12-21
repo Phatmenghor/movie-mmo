@@ -1,7 +1,6 @@
 package com.movie.features.masterdata.dto.filter;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
-import com.movie.shared.constant.MediaHttp;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -30,7 +29,4 @@ public class MediaAssetFilterRequest {
     @Pattern(regexp = "^(?i)(ASC|DESC)?$", message = "Sort direction must be ASC or DESC")
     @JsonAlias("sortOrder")
     private String sortDirection = "DESC";
-
-    @Pattern(regexp = MediaHttp.CATEGORY_PATTERN)
-    private String category;
 }

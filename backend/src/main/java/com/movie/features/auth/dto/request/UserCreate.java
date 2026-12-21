@@ -36,6 +36,5 @@ public class UserCreate {
     @Size(max = 30)
     String phoneNumber;
 
-    @Past
-    LocalDate birthDate;
+    @Past LocalDate birthDate;
 }

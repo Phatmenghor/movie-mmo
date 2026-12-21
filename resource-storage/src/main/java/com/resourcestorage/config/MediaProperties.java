@@ -23,8 +23,7 @@ public class MediaProperties {
     @Pattern(regexp = MediaNames.PROJECT_CODE)
     String project;
 
-    @ToString.Exclude
-    String bootstrapProjectKey;
+    @ToString.Exclude String bootstrapProjectKey;
 
     @NotNull StorageMode storage;
     @NotNull Path root;

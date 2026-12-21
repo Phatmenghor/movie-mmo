@@ -20,16 +20,19 @@ public final class ProjectKeySpecification {
                 var code = builder.lower(root.get("code"));
                 var name = builder.lower(root.get("name"));
 
-                matches = builder.and(
-                        matches,
-                        builder.or(
-                                builder.gt(builder.locate(code, search), 0),
-                                builder.gt(builder.locate(name, search), 0)));
+                matches =
+                        builder.and(
+                                matches,
+                                builder.or(
+                                        builder.gt(builder.locate(code, search), 0),
+                                        builder.gt(builder.locate(name, search), 0)));
             }
 
             if (filter.getStatus() != null && !filter.getStatus().isBlank()) {
                 String status = filter.getStatus().toUpperCase(Locale.ROOT);
-                matches = builder.and(matches, builder.equal(builder.upper(root.get("status")), status));
+                matches =
+                        builder.and(
+                                matches, builder.equal(builder.upper(root.get("status")), status));
             }
 
             return matches;

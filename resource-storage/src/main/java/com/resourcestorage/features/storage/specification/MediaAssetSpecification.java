@@ -14,7 +14,6 @@ public final class MediaAssetSpecification extends BaseSpecification {
                 (root, query, cb) -> cb.equal(root.get("project"), project);
         return ownedByProject
                 .and((root, query, cb) -> cb.isFalse(root.get("isDeleted")))
-                .and(equalIfPresent("category", filter.getCategory()))
                 .and(containsText(filter.getSearch(), "path", "filename"));
     }
 }

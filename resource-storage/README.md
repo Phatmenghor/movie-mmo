@@ -9,8 +9,8 @@ Use `SPRING_PROFILES_ACTIVE=local`, `dev`, or `prod` in the service environment.
 ## Feature boundaries
 
 - `features/projectkey` handles project identity, credentials, credential rotation and project retirement.
-- `features/storage` handles image uploads, delivery, file and database payloads, and storage cleanup.
-- `shared/domain/BaseUUIDEntity` supplies the UUID and creation timestamp for projects and image assets. Image variants use their asset UUID and variant size as a composite key. Cleanup queues use unique paths to keep enqueueing idempotent.
+- `features/storage` handles image uploads, delivery, and soft deletion.
+- `shared/domain/BaseUUIDEntity` supplies the UUID, creation timestamp, and deletion flag for projects and image assets. PostgreSQL stores them in `media_projects` and `media_assets`.
 
 ## Project access
 
@@ -18,15 +18,15 @@ Open the Resource Storage home page, enter the deployment's operator key, and se
 
 
 - Provision a project with `POST /api/v1/admin/media/projects`, header `X-Storage-Admin-Key`, and JSON such as `{"name":"My App"}`. The response contains the generated code, such as `my-app`, and the project key. Store the key securely on that app's server.
-- Send `X-Project-Key` to `/api/v1/media/...` for uploads, listing, metadata validation, and deletion. Upload multipart fields `file` and `category`, or repeated `files` at `/upload-multiple`. The response supplies a path you can resolve against the storage origin. Use any category name of 1–32 letters, numbers, underscores, or hyphens, starting with a letter or number. Uploads still accept supported image files only.
+- Send `X-Project-Key` to `/api/v1/media/...` for uploads, listing, metadata validation, and deletion. Upload a supported image in the multipart `file` field, or use repeated `files` at `/upload-multiple`. Resolve the returned `/media/{project}/{YYYY-MM}/{id}` path against the storage origin.
 - A key grants management of its own project. Treat public image URLs as public content. Rotate or revoke a project key through the operator API.
-- File storage creates `{project}/{YYYY-MM}/{category}/` below the mounted directory. Database mode stores image bytes in PostgreSQL. Back up the database and mount together.
+- File storage writes one JPEG to `{project}/{YYYY-MM}/{id}.jpg` below the mounted directory. Database mode stores the JPEG as Base64 in `media_asset_data`. Back up the database and mount together.
 
 ## ShadowMovies integration
 
 The Movie backend authenticates its users and checks permissions before calling Resource Storage with its own project key. The Movie browser receives image URLs. For remote storage, set `MEDIA_MIDDLEWARE_URL` to the service URL and `MEDIA_KEY` to the provisioned project key on the Movie backend. The frontend needs the storage URL for public reads.
 
-The bundled Movie Compose setup runs the same independent Resource Storage binary with a compatibility database connection. It preserves existing image metadata and the SQL reference checks used to protect Movie images in use. For an external instance, provision a fresh project, transfer existing assets and references before cutover, and let the app manage its own asset lifecycle. Standalone mode leaves automatic Movie orphan cleanup disabled.
+The bundled Movie Compose setup runs the same independent Resource Storage binary with a compatibility database connection. The migration keeps the preferred stored variant for each asset, using the large version when available. For an external instance, provision a fresh project and transfer existing assets and references before cutover.
 
 Start Movie against an already running external instance from the Movie repository root after configuring the URL and project credentials in its .env file.
 
@@ -45,13 +45,26 @@ The project UUID is the primary key. The project code is the first directory seg
 
 ## Key-only API and errors
 
-Send `X-Project-Key` with requests under `/api/v1/media`. Use `POST /upload`, `POST /upload-multiple`, `POST /all`, `POST /references`, `GET /storage`, `DELETE /{id}`, or `DELETE` at the base path. Resource Storage selects the project from the active key. Public image URLs include the project code as part of the stored path.
+Send `X-Project-Key` for project-scoped management. Resource Storage selects the project from the active key.
 
-Single-image deletion returns the complete asset metadata with HTTP 202. Bulk deletion returns `data.queued` and `data.items` containing the assets newly queued by that request. Project endpoints return the same project fields, including the project UUID in `id`. Only project creation and key rotation include the issued credential in `data.key`.
+| Operation | Endpoint |
+| --- | --- |
+| Upload one compressed image | `POST /api/v1/media/upload` |
+| Upload a batch with three sizes per image | `POST /api/v1/media/upload-multiple` |
+| Get a paginated project list | `GET /api/v1/media` |
+| Get metadata for one image | `GET /api/v1/media/{id}` |
+| Delete one image | `DELETE /api/v1/media/{id}` |
+| Delete the images under the current key | `DELETE /api/v1/media` |
+
+Fetch image bytes from the returned public path. Batch responses include `smallUrl` for the 320 px JPEG, `largeUrl` for the 1600 px JPEG, and `originalUrl` for the original upload. These limits apply to the longest side. `mediumUrl` and `?size=medium` remain aliases for Large. Short query aliases `sm` and `md` select Small and Large. Existing images keep their stored resolution. Upload and metadata responses include the stored byte counts as `smallBytes`, `mediumBytes`, and `originalBytes`. For new images, the corresponding Width and Height fields give the stored pixel dimensions. Each derivative preserves aspect ratio and avoids upscaling. A single upload stores a compressed JPEG. Single uploads can still select `SMALL` for an avatar. Existing one-size images remain readable, and their original URL returns 404 if an original was never retained.
+
+Upload success means the files and metadata were written. Console logs use a bounded asynchronous queue, and project and media operations continue to run transactionally.
+
+Both image deletion endpoints return HTTP 200 and hide the affected assets from reads and listings. Single-image deletion returns the asset metadata. Bulk deletion returns the number deleted in `data.queued` and their metadata in `data.items`. Stored payloads are retained. Project endpoints return the same project fields, including the project UUID in `id`. Only project creation and key rotation include the issued credential in `data.key`.
 
 The project console also manages rotation, revocation, and retirement. Deployment-managed keys, including the bundled Movie key, use the deployment configuration. To provision that key automatically in a standalone Resource Storage deployment, supply the same secret in `STORAGE_BOOTSTRAP_PROJECT_KEY` as Movie uses in `MEDIA_KEY` and keep `MEDIA_PROJECT=movie`.
 
-API failures include `success: false`, a readable `message`, and `data.errorCode`. Validation failures can also include `data.fields` for forms. The persistence layer uses Spring Data JPA. Named native queries in repositories cover PostgreSQL-specific operations such as advisory locks, upserts, and cleanup queues.
+API failures include `success: false`, a readable `message`, and `data.errorCode`. Validation failures can also include `data.fields` for forms. The persistence layer uses Spring Data JPA. Project bootstrap uses a PostgreSQL upsert.
 
 ## Reusing the API error handler
 

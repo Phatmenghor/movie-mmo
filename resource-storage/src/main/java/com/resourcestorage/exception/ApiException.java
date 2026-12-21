@@ -32,7 +32,8 @@ public final class ApiException extends ResponseStatusException {
     }
 
     public static ApiException badRequest(String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, HttpErrorCode.BAD_REQUEST, message, Map.of());
+        return new ApiException(
+                HttpStatus.BAD_REQUEST, HttpErrorCode.BAD_REQUEST, message, Map.of());
     }
 
     public static ApiException forbidden(String message) {

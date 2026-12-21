@@ -3,10 +3,11 @@ package com.resourcestorage.features.storage.service.impl;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import com.resourcestorage.config.MediaProperties;
+import com.resourcestorage.features.storage.dto.response.EncodedImage;
+import com.resourcestorage.features.storage.dto.response.EncodedImageVariants;
 import com.resourcestorage.shared.enums.VariantMode;
 
 import lombok.RequiredArgsConstructor;
-import lombok.Value;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -20,9 +21,6 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Semaphore;
@@ -41,15 +39,15 @@ public class ImageProcessor {
     private final Semaphore slots = new Semaphore(2);
     private final MediaProperties config;
 
-    @Value
-    public static class Encoded {
-        String etag;
-        int width;
-        int height;
-        byte[] data;
+    public EncodedImage encode(MultipartFile file, VariantMode mode) {
+        return encode(file, mode, false).getPrimary();
     }
 
-    public Encoded encode(MultipartFile file, VariantMode mode) {
+    public EncodedImageVariants encodeBatch(MultipartFile file) {
+        return encode(file, VariantMode.BOTH, true);
+    }
+
+    private EncodedImageVariants encode(MultipartFile file, VariantMode mode, boolean batch) {
         if (file.isEmpty())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image is empty");
         if (file.getSize() > config.getMaxUploadMb() * 1024L * 1024L) {
@@ -65,8 +63,8 @@ public class ImageProcessor {
             if (!readers.hasNext()) throw unsupported();
             var reader = readers.next();
             try {
-                if (!FORMATS.contains(reader.getFormatName().toLowerCase(Locale.ROOT)))
-                    throw unsupported();
+                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                if (!FORMATS.contains(format)) throw unsupported();
                 reader.setInput(stream, true, true);
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
@@ -81,8 +79,14 @@ public class ImageProcessor {
                 parameters.setSourceSubsampling(sample, sample, 0, 0);
                 BufferedImage image = reader.read(0, parameters);
                 try {
+                    int orientation = orientation(file);
                     float quality = mode == VariantMode.SMALL ? .72f : .83f;
-                    return jpeg(image, orientation(file), target, quality);
+                    var compressed = jpeg(image, orientation, target, quality);
+                    if (!batch) return new EncodedImageVariants(compressed, null, null);
+                    var small = jpeg(image, orientation, SMALL_EDGE, .72f);
+                    String contentType = format.equals("jpg") ? "image/jpeg" : "image/" + format;
+                    return new EncodedImageVariants(
+                            compressed, small, new EncodedImage(file.getBytes(), width, height, contentType));
                 } finally {
                     image.flush();
                 }
@@ -112,8 +116,7 @@ public class ImageProcessor {
         }
     }
 
-    private static Encoded jpeg(
-            BufferedImage source, int orientation, int edge, float quality)
+    private static EncodedImage jpeg(BufferedImage source, int orientation, int edge, float quality)
             throws IOException {
         int w = source.getWidth();
         int h = source.getHeight();
@@ -156,16 +159,7 @@ public class ImageProcessor {
             writer.dispose();
             image.flush();
         }
-        byte[] data = buffer.toByteArray();
-        return new Encoded(etag(data), width, height, data);
-    }
-
-    private static String etag(byte[] data) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
-        } catch (NoSuchAlgorithmException error) {
-            throw new IllegalStateException(error);
-        }
+        return new EncodedImage(buffer.toByteArray(), width, height, "image/jpeg");
     }
 
     private static ResponseStatusException unsupported() {

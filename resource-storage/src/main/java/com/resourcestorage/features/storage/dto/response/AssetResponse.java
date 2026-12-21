@@ -10,12 +10,17 @@ public class AssetResponse {
     UUID id;
     String path;
     String project;
-    String category;
     String filename;
-    String storageMonth;
     Instant createdAt;
     Instant modified;
     long bytes;
-    Integer width;
-    Integer height;
+    Long smallBytes;
+    Integer smallWidth;
+    Integer smallHeight;
+    Long mediumBytes;
+    Integer mediumWidth;
+    Integer mediumHeight;
+    Long originalBytes;
+    Integer originalWidth;
+    Integer originalHeight;
 }

@@ -30,7 +30,8 @@ public class ProjectKeyLifecycle implements ApplicationRunner {
 
         if (!keyGenerator.isValidLength(key)) {
             throw new IllegalArgumentException(
-                    "The bootstrap project key must contain 32–256 UTF-16 units and fit in VARCHAR(255)");
+                    "The bootstrap project key must contain 32–256 UTF-16 units and fit in"
+                        + " VARCHAR(255)");
         }
 
         projects.bootstrap(config.getProject(), key);

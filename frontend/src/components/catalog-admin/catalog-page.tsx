@@ -389,7 +389,7 @@ function CatalogEditor({
               setProgress(0);
               setError("");
               try {
-                const path = await upload(chosen, "genres", setProgress);
+                const path = await upload(chosen, setProgress);
                 setImage(path);
                 setDirty(true);
               } catch (problem) {

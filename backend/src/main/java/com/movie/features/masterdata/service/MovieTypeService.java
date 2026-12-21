@@ -30,14 +30,16 @@ public class MovieTypeService {
 
     public PaginationResponse<MovieTypeResponse> search(CatalogFilter filter) {
         return pagination.toPaginationResponse(
-                repository.findAll(
+                repository
+                        .findAll(
                                 CatalogSpecification.<MovieType>adminNamedEntries(filter),
                                 CatalogSpecification.page(filter))
                         .map(mapper::movieType));
     }
 
     public List<MovieTypeResponse> published() {
-        return repository.findAll(
+        return repository
+                .findAll(
                         CatalogSpecification.<MovieType>publishedNamedEntries(),
                         Sort.by("sortOrder", "name", "catalogId"))
                 .stream()
@@ -67,9 +69,12 @@ public class MovieTypeService {
     }
 
     private MovieType find(long id) {
-        return repository.findByCatalogIdAndIsDeletedFalse(id)
+        return repository
+                .findByCatalogIdAndIsDeletedFalse(id)
                 .orElseThrow(
-                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found"));
+                        () ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND, "Record not found"));
     }
 
     private MovieTypeResponse save(MovieType record, MovieTypeRequest request) {

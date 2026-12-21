@@ -517,21 +517,16 @@
     "title": "ឯកសារមេឌៀ",
     "images": "រូបភាព",
     "image": "រូបភាព",
-    "category": "ប្រភេទ",
+    "smallSize": "តូច",
+    "mediumSize": "ធំ",
+    "originalSize": "ដើម",
     "size": "ទំហំ",
     "available": "ទំហំទំនេរ",
     "pending": "រង់ចាំសម្អាត",
     "uploading": "កំពុងផ្ទុកឡើង…",
     "poster": "រូបភាពផ្សព្វផ្សាយ",
     "banner": "បដា",
-    "thumbnail": "រូបភាពតូច",
-    "categories": {
-      "posters": "រូបភាពផ្សព្វផ្សាយ",
-      "thumbnails": "រូបភាពតូច",
-      "banners": "បដា",
-      "genres": "ចំណាត់ថ្នាក់",
-      "general": "ទូទៅ"
-    }
+    "thumbnail": "រូបភាពតូច"
   },
   "dashboard": {
     "title": "ផ្ទាំងគ្រប់គ្រង"

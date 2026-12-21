@@ -3,12 +3,12 @@ package com.movie;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.shared.component.AuthRequestPolicy;
-import com.movie.shared.constant.AuthHttp;
 import com.movie.features.auth.dto.request.ProfileUpdate;
 import com.movie.features.auth.dto.request.UserCreate;
 import com.movie.features.auth.dto.request.UserUpdate;
 import com.movie.security.LoginLimiter;
+import com.movie.shared.component.AuthRequestPolicy;
+import com.movie.shared.constant.AuthHttp;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -63,56 +63,83 @@ class AuthRequestTest {
 
     @Test
     void bindsSharedAndRequestSpecificFields() throws Exception {
-        var profile = json.createObjectNode()
-                .put("displayName", "Taylor")
-                .put("description", "Bio")
-                .put("phoneNumber", "+855 12345")
-                .put("birthDate", "1990-05-12");
+        var profile =
+                json.createObjectNode()
+                        .put("displayName", "Taylor")
+                        .put("description", "Bio")
+                        .put("phoneNumber", "+855 12345")
+                        .put("birthDate", "1990-05-12");
         var birthDate = LocalDate.of(1990, 5, 12);
 
-        var createJson = profile.deepCopy().put("email", "taylor@example.com")
-                .put("password", "example-password").put("role", "ADMIN");
+        var createJson =
+                profile.deepCopy()
+                        .put("email", "taylor@example.com")
+                        .put("password", "example-password")
+                        .put("role", "ADMIN");
         var create = json.treeToValue(createJson, UserCreate.class);
-        assertEquals(new UserCreate("taylor@example.com", "Taylor", "example-password", "ADMIN",
-                "Bio", "+855 12345", birthDate), create);
+        assertEquals(
+                new UserCreate(
+                        "taylor@example.com",
+                        "Taylor",
+                        "example-password",
+                        "ADMIN",
+                        "Bio",
+                        "+855 12345",
+                        birthDate),
+                create);
         assertFalse(create.toString().contains("example-password"));
 
         var updateJson = profile.deepCopy().put("role", "ADMIN").put("status", "ACTIVE");
-        assertEquals(new UserUpdate("Taylor", "ADMIN", "ACTIVE", "Bio",
-                "+855 12345", birthDate),
+        assertEquals(
+                new UserUpdate("Taylor", "ADMIN", "ACTIVE", "Bio", "+855 12345", birthDate),
                 json.treeToValue(updateJson, UserUpdate.class));
 
         var profileJson = profile.deepCopy().put("avatarUrl", "/avatar").put("coverUrl", "/cover");
-        assertEquals(new ProfileUpdate("Taylor", "/avatar", "/cover", "Bio",
-                "+855 12345", birthDate),
+        assertEquals(
+                new ProfileUpdate("Taylor", "/avatar", "/cover", "Bio", "+855 12345", birthDate),
                 json.treeToValue(profileJson, ProfileUpdate.class));
     }
 
     @Test
     void validatesSharedAndRequestSpecificFields() throws Exception {
-        var profile = json.createObjectNode()
-                .put("description", "x".repeat(501))
-                .put("phoneNumber", "x".repeat(31))
-                .put("birthDate", LocalDate.now().plusYears(1).toString());
+        var profile =
+                json.createObjectNode()
+                        .put("description", "x".repeat(501))
+                        .put("phoneNumber", "x".repeat(31))
+                        .put("birthDate", LocalDate.now().plusYears(1).toString());
 
-        var create = json.treeToValue(profile.deepCopy().put("displayName", "Taylor")
-                .put("password", "example-password").put("role", "ADMIN"), UserCreate.class);
-        var update = json.treeToValue(profile.deepCopy().put("status", "INVALID"), UserUpdate.class);
-        var profileUpdate = json.treeToValue(profile.deepCopy().put("avatarUrl", "x".repeat(151)),
-                ProfileUpdate.class);
+        var create =
+                json.treeToValue(
+                        profile.deepCopy()
+                                .put("displayName", "Taylor")
+                                .put("password", "example-password")
+                                .put("role", "ADMIN"),
+                        UserCreate.class);
+        var update =
+                json.treeToValue(profile.deepCopy().put("status", "INVALID"), UserUpdate.class);
+        var profileUpdate =
+                json.treeToValue(
+                        profile.deepCopy().put("avatarUrl", "x".repeat(151)), ProfileUpdate.class);
 
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
-            assertEquals(Set.of("description", "phoneNumber", "birthDate", "email"), paths(validator.validate(create)));
-            assertEquals(Set.of("description", "phoneNumber", "birthDate", "status"), paths(validator.validate(update)));
-            assertEquals(Set.of("description", "phoneNumber", "birthDate", "avatarUrl"), paths(validator.validate(profileUpdate)));
+            assertEquals(
+                    Set.of("description", "phoneNumber", "birthDate", "email"),
+                    paths(validator.validate(create)));
+            assertEquals(
+                    Set.of("description", "phoneNumber", "birthDate", "status"),
+                    paths(validator.validate(update)));
+            assertEquals(
+                    Set.of("description", "phoneNumber", "birthDate", "avatarUrl"),
+                    paths(validator.validate(profileUpdate)));
             assertTrue(validator.validate(json.readValue("{}", UserUpdate.class)).isEmpty());
             assertTrue(validator.validate(json.readValue("{}", ProfileUpdate.class)).isEmpty());
         }
     }
 
     private static Set<String> paths(Set<? extends ConstraintViolation<?>> violations) {
-        return violations.stream().map(violation -> violation.getPropertyPath().toString())
+        return violations.stream()
+                .map(violation -> violation.getPropertyPath().toString())
                 .collect(Collectors.toSet());
     }
 }

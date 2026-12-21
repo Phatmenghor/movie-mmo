@@ -146,3 +146,17 @@ Movie authorizes access through the existing Administrator and Editor roles. Edi
 Auth controllers delegate to a typed exchange service. CSRF origin checks, login limiting and refresh cookie construction are reusable components. Refresh rotation, failure response codes, expiry, and logout retain their existing behavior. Image delivery uses standalone request and response DTOs, shared storage headers, and a component for cache and conditional response handling. List and query filters have dedicated DTO packages.
 
 The development Compose YAML includes bootstrap credentials and loopback port bindings. Startup works without an environment file on a fresh database, and existing configuration overrides still apply.
+
+## Consolidated media API and image variants
+
+Resource Storage has one media controller and one media service implementation. Project-key operations cover single upload, batch upload, metadata and paginated reads, single deletion, and project-wide deletion. The existing public image path serves image bytes. Movie now validates its image references through the scoped metadata endpoint and uses the paginated endpoint for media totals. The dedicated storage metrics and reference endpoints were removed with their callers.
+
+The payload entity inherits the UUID base using the asset UUID as its primary key and foreign key. New Flyway migrations V26 in Movie and V11 in standalone Resource Storage add the base fields and optional sidecar data without rewriting the existing main payloads. A single upload stores one compressed JPEG. Each batch image stores a 320 px JPEG, a 1600 px JPEG, and the original bytes with their detected image type. Both file and PostgreSQL modes support all three. Variant-specific ETags allow conditional requests for each representation independently.
+
+File writes and database commits complete before the API acknowledges an upload. Operational logs use a bounded asynchronous console appender. Deletion follows the existing soft-delete behavior and hides assets and their variants from public reads while preserving their underlying data.
+
+The focused media suite passed in file and PostgreSQL modes. Chromium opened the media administration page through the Movie frontend. The focused suite checked key isolation, pagination, single and bulk deletion, all three batch URLs, exact original bytes, and conditional GET. The standalone API suite passed against its own database. Movie and Resource Storage passed 70 and 84 Maven tests respectively. The current broad integration script stops before media testing because it still queries the removed genres table. The focused suite exercises the media changes against the current catalog schema instead.
+
+### Small, Medium, and Original sizes
+
+Movie V27 and standalone Resource Storage V12 add byte counts to the media asset table. New uploads record the sizes as the files are written. New batches use a 320 px Small JPEG, a 1024 px Medium JPEG, and the untouched Original. The previous Large URL remains an alias for Medium. Existing stored JPEGs retain their resolution. The Movie administration table shows the byte counts in three columns and leaves unavailable variants blank.

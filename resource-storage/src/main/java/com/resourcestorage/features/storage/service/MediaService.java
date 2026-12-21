@@ -6,7 +6,6 @@ import com.resourcestorage.features.storage.dto.request.UploadImage;
 import com.resourcestorage.features.storage.dto.request.UploadImages;
 import com.resourcestorage.features.storage.dto.response.AssetResponse;
 import com.resourcestorage.features.storage.dto.response.DeletedAssets;
-import com.resourcestorage.features.storage.dto.response.StorageResponse;
 import com.resourcestorage.features.storage.dto.response.StoredImageResponse;
 import com.resourcestorage.features.storage.dto.response.UploadResponse;
 import com.resourcestorage.shared.dto.PaginationResponse;
@@ -28,8 +27,4 @@ public interface MediaService {
     PaginationResponse<AssetResponse> mediaAssets(String project, AssetFilter filter);
 
     AssetResponse getById(String project, UUID id);
-
-    StorageResponse storage(String project);
-
-    String asset(String project, String value, String category);
 }

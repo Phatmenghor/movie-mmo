@@ -1,14 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-  readFileSync,
-  existsSync,
-  mkdirSync,
-  writeFileSync,
-  unlinkSync,
-} from "node:fs";
-import { createHash, randomUUID } from "node:crypto";
-import { setTimeout as wait } from "node:timers/promises";
+import { existsSync, readFileSync } from "node:fs";
 
 import { loadVerificationEnvironment } from "./verification-environment.mjs";
 
@@ -39,18 +31,7 @@ const signedIn = await call("/api/v1/auth/login", 200, {
 });
 const token = (await signedIn.json()).data.accessToken;
 const authorization = { Authorization: "Bearer " + token };
-const storage = (
-  await (
-    await call("/api/v1/media/storage", 200, { headers: authorization })
-  ).json()
-).data;
-assert.equal(
-  storage.metrics.encoding,
-  "database",
-  "dev profile selects database storage",
-);
 const form = new FormData();
-form.set("category", "general");
 form.set(
   "file",
   new Blob([readFileSync("tests/fixtures/images/poster.png")]),
@@ -66,6 +47,7 @@ const uploaded = (
   ).json()
 ).data;
 assert.match(uploaded.id, /^[0-9a-f-]{36}$/);
+assert.match(uploaded.path, /^\/media\/movie\/\d{4}-\d{2}\/[0-9a-f-]{36}$/);
 const sql = (statement) =>
   compose(
     "exec",
@@ -84,26 +66,68 @@ const sql = (statement) =>
   );
 assert.equal(
   sql(
-    "SELECT count(*) FROM media_variants WHERE asset_id='" +
-      uploaded.id +
-      "' AND length(body)>0 AND file_key IS NULL",
+    "SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables WHERE table_schema='public' AND table_name LIKE 'media_%'",
   ),
-  "2",
+  "media_asset_data,media_assets,media_projects",
+);
+assert.equal(
+  sql(
+    "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='media_assets' AND column_name IN ('category','base64_data')",
+  ),
+  "0",
+);
+assert.equal(
+  sql(
+    "SELECT count(*) FROM media_assets JOIN media_asset_data ON id=asset_id WHERE id='" +
+      uploaded.id +
+      "' AND length(base64_data)>0 AND file_key IS NULL AND NOT media_assets.is_deleted",
+  ),
+  "1",
 );
 assert.ok(
   !existsSync(
-    process.env.MOVIE_STORAGE +
-      uploaded.path.slice("/media/files".length) +
-      "-large.jpg",
+    process.env.MOVIE_STORAGE + uploaded.path.slice("/media".length) + ".jpg",
   ),
 );
-const large = await call(uploaded.largeUrl, 200);
-const small = await call(uploaded.smallUrl, 200);
-assert.equal(large.headers.get("content-type"), "image/jpeg");
-assert.ok(
-  (await large.arrayBuffer()).byteLength >
-    (await small.arrayBuffer()).byteLength,
+assert.equal(uploaded.largeUrl, uploaded.path);
+assert.equal(uploaded.smallUrl, uploaded.path);
+const image = await call(uploaded.path, 200);
+assert.equal(image.headers.get("content-type"), "image/jpeg");
+const stored = sql(
+  "SELECT base64_data FROM media_asset_data WHERE asset_id='" +
+    uploaded.id +
+    "'",
 );
+assert.deepEqual(
+  Buffer.from(await image.arrayBuffer()),
+  Buffer.from(stored, "base64"),
+);
+const fixture = readFileSync("tests/fixtures/images/poster.png");
+const batch = new FormData();
+batch.append("files", new Blob([fixture], { type: "image/png" }), "batch.png");
+const batchResult = await call("/api/v1/media/upload-multiple", 201, {
+  method: "POST",
+  headers: authorization,
+  body: batch,
+});
+const [withVariants] = (await batchResult.json()).data;
+assert.match(withVariants.id, /^[0-9a-f-]{36}$/);
+assert.equal(
+  sql(
+    "SELECT count(*) FROM media_asset_data WHERE asset_id='" +
+      withVariants.id +
+      "' AND base64_data IS NOT NULL AND small_base64_data IS NOT NULL AND original_base64_data IS NOT NULL AND created_at IS NOT NULL",
+  ),
+  "1",
+);
+const original = await call(withVariants.originalUrl, 200);
+assert.equal(original.headers.get("content-type"), "image/png");
+assert.deepEqual(Buffer.from(await original.arrayBuffer()), fixture);
+await call("/api/v1/media/" + withVariants.id, 200, {
+  method: "DELETE",
+  headers: authorization,
+});
+await call(withVariants.originalUrl, 404);
 const spec = await (await call("/v3/api-docs", 200)).json();
 for (const path of [
   "/api/v1/media/upload",
@@ -118,7 +142,7 @@ const movieSpec = await (await fetch(movie + "/v3/api-docs")).json();
 assert.ok(movieSpec.paths["/api/v1/auth/login"]);
 assert.ok(movieSpec.paths["/api/v1/movies"]);
 assert.ok(movieSpec.paths["/api/v1/media/upload"]);
-assert.ok(movieSpec.paths["/api/v1/media/storage"]);
+assert.ok(!movieSpec.paths["/api/v1/media/storage"]);
 assert.ok(
   !Object.keys(movieSpec.paths).some((path) =>
     path.startsWith("/api/v1/media/{project}"),
@@ -129,7 +153,8 @@ assert.ok(!spec.paths["/api/v1/admin/media/projects/{project}/key"]);
 assert.ok(!movieSpec.paths["/api/v1/admin/media/projects/{id}"]);
 assert.ok(!spec.paths["/api/v1/auth/login"]);
 assert.ok(spec.paths["/api/v1/media/upload"]);
-assert.ok(spec.paths["/api/v1/media/all"]);
+assert.ok(spec.paths["/api/v1/media"].get);
+assert.ok(!spec.paths["/api/v1/media/all"]);
 assert.ok(
   !Object.keys(spec.paths).some((path) =>
     path.startsWith("/api/v1/media/{project}"),
@@ -142,56 +167,20 @@ await call("/api/v1/users/profile", 200, {
   headers: profileHeaders,
   body: JSON.stringify({ avatarUrl: uploaded.path }),
 });
-await call("/api/v1/media/" + uploaded.id, 409, {
-  method: "DELETE",
-  headers: authorization,
-});
 await call("/api/v1/users/profile", 200, {
   method: "PUT",
   headers: profileHeaders,
   body: JSON.stringify({ avatarUrl: "" }),
 });
-for (let tries = 0; tries < 30; tries++) {
-  if ((await fetch(base + uploaded.path)).status === 404) break;
-  await wait(500);
-}
 await call(uploaded.path, 404);
 assert.equal(
   sql(
-    "SELECT count(*) FROM media_variants WHERE asset_id='" + uploaded.id + "'",
+    "SELECT count(*) FROM media_assets JOIN media_asset_data ON id=asset_id WHERE id='" +
+      uploaded.id +
+      "' AND media_assets.is_deleted AND length(base64_data)>0",
   ),
-  "0",
+  "1",
 );
-const legacyId = randomUUID();
-const legacyBytes = readFileSync("tests/fixtures/images/poster.png");
-const root = process.env.MOVIE_STORAGE;
-mkdirSync(root + "/images/general", { recursive: true });
-mkdirSync(root + "/metadata", { recursive: true });
-const legacyImage = root + "/images/general/" + legacyId + ".b64";
-const legacyMeta = root + "/metadata/" + legacyId + ".json";
-writeFileSync(legacyImage, legacyBytes.toString("base64"), { flag: "wx" });
-writeFileSync(
-  legacyMeta,
-  JSON.stringify({
-    category: "general",
-    status: "active",
-    content_type: "image/png",
-    sha256: createHash("sha256").update(legacyBytes).digest("hex"),
-  }),
-  { flag: "wx" },
-);
-try {
-  for (const path of [
-    "/media/images/general/" + legacyId,
-    "/media/photos/" + legacyId + ".png",
-  ]) {
-    const old = await call(path, 200);
-    assert.deepEqual(Buffer.from(await old.arrayBuffer()), legacyBytes);
-  }
-} finally {
-  unlinkSync(legacyImage);
-  unlinkSync(legacyMeta);
-}
 console.log(
-  "PASS dev PostgreSQL storage, both JPEG variants, legacy URLs, Swagger operations and reference-aware profile cleanup",
+  "PASS dev PostgreSQL storage, single Base64 JPEG, Swagger operations and profile replacement soft deletion",
 );

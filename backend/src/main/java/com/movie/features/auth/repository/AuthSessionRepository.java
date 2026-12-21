@@ -22,35 +22,39 @@ public class AuthSessionRepository {
 
     public void create(UUID id, long userId, Instant expiresAt) {
         jdbc.update(
-                "INSERT INTO auth_sessions (id, user_id, expires_at, revoked_at) VALUES (?, ?, ?, NULL)",
+                "INSERT INTO auth_sessions (id, user_id, expires_at, revoked_at) VALUES (?, ?, ?,"
+                    + " NULL)",
                 id,
                 userId,
                 Timestamp.from(expiresAt));
     }
 
     public Optional<SessionState> lockSession(UUID id) {
-        return DataAccessUtils.optionalResult(jdbc.query(
-                "SELECT id, expires_at, revoked_at FROM auth_sessions WHERE id = ? FOR UPDATE",
-                (rs, rowNum) -> {
-                    var revokedAt = rs.getTimestamp("revoked_at");
-                    return new SessionState(
-                            rs.getObject("id", UUID.class),
-                            rs.getTimestamp("expires_at").toInstant(),
-                            revokedAt == null ? null : revokedAt.toInstant());
-                },
-                id));
+        return DataAccessUtils.optionalResult(
+                jdbc.query(
+                        "SELECT id, expires_at, revoked_at FROM auth_sessions WHERE id = ? FOR"
+                            + " UPDATE",
+                        (rs, rowNum) -> {
+                            var revokedAt = rs.getTimestamp("revoked_at");
+                            return new SessionState(
+                                    rs.getObject("id", UUID.class),
+                                    rs.getTimestamp("expires_at").toInstant(),
+                                    revokedAt == null ? null : revokedAt.toInstant());
+                        },
+                        id));
     }
 
     public Optional<String> activeRole(UUID session, long id) {
-        return DataAccessUtils.optionalResult(jdbc.queryForList(
-                """
-                SELECT u.role FROM auth_sessions s JOIN users u ON u.id = s.user_id
-                WHERE s.id = ? AND u.id = ? AND u.enabled AND NOT u.is_deleted
-                    AND s.revoked_at IS NULL AND s.expires_at > now()
-                """,
-                String.class,
-                session,
-                id));
+        return DataAccessUtils.optionalResult(
+                jdbc.queryForList(
+                        """
+                        SELECT u.role FROM auth_sessions s JOIN users u ON u.id = s.user_id
+                        WHERE s.id = ? AND u.id = ? AND u.enabled AND NOT u.is_deleted
+                            AND s.revoked_at IS NULL AND s.expires_at > now()
+                        """,
+                        String.class,
+                        session,
+                        id));
     }
 
     @Transactional

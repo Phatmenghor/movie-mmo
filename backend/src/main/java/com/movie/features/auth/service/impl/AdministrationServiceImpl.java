@@ -150,10 +150,7 @@ public class AdministrationServiceImpl implements AdministrationService {
                 name,
                 role,
                 enabled,
-                readProfile(
-                                body.getDescription(),
-                                body.getPhoneNumber(),
-                                body.getBirthDate())
+                readProfile(body.getDescription(), body.getPhoneNumber(), body.getBirthDate())
                         .toString(),
                 actor.getName());
         accountChanged(id, user, role, enabled);
@@ -222,10 +219,8 @@ public class AdministrationServiceImpl implements AdministrationService {
         if (addingImage && !StaffRoles.isStaff((String) account.get("role"))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
-        if (body.getAvatarUrl() != null)
-            changes.put("avatarUrl", media.asset(body.getAvatarUrl(), "general"));
-        if (body.getCoverUrl() != null)
-            changes.put("coverUrl", media.asset(body.getCoverUrl(), "general"));
+        if (body.getAvatarUrl() != null) changes.put("avatarUrl", media.asset(body.getAvatarUrl()));
+        if (body.getCoverUrl() != null) changes.put("coverUrl", media.asset(body.getCoverUrl()));
         Map<String, Object> previous = profileImages(account);
         Map<String, Object> current = new HashMap<>(previous);
         for (String field : List.of("avatarUrl", "coverUrl")) {

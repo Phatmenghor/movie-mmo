@@ -30,7 +30,8 @@ class SecurityCorsTest {
         assertEquals(origin, response.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
         assertEquals("true", response.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
         assertEquals("PATCH", response.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS));
-        assertEquals("X-Client-Header", response.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS));
+        assertEquals(
+                "X-Client-Header", response.getHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS));
         assertNull(chain.getRequest());
     }
 

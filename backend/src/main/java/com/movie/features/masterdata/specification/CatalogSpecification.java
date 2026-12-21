@@ -87,8 +87,7 @@ public final class CatalogSpecification extends BaseSpecification {
     }
 
     private static PageRequest page(Integer pageNo, Integer pageSize) {
-        return PageRequest.of(
-                pageNo == null ? 0 : pageNo - 1, pageSize == null ? 15 : pageSize);
+        return PageRequest.of(pageNo == null ? 0 : pageNo - 1, pageSize == null ? 15 : pageSize);
     }
 
     private static <T> Specification<T> ordered(

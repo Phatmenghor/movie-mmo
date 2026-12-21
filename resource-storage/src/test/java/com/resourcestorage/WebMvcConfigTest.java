@@ -5,8 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.resourcestorage.config.WebMvcConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.resourcestorage.config.WebMvcConfig;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -51,20 +51,25 @@ class WebMvcConfigTest {
     void trimsQueryParamsAndModelAttributesBeforeValidation() throws Exception {
         mvc.perform(get("/strings").param("prefix", "  id  ").param("name", "  Ada  "))
                 .andExpect(status().isOk())
-                .andExpect(result -> assertEquals("id:Ada", result.getResponse().getContentAsString()));
+                .andExpect(
+                        result ->
+                                assertEquals("id:Ada", result.getResponse().getContentAsString()));
     }
 
     @Test
     void trimsJsonStringsBeforeValidation() throws Exception {
-        mvc.perform(post("/strings")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"  Ada  \"}"))
+        mvc.perform(
+                        post("/strings")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"  Ada  \"}"))
                 .andExpect(status().isOk())
-                .andExpect(result -> assertEquals("Ada", result.getResponse().getContentAsString()));
+                .andExpect(
+                        result -> assertEquals("Ada", result.getResponse().getContentAsString()));
 
-        mvc.perform(post("/strings")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"   \"}"))
+        mvc.perform(
+                        post("/strings")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"   \"}"))
                 .andExpect(status().isBadRequest());
     }
 

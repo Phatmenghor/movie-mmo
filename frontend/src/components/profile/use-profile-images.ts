@@ -24,7 +24,6 @@ export function useProfileImages() {
     try {
       const url = await upload(
         file,
-        "general",
         (pct) => setProgress(Math.min(95, pct)),
         kind === "avatarUrl" ? "SMALL" : "BOTH",
       );

@@ -1,7 +1,7 @@
 package com.movie.shared.component;
 
-import com.movie.shared.constant.AuthHttp;
 import com.movie.security.LoginLimiter;
+import com.movie.shared.constant.AuthHttp;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -31,6 +31,7 @@ public class AuthRequestPolicy {
     }
 
     public boolean secureCookie(HttpServletRequest request) {
-        return request.isSecure() || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
+        return request.isSecure()
+                || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto"));
     }
 }

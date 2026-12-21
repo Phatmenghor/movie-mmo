@@ -65,7 +65,8 @@ export function Dashboard() {
     const controller = new AbortController();
     Promise.allSettled(
       cards.map(async (card) => {
-        const endpoint = "/api/v1/admin/" + card.api;
+        const endpoint =
+          card.api === "media" ? "/api/v1/media" : "/api/v1/admin/" + card.api;
         const count =
           card.api === "providers"
             ? (
@@ -74,20 +75,13 @@ export function Dashboard() {
                   controller.signal,
                 )
               ).length
-            : card.api === "media"
-              ? (
-                  await apiGet<Storage>(
-                    "/api/v1/media/storage",
-                    controller.signal,
-                  )
-                ).metrics.totalImages
-              : (
-                  await apiPost<PaginationResponse<{ id: number }>, ListFilter>(
-                    endpoint + "/all",
-                    { pageNo: 1, pageSize: 1 },
-                    controller.signal,
-                  )
-                ).totalElements;
+            : (
+                await apiPost<PaginationResponse<{ id: number }>, ListFilter>(
+                  endpoint + "/all",
+                  { pageNo: 1, pageSize: 1 },
+                  controller.signal,
+                )
+              ).totalElements;
         return [card.api, count] as const;
       }),
     ).then((results) => {
@@ -133,32 +127,37 @@ export function Dashboard() {
   );
 }
 
-type Storage = {
-  metrics: { totalImages: number; availableBytes: number };
-  pendingCleanup: number;
-};
-
 export function MediaPage() {
   const { t, formatDate, formatNumber } = useI18n();
   const list = useServerList<Media>({
     endpoint: "/api/v1/media/all",
     idKey: "path",
   });
-  const [storage, setStorage] = useState<Storage>();
-  const [error, setError] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    apiGet<Storage>("/api/v1/media/storage", controller.signal)
-      .then(setStorage)
-      .catch((problem) => {
-        if (!controller.signal.aborted) setError(getErrorMessage(problem));
-      });
-    return () => controller.abort();
-  }, []);
-  if (!storage && !error) return <PageSkeleton />;
-
-  const size = (bytes: number) =>
-    formatNumber(bytes / (1024 * 1024), { maximumFractionDigits: 2 }) + " MiB";
+  const variantSize = (
+    bytes?: number | null,
+    width?: number | null,
+    height?: number | null,
+  ) => {
+    if (bytes == null) return "—";
+    const [value, unit] =
+      bytes >= 1024 * 1024
+        ? [bytes / (1024 * 1024), "MiB"]
+        : bytes >= 1024
+          ? [bytes / 1024, "KiB"]
+          : [bytes, "B"];
+    return (
+      <span className="grid whitespace-nowrap tabular-nums">
+        <span title={formatNumber(bytes) + " B"}>
+          {formatNumber(value, { maximumFractionDigits: 2 })} {unit}
+        </span>
+        {width != null && height != null && (
+          <span className="text-xs text-muted-foreground">
+            {formatNumber(width)} × {formatNumber(height)} px
+          </span>
+        )}
+      </span>
+    );
+  };
   return (
     <div className="grid gap-4 px-2">
       <CardHeaderSection
@@ -168,29 +167,10 @@ export function MediaPage() {
         onSearchChange={(event) => list.setSearch(event.target.value)}
         {...list.headerProps}
       />
-      {(error || list.error) && (
+      {list.error && (
         <p className="text-destructive" role="alert">
-          {error || list.error}
+          {list.error}
         </p>
-      )}
-      {storage && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <StatCard
-            icon={HardDrive}
-            label={t("media.images")}
-            value={formatNumber(storage.metrics.totalImages)}
-          />
-          <StatCard
-            icon={HardDrive}
-            label={t("media.available")}
-            value={size(storage.metrics.availableBytes)}
-          />
-          <StatCard
-            icon={HardDrive}
-            label={t("media.pending")}
-            value={formatNumber(storage.pendingCleanup)}
-          />
-        </div>
       )}
       <DataTableWithPagination
         data={list.items}
@@ -215,15 +195,22 @@ export function MediaPage() {
             ),
           },
           {
-            key: "category",
-            label: t("media.category"),
-            render: (image) => t("media.categories." + image.category),
+            key: "smallBytes",
+            label: t("media.smallSize"),
+            render: (image) =>
+              variantSize(image.smallBytes, image.smallWidth, image.smallHeight),
           },
           {
-            key: "size",
-            sortable: true,
-            label: t("media.size"),
-            render: (image) => size(image.bytes),
+            key: "mediumBytes",
+            label: t("media.mediumSize"),
+            render: (image) =>
+              variantSize(image.mediumBytes, image.mediumWidth, image.mediumHeight),
+          },
+          {
+            key: "originalBytes",
+            label: t("media.originalSize"),
+            render: (image) =>
+              variantSize(image.originalBytes, image.originalWidth, image.originalHeight),
           },
           {
             key: "modified",

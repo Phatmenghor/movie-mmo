@@ -18,10 +18,11 @@ class MediaPropertiesTest {
 
     @Test
     void bindsBootstrapKeyAndDatabaseModeThroughExistingDeploymentSettings() {
-        try (var context = context(
-                "--spring.profiles.active=local",
-                "--STORAGE_BOOTSTRAP_PROJECT_KEY=" + TEST_KEY,
-                "--MEDIA_STORAGE_MODE=DATABASE")) {
+        try (var context =
+                context(
+                        "--spring.profiles.active=local",
+                        "--STORAGE_BOOTSTRAP_PROJECT_KEY=" + TEST_KEY,
+                        "--MEDIA_STORAGE_MODE=DATABASE")) {
             var properties = context.getBean(MediaProperties.class);
             assertEquals(TEST_KEY, properties.getBootstrapProjectKey());
             assertEquals(StorageMode.DATABASE, properties.getStorage());
@@ -31,13 +32,15 @@ class MediaPropertiesTest {
 
     @Test
     void honorsExistingSpringPropertyAndFileMode() {
-        try (var context = context(
-                "--spring.profiles.active=dev",
-                "--app.storage.bootstrap-project-key=" + TEST_KEY,
-                "--MEDIA_STORAGE_MODE=FILE")) {
+        try (var context =
+                context(
+                        "--spring.profiles.active=dev",
+                        "--app.storage.bootstrap-project-key=" + TEST_KEY,
+                        "--MEDIA_STORAGE_MODE=FILE")) {
             var properties = context.getBean(MediaProperties.class);
             assertEquals(TEST_KEY, properties.getBootstrapProjectKey());
             assertEquals(StorageMode.FILE, properties.getStorage());
+            assertEquals(StorageMode.FILESYSTEM, properties.getStorageMode());
         }
     }
 

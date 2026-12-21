@@ -1,8 +1,8 @@
 package com.movie.features.auth.mapper;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.movie.shared.constant.StaffRoles;
 import com.movie.features.auth.dto.response.UserResponse;
+import com.movie.shared.constant.StaffRoles;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,12 +17,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserResponseAssembler {
     private static final List<String> PROFILE_FIELDS =
-            List.of(
-                    "description",
-                    "phoneNumber",
-                    "birthDate",
-                    "avatarUrl",
-                    "coverUrl");
+            List.of("description", "phoneNumber", "birthDate", "avatarUrl", "coverUrl");
 
     private final ObjectMapper json;
     private final UserMapper mapper;

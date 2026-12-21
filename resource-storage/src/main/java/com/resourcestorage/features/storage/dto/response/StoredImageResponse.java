@@ -4,10 +4,12 @@ import lombok.Value;
 
 import org.springframework.core.io.Resource;
 
+import java.util.UUID;
+
 @Value
 public class StoredImageResponse {
     String contentType;
     long length;
-    String etag;
+    UUID assetId;
     Resource resource;
 }

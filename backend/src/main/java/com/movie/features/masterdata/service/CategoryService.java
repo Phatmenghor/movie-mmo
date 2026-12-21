@@ -31,14 +31,16 @@ public class CategoryService {
 
     public PaginationResponse<CategoryResponse> search(CatalogFilter filter) {
         return pagination.toPaginationResponse(
-                repository.findAll(
+                repository
+                        .findAll(
                                 CatalogSpecification.<Category>adminNamedEntries(filter),
                                 CatalogSpecification.page(filter))
                         .map(mapper::category));
     }
 
     public List<CategoryResponse> published() {
-        return repository.findAll(
+        return repository
+                .findAll(
                         CatalogSpecification.<Category>publishedNamedEntries(),
                         Sort.by("sortOrder", "name", "catalogId"))
                 .stream()
@@ -69,14 +71,17 @@ public class CategoryService {
     }
 
     private Category find(long id) {
-        return repository.findByCatalogIdAndIsDeletedFalse(id)
+        return repository
+                .findByCatalogIdAndIsDeletedFalse(id)
                 .orElseThrow(
-                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found"));
+                        () ->
+                                new ResponseStatusException(
+                                        HttpStatus.NOT_FOUND, "Record not found"));
     }
 
     private CategoryResponse save(Category record, CategoryRequest request) {
         if (request.getImage_url() != null) {
-            String image = media.asset(request.getImage_url(), "genres");
+            String image = media.asset(request.getImage_url());
             if (image != null && image.length() > 255) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST, "Image URL exceeds 255 characters");

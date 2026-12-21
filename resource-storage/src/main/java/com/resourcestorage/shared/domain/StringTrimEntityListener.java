@@ -18,8 +18,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * JPA entity listener that trims {@link String} fields unless annotated with {@link PreserveWhitespace} before every {@code INSERT} ({@link
- * PrePersist}) and {@code UPDATE} ({@link PreUpdate}).
+ * JPA entity listener that trims {@link String} fields unless annotated with {@link
+ * PreserveWhitespace} before every {@code INSERT} ({@link PrePersist}) and {@code UPDATE} ({@link
+ * PreUpdate}).
  *
  * <p>Request strings are normalized by {@code WebMvcConfig}. Entities inherit this listener from
  * {@link BaseUUIDEntity} or register it directly. Identifiers are excluded from normalization.

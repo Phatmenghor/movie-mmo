@@ -1,16 +1,12 @@
 import { axiosClientWithAuth } from "@/utils/axios";
 import type { ApiResponse } from "@/lib/api-contract";
 
-export type ImageCategory = string;
-
 export async function upload(
   file: File,
-  category: ImageCategory,
   progress: (value: number) => void,
   variants: "SMALL" | "BOTH" = "BOTH",
 ): Promise<string> {
   const form = new FormData();
-  form.set("category", category);
   form.set("file", file);
   form.set("variants", variants);
   const response = await axiosClientWithAuth.post<

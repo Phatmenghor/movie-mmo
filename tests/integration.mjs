@@ -13,8 +13,8 @@ assert.equal(
 );
 const jpg = (path) =>
   (process.env.MOVIE_STORAGE || "backend/storage") +
-  path.slice("/media/files".length) +
-  "-large.jpg";
+  path.slice("/media".length) +
+  ".jpg";
 const front = "http://localhost:" + (process.env.FRONTEND_PORT || "3300");
 const backend = "http://localhost:" + (process.env.BACKEND_PORT || "8381");
 const media = "http://localhost:" + (process.env.MEDIA_PORT || "8390");
@@ -140,14 +140,11 @@ async function main() {
     );
     await request(backend + "/actuator/health", 200);
     await request(media + "/actuator/health", 200);
-    const forbidden = await request(media + "/api/v1/media/references", 403, {
-      method: "POST",
-      body: { path: "/media/example", category: "general" },
-    });
-    assert.equal((await forbidden.json()).data.errorCode, "ACCESS_DENIED");
+    const forbidden = await request(media + "/api/v1/media", 403);
+    assert.equal((await forbidden.json()).data.errorCode, "FORBIDDEN");
     await request(front + "/internal/media/references", [401, 403, 404], {
       method: "POST",
-      body: { path: "/media/example", category: "general" },
+      body: { path: "/media/example" },
     });
     await request(backend + "/api/movies/home", [401, 403, 404]);
   });
@@ -157,7 +154,7 @@ async function main() {
     async () => {
       assert.equal(
         sql(
-          "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('users','genres','movies','ads','settings','media_cleanup','flyway_schema_history','video_providers','movie_video_sources','video_provider_health','video_playback_events','legacy_video_sources')",
+          "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('users','categories','movies','media_projects','media_assets','media_asset_data','flyway_schema_history','video_providers','movie_video_sources','video_provider_health','video_playback_events','legacy_video_sources')",
         ),
         "12",
       );
@@ -165,7 +162,7 @@ async function main() {
         sql(
           "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success",
         ),
-        "1,2,3,4,5,6,7,8,9,10,11,12,13",
+        "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28",
       );
       assert.equal(
         sql(
@@ -220,7 +217,6 @@ async function main() {
         }
       }
       const deniedUpload = new FormData();
-      deniedUpload.set("category", "general");
       deniedUpload.set("file", new Blob([fixture("poster.png")]), "denied.png");
       await request(media + mediaApi + "/upload", [401, 403], {
         method: "POST",
@@ -291,9 +287,8 @@ async function main() {
     },
   );
 
-  const upload = async (name, category, via = front, headers = {}) => {
+  const upload = async (name, via = front, headers = {}) => {
     const form = new FormData();
-    form.set("category", category);
     form.set("file", new Blob([fixture(name)]), name);
     return json(via + mediaApi + "/upload", 201, {
       method: "POST",
@@ -306,24 +301,13 @@ async function main() {
   await stage(
     "4. Spring media: JPEG variants, scoped project keys, pagination, and validation",
     async () => {
-      poster = (await upload("poster.png", "posters")).path;
-      banner = (await upload("banner.webp", "banners", front)).path;
-      thumbnail = (await upload("thumbnail.jpg", "thumbnails")).path;
-      adImage = (await upload("advertisement.png", "advertisements")).path;
-      shared = (await upload("transparent.png", "general")).path;
-      for (const [category, path] of [
-        ["posters", poster],
-        ["banners", banner],
-        ["thumbnails", thumbnail],
-        ["advertisements", adImage],
-        ["general", shared],
-      ]) {
-        assert.match(
-          path,
-          new RegExp(
-            "^/media/files/movie/[0-9-]{7}/" + category + "/[0-9a-f-]{36}$",
-          ),
-        );
+      poster = (await upload("poster.png")).path;
+      banner = (await upload("banner.webp")).path;
+      thumbnail = (await upload("thumbnail.jpg")).path;
+      adImage = (await upload("advertisement.png")).path;
+      shared = (await upload("transparent.png")).path;
+      for (const path of [poster, banner, thumbnail, adImage, shared]) {
+        assert.match(path, /^\/media\/movie\/\d{4}-\d{2}\/[0-9a-f-]{36}$/);
         const decoded = readFileSync(jpg(path));
         assert.deepEqual([...decoded.subarray(0, 3)], [255, 216, 255]);
         for (const base of [media, front]) {
@@ -345,14 +329,13 @@ async function main() {
         }
       }
       const small = await request(front + poster + "?size=small", 200);
-      assert.ok(
-        Buffer.from(await small.arrayBuffer()).length <
-          readFileSync(jpg(poster)).length,
+      assert.deepEqual(
+        Buffer.from(await small.arrayBuffer()),
+        readFileSync(jpg(poster)),
       );
       // rejections
-      const bad = async (blob, category, code, headers) => {
+      const bad = async (blob, code, headers) => {
         const form = new FormData();
-        form.set("category", category);
         form.set("file", blob, "x");
         await request(front + mediaApi + "/upload", code, {
           method: "POST",
@@ -361,9 +344,8 @@ async function main() {
           headers,
         });
       };
-      await bad(new Blob([video]), "general", 415);
-      await bad(new Blob([video]), "videos", 415);
-      await bad(new Blob(["not an image"]), "general", 415);
+      await bad(new Blob([video]), 415);
+      await bad(new Blob(["not an image"]), 415);
       const uploadLimit = 10 * 1024 * 1024;
       const paddedPoster = (size) => {
         const posterBytes = fixture("poster.png");
@@ -376,7 +358,6 @@ async function main() {
       };
 
       const atLimit = new FormData();
-      atLimit.set("category", "general");
       atLimit.set("file", paddedPoster(uploadLimit), "at-limit.png");
       const boundaryAsset = await json(front + mediaApi + "/upload", 201, {
         method: "POST",
@@ -384,7 +365,7 @@ async function main() {
         body: atLimit,
       });
       cleanup.push(() =>
-        request(front + mediaApi + "/" + boundaryAsset.id, [202, 404], {
+        request(front + mediaApi + "/" + boundaryAsset.id, [200, 404], {
           method: "DELETE",
           admin: true,
         }),
@@ -392,7 +373,6 @@ async function main() {
 
       for (const base of [front, media]) {
         const tooLarge = new FormData();
-        tooLarge.set("category", "general");
         tooLarge.set("file", paddedPoster(uploadLimit + 1), "over-limit.png");
         const rejected = await request(base + mediaApi + "/upload", 413, {
           method: "POST",
@@ -409,7 +389,6 @@ async function main() {
       const keyOnly = front + "/api/v1/media";
       const dynamic = new FormData();
       dynamic.set("file", new Blob([fixture("poster.png")]), "poster.png");
-      dynamic.set("category", "Catalog_2027");
       const dynamicImage = await json(keyOnly + "/upload", 201, {
         method: "POST",
         admin: true,
@@ -417,33 +396,29 @@ async function main() {
       });
       assert.match(
         dynamicImage.path,
-        /^\/media\/files\/movie\/\d{4}-\d{2}\/Catalog_2027\//,
+        /^\/media\/movie\/\d{4}-\d{2}\/[0-9a-f-]{36}$/,
       );
       const dynamicList = await json(keyOnly + "/all", 200, {
         method: "POST",
         admin: true,
-        body: { category: "Catalog_2027" },
+        body: { search: dynamicImage.id },
       });
       assert.ok(
         dynamicList.content.some((item) => item.id === dynamicImage.id),
       );
-      await request(keyOnly + "/storage", 200, { admin: true });
 
-      for (const category of ["bad category!", undefined]) {
-        const invalid = new FormData();
-        invalid.set("file", new Blob([fixture("poster.png")]), "poster.png");
-        if (category !== undefined) invalid.set("category", category);
-        const rejected = await request(keyOnly + "/upload", 400, {
-          method: "POST",
-          admin: true,
-          body: invalid,
-        });
-        assert.match(rejected.headers.get("cache-control"), /no-store/);
-        const failure = await rejected.json();
-        assert.equal(failure.success, false);
-        assert.equal(failure.data.errorCode, "VALIDATION_FAILED");
-        assert.equal(typeof failure.data.fields.category, "string");
-      }
+      const invalid = new FormData();
+      invalid.set("variants", "SMALL");
+      const rejected = await request(keyOnly + "/upload", 400, {
+        method: "POST",
+        admin: true,
+        body: invalid,
+      });
+      assert.match(rejected.headers.get("cache-control"), /no-store/);
+      const failure = await rejected.json();
+      assert.equal(failure.success, false);
+      assert.equal(failure.data.errorCode, "VALIDATION_FAILED");
+      assert.equal(typeof failure.data.fields.file, "string");
       const auditSearch = await json(
         front + "/api/v1/admin/audit-logs/all",
         200,
@@ -454,31 +429,35 @@ async function main() {
         },
       );
       assert.ok(Array.isArray(auditSearch.content));
-      const wrongMethod = await request(keyOnly + "/all", 405, { admin: true });
+      const wrongMethod = await request(keyOnly + "/all", 405, {
+        method: "PUT",
+        admin: true,
+      });
       assert.match(wrongMethod.headers.get("allow"), /POST/);
       assert.equal(
         (await wrongMethod.json()).data.errorCode,
         "METHOD_NOT_ALLOWED",
       );
-      await request(keyOnly + "/" + dynamicImage.id, 202, {
+      await request(keyOnly + "/" + dynamicImage.id, 200, {
         method: "DELETE",
         admin: true,
       });
-      await bad(new Blob([fixture("poster.png")]), "posters", 401, {});
+      await bad(new Blob([fixture("poster.png")]), 401, {});
       await request(
         media + "/media/videos/00000000-0000-4000-8000-000000000000.mp4",
         404,
       );
       await request(
-        front + "/media/images/posters/..%2f..%2fmetadata",
+        front + "/media/movie/2026-12/..%2f..%2fmetadata",
         [400, 404],
       );
       await request(media + "/internal/metrics", [401, 403, 404]);
-      const metrics = await json(front + "/api/v1/media/storage", 200, {
+      const assets = await json(front + mediaApi + "/all", 200, {
+        method: "POST",
         admin: true,
+        body: {},
       });
-      assert.equal(metrics.metrics.encoding, "file");
-      assert.ok(metrics.metrics.totalImages >= 5);
+      assert.ok(assets.totalElements >= 5);
       const projects = media + "/api/v1/admin/media/projects";
       const operator = { "X-Storage-Admin-Key": credentials.storageAdminKey };
       await request(projects, 403, { admin: true });
@@ -503,8 +482,6 @@ async function main() {
       let headers = { "X-Project-Key": created.projectKey };
       const api = media + mediaApi;
       const batch = new FormData();
-      batch.set("category", "general");
-      batch.set("variants", "SMALL");
       batch.append("files", paddedPoster(6 * 1024 * 1024), "first.png");
       batch.append("files", paddedPoster(6 * 1024 * 1024), "second.png");
       const uploaded = await json(api + "/upload-multiple", 201, {
@@ -513,13 +490,31 @@ async function main() {
         body: batch,
       });
       assert.equal(uploaded.length, 2);
-      assert.equal(uploaded[0].largeUrl, null);
-      assert.ok(uploaded[0].width <= 320 && uploaded[0].height <= 320);
-      const page = await json(api + "/all", 200, {
-        method: "POST",
-        headers,
-        body: { pageSize: 1, category: "general" },
-      });
+      assert.equal(uploaded[0].smallUrl, uploaded[0].path + "?size=small");
+      assert.equal(uploaded[0].largeUrl, uploaded[0].path + "?size=large");
+      assert.equal(
+        uploaded[0].originalUrl,
+        uploaded[0].path + "?size=original",
+      );
+      const [smallImage, largeImage, originalImage] = await Promise.all(
+        [
+          uploaded[0].smallUrl,
+          uploaded[0].largeUrl,
+          uploaded[0].originalUrl,
+        ].map((imagePath) => request(front + imagePath, 200)),
+      );
+      assert.equal(smallImage.headers.get("content-type"), "image/jpeg");
+      assert.equal(largeImage.headers.get("content-type"), "image/jpeg");
+      assert.notEqual(
+        smallImage.headers.get("etag"),
+        largeImage.headers.get("etag"),
+      );
+      assert.equal(originalImage.headers.get("content-type"), "image/png");
+      assert.deepEqual(
+        Buffer.from(await originalImage.arrayBuffer()),
+        Buffer.from(await paddedPoster(6 * 1024 * 1024).arrayBuffer()),
+      );
+      const page = await json(api + "?pageSize=1", 200, { headers });
       assert.equal(page.content.length, 1);
       assert.equal(page.totalElements, 2);
       await request(front + mediaApi + "/all", [401, 403], {
@@ -527,21 +522,15 @@ async function main() {
         headers,
         body: {},
       });
-      const movieImages = await json(media + mediaApi + "/all", 200, {
-        method: "POST",
+      const movieImages = await json(media + mediaApi, 200, {
         headers: { "X-Project-Key": credentials.mediaKey },
-        body: {},
       });
       assert.ok(page.content.every((image) => image.project === project));
       assert.ok(
         movieImages.content.length > 0 &&
           movieImages.content.every((image) => image.project === "movie"),
       );
-      await request(media + mediaApi + "/all", 403, {
-        method: "POST",
-        admin: true,
-        body: {},
-      });
+      await request(media + mediaApi, 403, { admin: true });
       await request(front + "/api/v1/media/" + project + "/all", 404, {
         method: "POST",
         admin: true,
@@ -555,19 +544,15 @@ async function main() {
       assert.equal(rotated.code, project);
       assert.equal(rotated.id, created.id);
       assert.notEqual(rotated.projectKey, created.projectKey);
-      await request(api + "/all", [401, 403], {
-        method: "POST",
-        headers,
-        body: {},
-      });
+      await request(api, [401, 403], { headers });
       headers = { "X-Project-Key": rotated.projectKey };
-      const deletedAsset = await json(api + "/" + uploaded[0].id, 202, {
+      const deletedAsset = await json(api + "/" + uploaded[0].id, 200, {
         method: "DELETE",
         headers,
       });
       assert.equal(deletedAsset.path, uploaded[0].path);
       assert.equal(deletedAsset.filename, "first.png");
-      const job = await json(api, 202, { method: "DELETE", headers });
+      const job = await json(api, 200, { method: "DELETE", headers });
       assert.equal(job.queued, 1);
       assert.equal(job.items[0].id, uploaded[1].id);
       await waitUntil(
@@ -676,7 +661,7 @@ async function main() {
         admin: true,
         body: {
           ...payload,
-          poster: "/media/images/banners/" + poster.split("/").pop(),
+          poster: poster.replace("/movie/", "/other-project/"),
         },
       });
       await request(backend + "/api/v1/admin/movies", 400, {
@@ -684,7 +669,10 @@ async function main() {
         admin: true,
         body: {
           ...payload,
-          poster: "/media/images/posters/00000000-0000-4000-8000-000000000000",
+          poster: poster.replace(
+            /[^/]+$/,
+            "00000000-0000-4000-8000-000000000000",
+          ),
         },
       });
       await request(backend + "/api/v1/admin/movies", 400, {
@@ -1161,7 +1149,6 @@ async function main() {
       );
       await waitUntil(
         async () =>
-          ["posters", "banners", "thumbnails"].every((_, i) => true) &&
           (await fetch(media + poster, { method: "HEAD" })).status === 404 &&
           (await fetch(media + banner, { method: "HEAD" })).status === 404 &&
           (await fetch(media + thumbnail, { method: "HEAD" })).status === 404,
@@ -1195,7 +1182,7 @@ async function main() {
   await stage(
     "8. Image persistence across Spring media middleware restart",
     async () => {
-      const kept = (await upload("poster.png", "general")).path;
+      const kept = (await upload("poster.png")).path;
       const before = readFileSync(jpg(kept));
       compose("restart", "media-storage");
       await waitUntil(
@@ -1206,7 +1193,7 @@ async function main() {
       );
       assert.deepEqual(readFileSync(jpg(kept)), before);
       assert.equal((await fetch(media + kept)).status, 200);
-      await request(front + mediaApi + "/" + kept.split("/").pop(), 202, {
+      await request(front + mediaApi + "/" + kept.split("/").pop(), 200, {
         method: "DELETE",
         admin: true,
       });

@@ -17,12 +17,9 @@ import lombok.Setter;
 import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
-import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Identity and audit metadata for resources.
- */
+/** Identity and audit metadata for resources. */
 @Getter
 @Setter
 @MappedSuperclass
@@ -42,12 +39,6 @@ public abstract class BaseUUIDEntity implements Persistable<UUID> {
     @Transient
     @Setter(AccessLevel.NONE)
     private boolean newEntity = true;
-
-    // Media assets need both values to build their storage paths before persistence.
-    protected BaseUUIDEntity(UUID id, Instant createdAt) {
-        this.id = Objects.requireNonNull(id);
-        this.createdAt = Objects.requireNonNull(createdAt);
-    }
 
     @Override
     public boolean isNew() {

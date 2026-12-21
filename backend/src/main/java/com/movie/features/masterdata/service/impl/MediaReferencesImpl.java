@@ -2,13 +2,15 @@ package com.movie.features.masterdata.service.impl;
 
 import com.movie.config.MediaIntegrationProperties;
 import com.movie.exception.ApiException;
-import com.movie.features.masterdata.dto.request.ReferenceRequest;
+import com.movie.features.masterdata.dto.filter.MediaAssetFilterRequest;
+import com.movie.features.masterdata.dto.response.AssetResponse;
 import com.movie.features.masterdata.repository.MediaCleanupRepository;
 import com.movie.features.masterdata.service.MediaReferences;
 import com.movie.shared.constant.HttpErrorCode;
 import com.movie.shared.constant.MediaHttp;
 import com.movie.shared.dto.ApiResponse;
 import com.movie.shared.dto.ErrorDetails;
+import com.movie.shared.dto.PaginationResponse;
 
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
@@ -23,9 +25,11 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class MediaReferencesImpl implements MediaReferences {
@@ -47,28 +51,77 @@ public class MediaReferencesImpl implements MediaReferences {
                         .build();
     }
 
-    public String asset(String path, String category) {
+    public String asset(String path) {
         if (path == null || path.isBlank()) return null;
+        final String imagePath;
+        final UUID id;
+        try {
+            imagePath = URI.create(path).getPath();
+            if (imagePath == null || !imagePath.startsWith("/media/")) throw invalidImage();
+            id = UUID.fromString(imagePath.substring(imagePath.lastIndexOf('/') + 1));
+        } catch (IllegalArgumentException error) {
+            throw invalidImage();
+        }
+
         try {
             var response =
-                    storage.post()
-                            .uri(MediaHttp.API_PATH + MediaHttp.REFERENCES)
+                    storage.get()
+                            .uri(MediaHttp.API_PATH + "/{id}", id)
                             .header(MediaHttp.PROJECT_KEY, key)
-                            .body(new ReferenceRequest(path, category))
                             .retrieve()
-                            .body(new ParameterizedTypeReference<ApiResponse<String>>() {});
-            if (response != null && response.getData() != null) return response.getData();
+                            .body(new ParameterizedTypeReference<ApiResponse<AssetResponse>>() {});
+            if (response != null && response.getData() != null) {
+                if (imagePath.equals(response.getData().getPath())) return imagePath;
+                throw invalidImage();
+            }
         } catch (RestClientResponseException error) {
             if (error.getStatusCode().value() == 400 || error.getStatusCode().value() == 404) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Image does not exist or is not allowed for this field");
+                throw invalidImage();
             }
             throw unavailable(error);
         } catch (RestClientException error) {
             throw unavailable(error);
         }
         throw unavailable(null);
+    }
+
+    private static ResponseStatusException invalidImage() {
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Image does not exist or is unavailable for this project");
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<PaginationResponse<AssetResponse>>> list(
+            MediaAssetFilterRequest filter) {
+        try {
+            return storage.get()
+                    .uri(
+                            builder ->
+                                    builder.path(MediaHttp.API_PATH)
+                                            .queryParam("search", "{search}")
+                                            .queryParam("pageNo", filter.getPageNo())
+                                            .queryParam("pageSize", filter.getPageSize())
+                                            .queryParam("sortBy", "{sortBy}")
+                                            .queryParam("sortDirection", "{sortDirection}")
+                                            .build(
+                                                    java.util.Objects.toString(
+                                                            filter.getSearch(), ""),
+                                                    java.util.Objects.toString(
+                                                            filter.getSortBy(), ""),
+                                                    java.util.Objects.toString(
+                                                            filter.getSortDirection(), "")))
+                    .header(MediaHttp.PROJECT_KEY, key)
+                    .exchange(
+                            (request, response) ->
+                                    readResponse(
+                                            response,
+                                            new ParameterizedTypeReference<
+                                                    ApiResponse<
+                                                            PaginationResponse<
+                                                                    AssetResponse>>>() {}));
+        } catch (RestClientException error) {
+            throw unavailable(error);
+        }
     }
 
     public <T> ResponseEntity<ApiResponse<T>> forward(

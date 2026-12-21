@@ -42,21 +42,16 @@ public class CatalogRepository {
     public HomeResponse home(Long category, Long movieType, Long group) {
         var filters = CatalogSpecification.movieAssociations(category, movieType, group);
         return new HomeResponse(
-                movieRows(
-                        filters.and(CatalogSpecification.homeGroup("Featured")),
-                        6,
-                        LATEST),
-                movieRows(
-                        filters.and(CatalogSpecification.homeGroup("Trending")),
-                        8,
-                        LATEST),
+                movieRows(filters.and(CatalogSpecification.homeGroup("Featured")), 6, LATEST),
+                movieRows(filters.and(CatalogSpecification.homeGroup("Trending")), 8, LATEST),
                 movieRows(filters, 8, LATEST),
                 movieRows(filters, 8, RATING));
     }
 
     private List<MovieResponse> movieRows(Specification<Movie> filter, int size, Sort sort) {
         return movies.findAll(
-                        CatalogSpecification.<Movie>active().and(filter), PageRequest.of(0, size, sort))
+                        CatalogSpecification.<Movie>active().and(filter),
+                        PageRequest.of(0, size, sort))
                 .map(mapper::movie)
                 .getContent();
     }

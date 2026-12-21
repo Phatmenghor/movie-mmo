@@ -9,8 +9,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.resourcestorage.exception.ApiErrorController;
 import com.resourcestorage.exception.ApiErrorHandler;
-import com.resourcestorage.exception.ApiException;
 import com.resourcestorage.exception.ApiErrors;
+import com.resourcestorage.exception.ApiException;
 import com.resourcestorage.shared.constant.HttpErrorCode;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -274,7 +274,8 @@ class GlobalErrorHandlerTest {
     @EnumSource(HttpErrorCode.class)
     void usesTheConfiguredMessageForEveryHttpErrorCode(HttpErrorCode code) {
         assertFalse(code.getMessage().isBlank());
-        assertEquals(code.getMessage(), new CustomCodeAdvice().errorMessage(code.name(), null, null));
+        assertEquals(
+                code.getMessage(), new CustomCodeAdvice().errorMessage(code.name(), null, null));
     }
 
     private MockMvc mvcWith(ApiErrorHandler advice) {
@@ -315,8 +316,7 @@ class GlobalErrorHandlerTest {
     @RestControllerAdvice
     static class CustomCodeAdvice extends ApiErrorHandler {
         @Override
-        protected String errorCode(
-                HttpStatusCode status, Exception error, WebRequest request) {
+        protected String errorCode(HttpStatusCode status, Exception error, WebRequest request) {
             return "CUSTOM_CODE";
         }
 

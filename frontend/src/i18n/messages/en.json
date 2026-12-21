@@ -517,21 +517,16 @@
     "title": "Media assets",
     "images": "Images",
     "image": "Image",
-    "category": "Category",
+    "smallSize": "Small",
+    "mediumSize": "Large",
+    "originalSize": "Original",
     "size": "Size",
     "available": "Available space",
     "pending": "Pending cleanup",
     "uploading": "Uploading…",
     "poster": "Poster",
     "banner": "Banner",
-    "thumbnail": "Thumbnail",
-    "categories": {
-      "posters": "Posters",
-      "thumbnails": "Thumbnails",
-      "banners": "Banners",
-      "genres": "Categories",
-      "general": "General"
-    }
+    "thumbnail": "Thumbnail"
   },
   "dashboard": {
     "title": "Dashboard"

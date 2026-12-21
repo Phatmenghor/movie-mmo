@@ -10,8 +10,8 @@ import com.movie.features.auth.dto.request.UserUpdate;
 import com.movie.features.auth.dto.response.PasswordResetResponse;
 import com.movie.features.auth.dto.response.RoleResponse;
 import com.movie.features.auth.dto.response.UserResponse;
-import com.movie.shared.dto.PaginationResponse;
 import com.movie.security.Security;
+import com.movie.shared.dto.PaginationResponse;
 
 import java.util.List;
 import java.util.UUID;

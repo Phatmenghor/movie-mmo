@@ -2,8 +2,8 @@ package com.movie.features.auth.service;
 
 import com.movie.features.auth.dto.request.Credentials;
 import com.movie.features.auth.dto.response.LoginResponse;
-import com.movie.shared.dto.ApiResponse;
 import com.movie.security.Security;
+import com.movie.shared.dto.ApiResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
